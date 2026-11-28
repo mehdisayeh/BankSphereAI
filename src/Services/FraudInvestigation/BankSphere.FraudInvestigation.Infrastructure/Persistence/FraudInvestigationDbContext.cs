@@ -10,7 +10,7 @@ public sealed class FraudInvestigationDbContext(DbContextOptions<FraudInvestigat
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("fraudinvestigation");
-        ConfigureOutbox(modelBuilder, "fraudinvestigation");
+        ConfigureOutbox(modelBuilder, "fraudinvestigation", transport: true, inbox: true);
         modelBuilder.ApplyConfiguration(new FraudCaseConfiguration());
         BankingMapping.Conventions(modelBuilder);
     }

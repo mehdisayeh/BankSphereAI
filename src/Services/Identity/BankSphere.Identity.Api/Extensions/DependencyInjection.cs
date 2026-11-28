@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using BankSphere.Identity.Application;
 using BankSphere.Identity.Infrastructure;
+using BankSphere.Persistence;
 using BankSphere.ServiceDefaults;
 
 namespace BankSphere.Identity.Api.Extensions;
@@ -43,7 +44,7 @@ public static class DependencyInjection
                 http.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true }));
         });
-        builder.Services.AddHealthChecks().AddCheck<IdentityDatabaseHealthCheck>("identity-sql");
+        builder.Services.AddSqlReadinessCheck<IdentityDbContext>();
         builder.Services.AddScoped<AuthorizeCommandHandler>();
         builder.Services.AddScoped<GrantRoleCommandHandler>();
         builder.Services.AddScoped<ChangePasswordCommandHandler>();

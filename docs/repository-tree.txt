@@ -6,6 +6,7 @@ BankSphereAI/
   docs/
     architecture-refactoring.md
     architecture.md
+    apphost-troubleshooting.md
     domain-model-catalog.md
     identity.md
     migrations-2026-11-16.md
@@ -19,6 +20,7 @@ BankSphereAI/
       Properties/
         launchSettings.json
       BankSphere.AppHost.csproj
+      appsettings.Development.json
       Program.cs
     BankSphere.ServiceDefaults/
       BankingApi.cs
@@ -716,3 +718,7 @@ BankSphereAI/
   global.json
   NuGet.Config
   README.md
+  scripts/
+    Start-LocalStack.ps1
+    Stop-LocalStack.ps1
+    Verify-LocalStack.ps1

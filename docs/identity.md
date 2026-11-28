@@ -203,7 +203,7 @@ are committed. Supply secrets with the deployment's .NET configuration/secret pr
 
 | Configuration | Purpose |
 | --- | --- |
-| ConnectionStrings__Banking | Existing shared SQL Server database; use BankSphereAI_Development locally |
+| ConnectionStrings__Banking | Identity's SQL Server connection. Aspire injects the connection to BankSphere_Identity |
 | Authentication__Authority | Same absolute HTTPS root issuer URI on Identity and all banking APIs; default https://localhost:7100/ |
 | Authentication__Audience | Existing banksphere audience; retain it consistently |
 | ASPNETCORE_URLS | HTTPS Identity binding, e.g. https://localhost:7100 |
@@ -226,7 +226,7 @@ the repository. Those token credentials are separate from the HTTPS hosting cert
 configure/trust the local HTTPS certificate for browser/API use. Never disable production
 metadata or SMTP TLS certificate validation.
 
-Run schema updates explicitly before service startup:
+Apply schema updates explicitly when running Identity outside Aspire:
 
 ```powershell
 dotnet tool restore
@@ -236,8 +236,9 @@ dotnet run --project src/Services/Identity/BankSphere.Identity.Api --no-launch-p
 
 The design-time factory retains the same BANKSPHERE_SQL_CONNECTION override and local
 SQL Express default as the banking factories. Runtime uses ConnectionStrings:Banking.
-AppHost includes Identity on HTTPS port 7100 but still requires external configuration;
-AppHost/Gateway startup was not used for verification.
+AppHost includes Identity on HTTPS port 7100, runs its migrations at startup, and supplies
+its authority to the banking APIs. See [local infrastructure](local-infrastructure.md).
+SMTP, production signing keys, and client credentials remain external.
 
 Configure deployment monitoring, backups, audit retention/export, token-store maintenance,
 certificate rotation with an overlap plan, and distributed edge rate limiting for multiple

@@ -10,6 +10,7 @@
     <ProjectReference Include="../../../src/Services/Customers/BankSphere.Customers.Infrastructure/BankSphere.Customers.Infrastructure.csproj" />
     <ProjectReference Include="../../../src/Services/Accounts/BankSphere.Accounts.Infrastructure/BankSphere.Accounts.Infrastructure.csproj" />
     <ProjectReference Include="../../../src/Services/Transactions/BankSphere.Transactions.Infrastructure/BankSphere.Transactions.Infrastructure.csproj" />
+    <ProjectReference Include="../../../src/Services/TransactionMonitoring/BankSphere.TransactionMonitoring.Worker/BankSphere.TransactionMonitoring.Worker.csproj" />
     <ProjectReference Include="../../../src/Services/FraudInvestigation/BankSphere.FraudInvestigation.Infrastructure/BankSphere.FraudInvestigation.Infrastructure.csproj" />
     <ProjectReference Include="../../../src/Services/Compliance/BankSphere.Compliance.Infrastructure/BankSphere.Compliance.Infrastructure.csproj" />
     <ProjectReference Include="../../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Infrastructure/BankSphere.CreditAssessment.Infrastructure.csproj" />

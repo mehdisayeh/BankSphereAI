@@ -9,6 +9,7 @@ public sealed class BankingTransaction : BankingAggregate
     private readonly List<TransactionRiskSignal> riskSignals = [];
     private readonly List<TransactionEnrichment> enrichments = [];
     private BankingTransaction() { }
+    private BankingTransaction(Guid? id) : base(id) { }
     public string Source { get; private set; } = "";
     public string ExternalTransactionReference { get; private set; } = "";
     public Guid AccountId { get; private set; }
@@ -45,7 +46,7 @@ public sealed class BankingTransaction : BankingAggregate
     public IReadOnlyCollection<TransactionEnrichment> Enrichments => enrichments.AsReadOnly();
 
     public static BankingTransaction Ingest(SimulatorRecord record, string fingerprint, IReadOnlyList<TransactionRiskSignal> signals,
-        IReadOnlyList<TransactionMetadata> metadata, IReadOnlyList<TransactionEnrichment> enrichments, DateTimeOffset now)
+        IReadOnlyList<TransactionMetadata> metadata, IReadOnlyList<TransactionEnrichment> enrichments, DateTimeOffset now, Guid? id = null)
     {
         ArgumentNullException.ThrowIfNull(record);
         Guard.Against(record.Amount.Amount <= 0, "transaction.amount", "Synthetic transaction amount must be positive.");
@@ -55,7 +56,7 @@ public sealed class BankingTransaction : BankingAggregate
         if (record.BookingDateUtc is not null) Guard.Utc(record.BookingDateUtc.Value);
         Guard.Against(record.Status == TransactionStatus.Booked && record.BookingDateUtc is null, "transaction.booking", "Booked simulator record requires booking timestamp.");
         Guard.Against(record.BookingDateUtc < record.TransactionDateUtc || record.BookingDateUtc > now, "transaction.booking", "Invalid booking timestamp.");
-        var transaction = new BankingTransaction { Source = Guard.Text(record.Source, "Simulator source", 100),
+        var transaction = new BankingTransaction(id) { Source = Guard.Text(record.Source, "Simulator source", 100),
             ExternalTransactionReference = Guard.Text(record.ExternalReference, "External reference", 100), AccountId = Guard.Id(record.AccountId, "Account"), CustomerId = Guard.Id(record.CustomerId, "Customer"),
             Type = Guard.Defined(record.Type), Status = Guard.Defined(record.Status), Direction = Guard.Defined(record.Direction), Amount = record.Amount,
             OriginalAmount = record.OriginalAmount, ExchangeRateReference = record.ExchangeRateReference, TransactionDateUtc = Guard.Utc(record.TransactionDateUtc), BookingDateUtc = record.BookingDateUtc, ValueDate = record.ValueDate,

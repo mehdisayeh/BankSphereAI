@@ -19,6 +19,7 @@ using Xunit;
 
 namespace BankSphere.Persistence.Tests;
 
+[Collection("SQL Server")]
 public sealed class SqlPersistenceTests(SqlDatabase database) : IClassFixture<SqlDatabase>
 {
     [Fact]

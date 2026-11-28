@@ -20,7 +20,7 @@ public static class ServiceDefaults
         builder.Logging.ClearProviders();
         builder.Logging.AddJsonConsole(options => options.IncludeScopes = true);
         builder.Services.AddHealthChecks()
-            .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"]);
+            .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live", "ready"]);
         builder.Services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService(builder.Environment.ApplicationName))
             .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation())
@@ -37,7 +37,7 @@ public static class ServiceDefaults
         });
         endpoints.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
-            Predicate = _ => true
+            Predicate = registration => registration.Tags.Contains("ready")
         });
         return endpoints;
     }

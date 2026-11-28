@@ -3,7 +3,8 @@ namespace BankSphere.SharedKernel;
 
 public abstract class BankingAggregate : AggregateRoot<Guid>
 {
-    protected BankingAggregate() : base(Guid.NewGuid()) { }
+    protected BankingAggregate() : this(null) { }
+    protected BankingAggregate(Guid? id) : base(id is Guid value ? Guard.Id(value, "Aggregate") : Guid.NewGuid()) { }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
     public long Version { get; private set; }

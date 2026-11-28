@@ -1,8 +1,8 @@
+using BankSphere.Persistence;
 using BankSphere.Compliance.Application;
 using BankSphere.Compliance.Infrastructure;
 using BankSphere.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace BankSphere.Compliance.Api.Extensions;
 
@@ -18,11 +18,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IComplianceRepository, ComplianceRepository>();
         builder.Services.AddScoped<OpenComplianceCaseHandler>();
         builder.Services.AddScoped<GetComplianceCaseHandler>();
-        builder.Services.AddHealthChecks().AddAsyncCheck("sql", async cancellationToken =>
-        {
-            await using var database = new ComplianceDbContext(new DbContextOptionsBuilder<ComplianceDbContext>().UseSqlServer(connection).Options);
-            return await database.Database.CanConnectAsync(cancellationToken) ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy();
-        });
+        builder.Services.AddSqlReadinessCheck<ComplianceDbContext>();
         return builder;
     }
 }

@@ -13,6 +13,7 @@ public sealed class Customer : BankingAggregate
     private readonly List<CustomerCountry> countries = [];
     private readonly List<CustomerRiskProfile> riskProfiles = [];
     private Customer() { }
+    private Customer(Guid? id) : base(id) { }
 
     public string CustomerNumber { get; private set; } = "";
     public CustomerType Type { get; private set; }
@@ -39,7 +40,7 @@ public sealed class Customer : BankingAggregate
     public IReadOnlyCollection<CustomerRiskProfile> RiskProfiles => riskProfiles.AsReadOnly();
 
     public static Customer RegisterCustomer(CustomerType type, CustomerSegment segment, IndividualProfile? individual,
-        CorporateProfile? corporate, FinancialProfile financial, string channel, string language, string communication, DateTimeOffset now)
+        CorporateProfile? corporate, FinancialProfile financial, string channel, string language, string communication, DateTimeOffset now, Guid? id = null)
     {
         Guard.Utc(now);
         Guard.Defined(type);
@@ -59,7 +60,7 @@ public sealed class Customer : BankingAggregate
                 Industry = Guard.Text(corporate.Industry, "Industry"), LegalForm = Guard.Text(corporate.LegalForm, "Legal form"), RegistrationCountry = Guard.Country(corporate.RegistrationCountry) };
         }
         ArgumentNullException.ThrowIfNull(financial);
-        var customer = new Customer { Type = type, Segment = Guard.Defined(segment), Individual = individual, Corporate = corporate,
+        var customer = new Customer(id) { Type = type, Segment = Guard.Defined(segment), Individual = individual, Corporate = corporate,
             Financial = financial with { Occupation = Guard.Text(financial.Occupation, "Occupation"), EmploymentStatus = Guard.Defined(financial.EmploymentStatus),
                 AnnualIncomeRange = Guard.Text(financial.AnnualIncomeRange, "Income range"), SourceOfFunds = Guard.Text(financial.SourceOfFunds, "Source of funds"),
                 SourceOfWealth = Guard.Text(financial.SourceOfWealth, "Source of wealth"), ExpectedAccountActivity = Guard.Text(financial.ExpectedAccountActivity, "Expected activity") },

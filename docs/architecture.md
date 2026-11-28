@@ -24,14 +24,15 @@ Api -> Infrastructure -> Application + Domain
 Api -> ServiceDefaults -> Observability + Security
 ```
 
-Banking Infrastructure also references the existing Persistence library, which references
-SharedKernel. Security references SharedKernel. Domain and Application have no package or
+Banking Infrastructure references Persistence, which references SharedKernel and EventBus.
+Security references SharedKernel. Domain and Application have no package or
 framework references. No context references another context's Domain or Infrastructure.
 SharedKernel and AI.Contracts have no project, package, or framework dependencies.
-EventBus remains an empty library without invented abstractions.
+EventBus defines versioned integration envelopes and the RabbitMQ transport. Persistence
+uses the SQL outbox and inbox for durable delivery and deduplication.
 
 AI.Agents, AI.Orchestration, AI.Rag, and AI.Memory each reference only AI.Contracts.
-McpServer, A2AHost, and Gateway reference ServiceDefaults. AppHost references eleven Web SDK
+McpServer, A2AHost, and Gateway reference ServiceDefaults. AppHost references twelve Web SDK
 projects for Aspire metadata and lifecycle management. These orchestration references do
 not introduce business service dependencies. There are no circular references.
 
@@ -47,14 +48,18 @@ The generated [inventory](project-inventory.md) records every actual edge, inclu
 ## Host conventions
 
 Observability retains JSON logs, ASP.NET Core traces/metrics, /health/live, and /health/ready.
-ServiceDefaults adds service discovery and conditional OTLP export. Banking API composition
+ServiceDefaults adds service discovery, outgoing HTTP and messaging traces, messaging
+metrics, and conditional OTLP export. Banking API composition
 roots additionally use their existing security and SQL connectivity checks. AI.Api retains
 its original root response and health-only readiness. No banking dependencies are added there.
 
 AppHost uses Aspire.AppHost.Sdk 13.6.5, IsAspireHost, generated Projects metadata, and
 AddProject registrations. AspireUseCliBundle=false retains direct SDK/IDE startup using
-restored tooling; its existing narrow ASPIRE010 suppression is retained. A previous local
-DCP restricted-file-policy runtime failure remains documented in verification.md.
+restored tooling; its existing narrow ASPIRE010 suppression is retained. On Windows x64, the native orchestration package is pinned to 17.0.0 (DCP 0.27.3)
+to resolve the local restricted-file-policy failure. Managed Aspire and the dashboard remain
+13.6.5, preserving .NET 9. AppHost provisions SQL Server with separate service databases,
+RabbitMQ, and Redis. See [local infrastructure](local-infrastructure.md) for resource
+references, migrations, seeding, and the development startup command.
 
 ## Package and migration decisions
 

@@ -1,3 +1,54 @@
+# Live stack verification - 2026-11-24
+
+This run supersedes the startup blocker recorded below.
+
+- Full solution build: passed, zero warnings and errors; .NET 9 retained.
+- Full solution tests: 79 passed, zero failed (6 Foundation, 31 Banking, 6 Persistence,
+  15 Identity unit, 21 Identity integration).
+- AppHost and all eleven configured processes running; every `/health/ready` returned 200 Healthy.
+- Identity HTTPS discovery and public RSA JWKS verified.
+- All six banking APIs returned 401 for anonymous protected requests.
+- Identity integration tests verified authenticated banking access and insufficient-permission rejection.
+- SQL-backed readiness succeeded against the existing shared development database.
+- No tables were dropped or recreated and no Windows security settings were changed.
+
+Dashboard: http://localhost:15888. Identity: https://localhost:7100.
+Other service ports are allocated per launch; `scripts/Verify-LocalStack.ps1` reports them
+and writes a credential-free `.local/stack-health.json` snapshot.
+Start/reuse with `scripts/Start-LocalStack.ps1`; stop with `scripts/Stop-LocalStack.ps1`.
+The dashboard sign-in link appears in the AppHost console.
+
+The native Windows x64 orchestration bundle 17.0.0 supplies DCP 0.27.3. Managed Aspire SDK,
+hosting, and dashboard remain 13.6.5. Bare-port ASPNETCORE_URLS endpoint overrides were removed;
+AppHost now supplies shared SQL, Identity authority, and downstream service addresses.
+See [current troubleshooting](apphost-troubleshooting.md).
+
+---
+
+# AppHost startup diagnosis ? 2026-11-16
+
+The two-minute AppHost timeout was reproduced with isolated ports. The bundled Aspire
+13.6.5 / DCP 0.26.6 fails before writing its kubeconfig when elevated on this Windows 10
+machine. Direct DCP execution reports a restricted-file reparse error on ordinary fixed
+NTFS paths. Microsoft's matching fix is documented in [DCP PR 312](https://github.com/microsoft/dcp/pull/312).
+A stale repository-owned AppHost also occupied 18890 and was stopped.
+UAC is disabled on this machine (EnableLUA=0), so merely reopening the IDE under the same
+administrator account may remain elevated. No Windows security setting was changed.
+
+- Added a targeted early diagnostic for elevated Windows 10 with the known bundled runtime.
+- Changed AppHost to awaited RunAsync(), removing the additional Task.Wait/AggregateException wrapper.
+- AppHost build: passed, zero warnings/errors.
+- Foundation tests: 6 passed, zero failed/skipped.
+- Elevated launch: now immediately explains the cause and supported remediation, before DCP startup.
+- No filesystem safety checks, package security fixes, database settings, or signing settings were disabled.
+- Normal-user orchestration remains unverified because this execution session cannot obtain a usable
+  linked non-elevated token. The IDE was left open; use a genuinely non-elevated session or a corrected runtime.
+
+See [AppHost troubleshooting](apphost-troubleshooting.md). Prior Identity/banking test totals below
+remain the recorded results for those unchanged components; full orchestration is not claimed.
+
+---
+
 # Identity implementation verification ? 2026-11-16
 
 This section supersedes earlier solution counts and test totals. See [Identity architecture,

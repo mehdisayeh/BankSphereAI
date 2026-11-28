@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BankSphere.EventBus;
 using BankSphere.SharedKernel;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,7 @@ namespace BankSphere.Persistence;
 
 public abstract class OutboxDbContext(DbContextOptions options) : DbContext(options)
 {
-    protected static void ConfigureOutbox(ModelBuilder modelBuilder, string schema)
+    protected static void ConfigureOutbox(ModelBuilder modelBuilder, string schema, bool transport = false, bool inbox = false)
     {
         modelBuilder.Entity<OutboxMessage>(builder =>
         {
@@ -16,8 +17,34 @@ public abstract class OutboxDbContext(DbContextOptions options) : DbContext(opti
             builder.Property(message => message.Type).HasMaxLength(250).IsRequired();
             builder.Property(message => message.Payload).IsRequired();
             builder.HasIndex(message => new { message.PublishedAtUtc, message.OccurredAtUtc });
+            if (transport)
+            {
+                builder.Property(message => message.CorrelationId).HasMaxLength(128);
+                builder.Property(message => message.TraceParent).HasMaxLength(128);
+                builder.Property(message => message.TraceState).HasMaxLength(512);
+            }
+            else
+            {
+                builder.Ignore(message => message.CorrelationId);
+                builder.Ignore(message => message.CausationId);
+                builder.Ignore(message => message.TraceParent);
+                builder.Ignore(message => message.TraceState);
+            }
         });
+        if (inbox)
+        {
+            modelBuilder.Entity<InboxMessage>().ToTable("InboxMessages", schema).HasKey(message => message.Id);
+        }
     }
+
+    public EventEnvelope? IncomingEvent { get; internal set; }
+
+    public void Enqueue(EventEnvelope message) => Set<OutboxMessage>().Add(new()
+    {
+        Id = message.Id, Type = message.Type, Payload = message.Payload, OccurredAtUtc = message.OccurredAtUtc,
+        CorrelationId = message.CorrelationId, CausationId = message.CausationId,
+        TraceParent = message.TraceParent, TraceState = message.TraceState
+    });
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -25,8 +52,8 @@ public abstract class OutboxDbContext(DbContextOptions options) : DbContext(opti
         var events = roots.SelectMany(root => root.DomainEvents).ToArray();
         foreach (var domainEvent in events)
         {
-            Set<OutboxMessage>().Add(new() { Id = domainEvent.EventId, Type = domainEvent.GetType().Name + ".v1",
-                Payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType()), OccurredAtUtc = domainEvent.OccurredAtUtc });
+            Enqueue(EventEnvelope.Create(domainEvent.EventId, domainEvent.GetType().Name + ".v1",
+                JsonSerializer.Serialize(domainEvent, domainEvent.GetType()), domainEvent.OccurredAtUtc, IncomingEvent));
         }
         try
         {

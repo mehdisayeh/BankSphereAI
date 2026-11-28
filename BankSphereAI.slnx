@@ -44,6 +44,9 @@
     <Project Path="src/Services/Identity/BankSphere.Identity.Domain/BankSphere.Identity.Domain.csproj" />
     <Project Path="src/Services/Identity/BankSphere.Identity.Infrastructure/BankSphere.Identity.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Services/TransactionMonitoring/">
+    <Project Path="src/Services/TransactionMonitoring/BankSphere.TransactionMonitoring.Worker/BankSphere.TransactionMonitoring.Worker.csproj" />
+  </Folder>
   <Folder Name="/Services/Transactions/">
     <Project Path="src/Services/Transactions/BankSphere.Transactions.Api/BankSphere.Transactions.Api.csproj" />
     <Project Path="src/Services/Transactions/BankSphere.Transactions.Application/BankSphere.Transactions.Application.csproj" />

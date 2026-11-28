@@ -1,6 +1,6 @@
 # BankSphere AI
 
-The existing repository contains 52 registered .NET projects. All inherit .NET 9,
+The solution projects inherit .NET 9,
 C# 13, nullable reference types, analyzers, and warnings as errors.
 SDK 9.0.302 (or a later 9.0.3xx patch) is selected by global.json.
 Use an IDE supporting the .NET 9 SDK and .slnx format, or the CLI.
@@ -26,7 +26,7 @@ See [verification](docs/verification.md) for current build, migration, and test 
 
 The [Identity guide](docs/identity.md) documents the four-layer service, registered OIDC
 clients, role provisioning, certificate/SMTP configuration, endpoints, and token lifecycle.
-The Identity migration is applied to the shared BankSphereAI_Development database.
+Aspire applies the Identity migrations to the dedicated BankSphere_Identity database.
 
 All six banking APIs independently validate Identity access tokens through BankSphere.Security.
 The existing six roles/policy names are preserved. Existing policies now also require the
@@ -52,18 +52,24 @@ return HTTP 200 Healthy. Stop with Ctrl+C. This API requires no database or AI c
 Gateway, McpServer, and A2AHost can also run directly with their project paths and a distinct
 port. They provide diagnostic endpoints; protocol tools and proxy routes are not implemented.
 
-The six existing banking API composition roots require ConnectionStrings__Banking.
-They also contain existing authentication and downstream-service configuration requirements;
-see their Extensions/DependencyInjection.cs files. Their readiness probes check SQL connectivity. Those pre-existing
-implementations were preserved during the framework migration.
+The banking APIs use SQL Server. Aspire injects each service's own database connection
+via `ConnectionStrings__Banking` and configures service discovery for downstream HTTP calls.
 
 ```powershell
-dotnet run --project orchestration/BankSphere.AppHost --launch-profile http
+.\scripts\Start-LocalStack.ps1
 ```
 
-AppHost registers eleven hosts, with Identity on HTTPS port 7100. Full orchestration still has a previously recorded local
-DCP restricted-file-policy blocker. Banking configuration must also be supplied before the
-six banking APIs can start. Successful full orchestration is not claimed.
+Use a running Linux-container Docker engine, the .NET SDK selected by `global.json`,
+and a trusted ASP.NET Core development HTTPS certificate. The startup script stores
+the SQL Server and RabbitMQ passwords in AppHost user secrets on first run and reuses
+them for persistent volumes. Open the Aspire dashboard using the sign-in URL printed
+in the console. Use Ctrl+C to stop the stack.
+
+Aspire starts SQL Server, RabbitMQ, Redis, the APIs, and the TransactionMonitoring
+worker. Startup applies EF migrations and loads 100 synthetic customers, 150
+accounts, and 2,000 transactions. Five seeded transactions are flagged and produce
+fraud cases with risk indicators through the broker. The Resources view shows
+readiness and Swagger links. See [local infrastructure and verification](docs/local-infrastructure.md).
 
 ## Structure
 

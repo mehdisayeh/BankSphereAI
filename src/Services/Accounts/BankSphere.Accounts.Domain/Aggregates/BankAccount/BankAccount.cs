@@ -9,6 +9,7 @@ public sealed class BankAccount : BankingAggregate
     private readonly List<AccountRestriction> restrictions = [];
     private readonly List<AccountStatusHistory> statusHistory = [];
     private BankAccount() { }
+    private BankAccount(Guid? id) : base(id) { }
     public string AccountNumber { get; private set; } = "";
     public Iban? Iban { get; private set; }
     public string? Bic { get; private set; }
@@ -37,11 +38,11 @@ public sealed class BankAccount : BankingAggregate
     public IReadOnlyCollection<AccountStatusHistory> StatusHistory => statusHistory.AsReadOnly();
 
     public static BankAccount OpenAccount(Guid owner, AccountType type, string productCode, string productName, Currency currency,
-        string branch, string purpose, Money dailyLimit, Money monthlyLimit, string actor, DateTimeOffset now)
+        string branch, string purpose, Money dailyLimit, Money monthlyLimit, string actor, DateTimeOffset now, Guid? id = null)
     {
         Guard.Against(dailyLimit.Currency != currency || monthlyLimit.Currency != currency || dailyLimit.Amount > monthlyLimit.Amount,
             "account.limits", "Account limits must share the account currency and daily must not exceed monthly.");
-        var account = new BankAccount { PrimaryOwnerId = Guard.Id(owner, "Primary owner"), Type = Guard.Defined(type),
+        var account = new BankAccount(id) { PrimaryOwnerId = Guard.Id(owner, "Primary owner"), Type = Guard.Defined(type),
             ProductCode = Guard.Text(productCode, "Product code"), ProductName = Guard.Text(productName, "Product name"), Currency = currency,
             BranchId = Guard.Text(branch, "Branch"), Purpose = Guard.Text(purpose, "Purpose"), DailyTransactionLimit = dailyLimit,
             MonthlyTransactionLimit = monthlyLimit, OpeningDateUtc = Guard.Utc(now) };

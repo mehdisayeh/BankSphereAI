@@ -1,9 +1,10 @@
+using BankSphere.EventBus;
+using BankSphere.Persistence;
 using BankSphere.FraudInvestigation.Application;
 using BankSphere.FraudInvestigation.Infrastructure;
 using BankSphere.Security;
 using BankSphere.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace BankSphere.FraudInvestigation.Api.Extensions;
 
@@ -27,11 +28,13 @@ public static class DependencyInjection
             client.BaseAddress = new Uri(builder.Configuration["Services:Transactions"] ?? "http://localhost:5103");
             client.Timeout = TimeSpan.FromSeconds(10);
         }).AddHttpMessageHandler<BearerForwardingHandler>();
-        builder.Services.AddHealthChecks().AddAsyncCheck("sql", async cancellationToken =>
+        builder.Services.AddSqlReadinessCheck<FraudInvestigationDbContext>();
+        if (builder.Configuration.GetConnectionString("rabbitmq") is { Length: > 0 } broker)
         {
-            await using var database = new FraudInvestigationDbContext(new DbContextOptionsBuilder<FraudInvestigationDbContext>().UseSqlServer(connection).Options);
-            return await database.Database.CanConnectAsync(cancellationToken) ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy();
-        });
+            builder.Services.AddRabbitEventBus(broker)
+                .AddRabbitConsumer<OpenMonitoredCase>(BankingEvents.SuspiciousTransactionDetected)
+                .AddOutboxDispatcher<FraudInvestigationDbContext>(BankingEvents.FraudInvestigationCreated);
+        }
         return builder;
     }
 }

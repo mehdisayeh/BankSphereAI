@@ -1,8 +1,8 @@
+using BankSphere.Persistence;
 using BankSphere.Customers.Application;
 using BankSphere.Customers.Infrastructure;
 using BankSphere.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace BankSphere.Customers.Api.Extensions;
 
@@ -19,11 +19,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<CreateCustomerHandler>();
         builder.Services.AddScoped<GetCustomerByIdHandler>();
         builder.Services.AddScoped<UpdateCustomerContactHandler>();
-        builder.Services.AddHealthChecks().AddAsyncCheck("sql", async cancellationToken =>
-        {
-            await using var database = new CustomersDbContext(new DbContextOptionsBuilder<CustomersDbContext>().UseSqlServer(connection).Options);
-            return await database.Database.CanConnectAsync(cancellationToken) ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy();
-        });
+        builder.Services.AddSqlReadinessCheck<CustomersDbContext>();
         builder.Services.AddScoped<GetCustomerEligibilityHandler>();
         return builder;
     }

@@ -1,9 +1,10 @@
+using BankSphere.EventBus;
+using BankSphere.Persistence;
 using BankSphere.Transactions.Application;
 using BankSphere.Transactions.Infrastructure;
 using BankSphere.Security;
 using BankSphere.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace BankSphere.Transactions.Api.Extensions;
 
@@ -24,12 +25,13 @@ public static class DependencyInjection
             client.BaseAddress = new Uri(builder.Configuration["Services:Accounts"] ?? "http://localhost:5102");
             client.Timeout = TimeSpan.FromSeconds(10);
         }).AddHttpMessageHandler<BearerForwardingHandler>();
-        builder.Services.AddHealthChecks().AddAsyncCheck("sql", async cancellationToken =>
-        {
-            await using var database = new TransactionsDbContext(new DbContextOptionsBuilder<TransactionsDbContext>().UseSqlServer(connection).Options);
-            return await database.Database.CanConnectAsync(cancellationToken) ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy();
-        });
+        builder.Services.AddSqlReadinessCheck<TransactionsDbContext>();
         builder.Services.AddScoped<GetTransactionByIdHandler>();
+        if (builder.Configuration.GetConnectionString("rabbitmq") is { Length: > 0 } broker)
+        {
+            builder.Services.AddRabbitEventBus(broker)
+                .AddOutboxDispatcher<TransactionsDbContext>(BankingEvents.TransactionCreated);
+        }
         return builder;
     }
 }

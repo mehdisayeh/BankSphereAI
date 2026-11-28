@@ -1,12 +1,16 @@
+using BankSphere.Persistence;
 using BankSphere.Identity.Api.Extensions;
 using BankSphere.Identity.Application;
 using BankSphere.Identity.Infrastructure;
 using BankSphere.Observability;
+using BankSphere.ServiceDefaults;
 
 var grantRole = args.Contains("--grant-role", StringComparer.Ordinal);
 var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "--grant-role").ToArray());
 builder.AddIdentityServices();
+builder.AddBankSphereSwagger();
 var app = builder.Build();
+await app.InitializeDatabaseAsync<IdentityDbContext>();
 if (grantRole)
 {
     await new IdentityInitializer(app.Services, app.Configuration).StartAsync(CancellationToken.None);
@@ -19,6 +23,7 @@ if (grantRole)
     return;
 }
 app.UseIdentityApi();
+app.UseBankSphereSwagger();
 app.MapBankSphereHealthChecks();
 app.MapIdentityEndpoints();
 app.Run();

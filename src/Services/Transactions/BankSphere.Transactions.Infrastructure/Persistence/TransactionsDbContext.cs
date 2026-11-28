@@ -10,7 +10,7 @@ public sealed class TransactionsDbContext(DbContextOptions<TransactionsDbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("transactions");
-        ConfigureOutbox(modelBuilder, "transactions");
+        ConfigureOutbox(modelBuilder, "transactions", transport: true);
         modelBuilder.ApplyConfiguration(new BankingTransactionConfiguration());
         BankingMapping.Conventions(modelBuilder);
     }

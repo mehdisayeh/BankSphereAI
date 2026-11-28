@@ -3,18 +3,32 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsAspireHost>true</IsAspireHost>
+    <UserSecretsId>BankSphere.AppHost.Development</UserSecretsId>
     <!-- Direct dotnet/IDE startup uses the SDK's restored DCP/dashboard packages;
          this scaffold does not require a separately installed Aspire CLI bundle. -->
     <AspireUseCliBundle>false</AspireUseCliBundle>
     <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(OS)' == 'Windows_NT' and '$(PROCESSOR_ARCHITECTURE)' == 'AMD64'">
+    <!-- A corrected native DCP supports elevated Windows startup. Managed AppHost
+         and dashboard packages stay on 13.6.5, preserving .NET 9 throughout. -->
+    <SkipAddAspireDefaultReferences>true</SkipAddAspireDefaultReferences>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SkipAddAspireDefaultReferences)' == 'true'">
+    <PackageReference Include="Aspire.Dashboard.Sdk.win-x64" PrivateAssets="all" />
+    <PackageReference Include="Aspire.Hosting.Orchestration.win-x64" PrivateAssets="all" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" />
+    <PackageReference Include="Aspire.Hosting.Redis" />
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" />
     <ProjectReference Include="../../src/Services/Identity/BankSphere.Identity.Api/BankSphere.Identity.Api.csproj" />
     <ProjectReference Include="../../src/AI/BankSphere.AI.Api/BankSphere.AI.Api.csproj" />
     <ProjectReference Include="../../src/Services/Customers/BankSphere.Customers.Api/BankSphere.Customers.Api.csproj" />
     <ProjectReference Include="../../src/Services/Accounts/BankSphere.Accounts.Api/BankSphere.Accounts.Api.csproj" />
     <ProjectReference Include="../../src/Services/Transactions/BankSphere.Transactions.Api/BankSphere.Transactions.Api.csproj" />
+    <ProjectReference Include="../../src/Services/TransactionMonitoring/BankSphere.TransactionMonitoring.Worker/BankSphere.TransactionMonitoring.Worker.csproj" />
     <ProjectReference Include="../../src/Services/FraudInvestigation/BankSphere.FraudInvestigation.Api/BankSphere.FraudInvestigation.Api.csproj" />
     <ProjectReference Include="../../src/Services/Compliance/BankSphere.Compliance.Api/BankSphere.Compliance.Api.csproj" />
     <ProjectReference Include="../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Api/BankSphere.CreditAssessment.Api.csproj" />

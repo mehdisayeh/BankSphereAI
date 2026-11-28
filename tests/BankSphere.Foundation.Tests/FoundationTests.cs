@@ -52,7 +52,7 @@ public sealed class FoundationTests
             ["BankSphere.Observability"] = [],
             ["BankSphere.EventBus"] = [],
             ["BankSphere.Security"] = ["BankSphere.SharedKernel"],
-            ["BankSphere.Persistence"] = ["BankSphere.SharedKernel"],
+            ["BankSphere.Persistence"] = ["BankSphere.SharedKernel", "BankSphere.EventBus"],
             ["BankSphere.AI.Domain"] = ["BankSphere.SharedKernel"],
             ["BankSphere.AI.Application"] = ["BankSphere.AI.Domain"],
             ["BankSphere.AI.Infrastructure"] = ["BankSphere.AI.Application", "BankSphere.AI.Domain"],
@@ -65,10 +65,13 @@ public sealed class FoundationTests
             ["BankSphere.McpServer"] = ["BankSphere.ServiceDefaults"],
             ["BankSphere.A2AHost"] = ["BankSphere.ServiceDefaults"],
             ["BankSphere.Gateway"] = ["BankSphere.ServiceDefaults"],
-            ["BankSphere.ServiceDefaults"] = ["BankSphere.Observability", "BankSphere.Security"]
+            ["BankSphere.ServiceDefaults"] = ["BankSphere.Observability", "BankSphere.Security", "BankSphere.EventBus"],
+            ["BankSphere.TransactionMonitoring.Worker"] =
+                ["BankSphere.Persistence", "BankSphere.Observability", "BankSphere.ServiceDefaults"]
         };
         string[] contexts = ["Customers", "Accounts", "Transactions", "FraudInvestigation", "Compliance", "CreditAssessment"];
-        var hosts = new List<string> { "BankSphere.AI.Api", "BankSphere.McpServer", "BankSphere.A2AHost", "BankSphere.Gateway" };
+        var hosts = new List<string> { "BankSphere.AI.Api", "BankSphere.McpServer", "BankSphere.A2AHost", "BankSphere.Gateway",
+            "BankSphere.TransactionMonitoring.Worker" };
         foreach (var context in contexts)
         {
             var prefix = $"BankSphere.{context}";
