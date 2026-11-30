@@ -87,6 +87,14 @@ namespace BankSphere.Customers.Infrastructure.Migrations
                     b.HasIndex("CustomerNumber")
                         .IsUnique();
 
+                    b.HasIndex("KycStatus", "Id");
+
+                    b.HasIndex("Segment", "Id");
+
+                    b.HasIndex("Status", "Id");
+
+                    b.HasIndex("Type", "Id");
+
                     b.ToTable("Customers", "customers", t =>
                         {
                             t.HasCheckConstraint("CK_Customers_Audit", "[Version] > 0 AND [UpdatedAtUtc] >= [CreatedAtUtc] AND DATEPART(TZOFFSET, [CreatedAtUtc]) = 0 AND DATEPART(TZOFFSET, [UpdatedAtUtc]) = 0");
@@ -402,6 +410,8 @@ namespace BankSphere.Customers.Infrastructure.Migrations
                             b1.HasKey("Id");
 
                             b1.HasIndex("ParentId");
+
+                            SqlServerIndexBuilderExtensions.IncludeProperties(b1.HasIndex("ParentId"), new[] { "Type", "Value" });
 
                             b1.ToTable("CustomerContacts", "customers");
 

@@ -4,6 +4,20 @@ The [Gateway allowlist](../../src/Gateway/BankSphere.Gateway/GatewayRoutes.cs) i
 
 The listed policy is required for entry. Banking record routes and linked creates also check explicit grants on route IDs or body references. AI case endpoints retain case and downstream checks. Treat a resource-denied 404 the same as a missing record. TX-03 replay keys are scoped to account, customer, source and external reference. [Resource authorization](../resource-authorization.md)
 
+### CU-05 customer directory query
+
+| Parameter | Contract |
+| --- | --- |
+| `search` | Optional trimmed text up to 254 characters. Matches a customer number prefix, a substring of the full legal individual name or preferred name, a substring of the registered business name, or an exact stored email or phone. SQL collation controls text comparison. URL-encode input. |
+| `type` | `Individual` or `LegalEntity`. All filters are optional and combine with AND. |
+| `segment` | `Retail`, `PrivateBanking`, `SmallBusiness` or `Corporate`. |
+| `status` | `Onboarding`, `Active`, `Suspended` or `Closed`. |
+| `kycStatus` | `Pending`, `Verified` or `Expired`. |
+| `pageNumber`, `pageSize` | Default 1 and 25. Supported ranges are 1–100000 and 1–100. |
+| `sort`, `descending` | Sort by `customerNumber` (default), `name`, `type`, `segment`, `status` or `kycStatus`. Direction defaults to ascending. Ties use ascending ID. Enum sorting uses the declared enum order. |
+
+`Page<CustomerSummary>` returns `items`, `pageNumber`, `pageSize` and `totalCount`. Counts include only matches visible under the caller’s customer read grants. A page beyond the last returns empty items and the filtered total. A caller with no read grants receives zero matches. Invalid parameters return 400, unauthenticated callers receive 401, and callers missing the reader policy receive 403. The response is private to the authenticated call and uses `Cache-Control: no-store`.
+
 | ID | Service | Method | Gateway route | Policy | Request | Response | Success | Frontend usage |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | ID-01 | identity | GET | `/identity/antiforgery` | public | - | requestToken, headerName | 200 | Load CSRF |
@@ -25,6 +39,7 @@ The listed policy is required for entry. Banking record routes and linked create
 | CU-02 | customers | GET | `/customers/{id:guid}` | R | - | CustomerDetails | 200 | Open customer |
 | CU-03 | customers | GET | `/customers/{id:guid}/eligibility` | R | - | CustomerEligibility | 200 | Read eligibility |
 | CU-04 | customers | PUT | `/customers/{id:guid}/contact` | O | UpdateCustomerContact | CustomerDetails | 200 | Update contact |
+| CU-05 | customers | GET | `/customers` | R | Query parameters | Page<CustomerSummary> | 200 | List and search readable customers |
 | AC-01 | accounts | POST | `/accounts` | O | OpenAccount | AccountDetails | 201 | Open account |
 | AC-02 | accounts | GET | `/accounts/{id:guid}` | R | - | AccountDetails | 200 | Read account |
 | TX-01 | transactions | GET | `/accounts/{accountId:guid}/transactions` | R | - | Page<TransactionDetails> | 200 | Browse account transactions |
@@ -63,7 +78,7 @@ The listed policy is required for entry. Banking record routes and linked create
 
 ## Request and response rules
 
-- IDs denote the record named in the route. Account transactions accept `pageNumber` (1–100000, default 1), `pageSize` (1–100, default 25), `sort` (date or amount, default date), `descending` (default true), `status`, and UTC `fromUtc` and `toUtc`; the response has items, pageNumber, pageSize and totalCount. Other bank reads are singleton lookups. Pending approvals accept optional UUID `before`, up to 25 permitted entries.
+- IDs denote the record named in the route. Account transactions accept `pageNumber` (1–100000, default 1), `pageSize` (1–100, default 25), `sort` (date or amount, default date), `descending` (default true), `status`, and UTC `fromUtc` and `toUtc`; the response has items, pageNumber, pageSize and totalCount. CU-05 uses the customer directory query above. Pending approvals accept optional UUID `before`, up to 25 permitted entries.
 - Authorization request supplies client_id, response_type=code, redirect_uri, scope, state, code_challenge and code_challenge_method=S256. Send token requests as application/x-www-form-urlencoded with grant_type, client_id, code, code_verifier, redirect_uri or refresh_token as appropriate. ID-01, ID-03 and ID-04 require cookie-aware handling. See [security](13-frontend-architecture.md).
 - Banking JSON uses camel case and string enum serialization. Use [forms](07-forms-and-validation.md) for constraints and [domain workflows](09-business-workflows.md) for side effects. CU-04 and FR-03–05 require expectedVersion. AW-09–11 require checkpointVersion. Saved chat requires revision. Simulator replay uses the existing source record identity and payload equality. Most other creates have no general idempotency key. Knowledge upload can return changed=false.
 - Treat 401 as a failed authentication challenge and 403 as denial. Handle 400 binding/validation, 404 absent or concealed records, 409 state/version conflicts, 413 body limits, 415 unsupported media, 429 throttling and 5xx upstream failures. AI chat additionally maps invalid input to 400, budget to 422, invalid provider output to 502, unavailable to 503 and timeout to 504. Approval expiration can return 410. Gateway-origin errors carry correlationId. Use stable service codes where present and preserve the response status when a body is empty. A malformed route UUID can fail routing before service validation.
@@ -132,6 +147,7 @@ Declarations below retain CLR types and names from the source. Use camel case fo
 - [CreditStatus](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/DTOs/CreditStatus.cs) - `Guid Id, string ApplicationNumber, Guid CustomerId, CreditApplicationStatus Status, string ProductId, string Purpose, decimal RequestedAmount, string Currency, int TermMonths, DateTimeOffset? SubmittedAtUtc, DateTimeOffset? ReviewedAtUtc, string? AssignedOfficer, long Version`
 - [CustomerDetails](../../src/Services/Customers/BankSphere.Customers.Application/DTOs/CustomerDetails.cs) - `Guid Id, string CustomerNumber, CustomerType Type, CustomerStatus Status, CustomerSegment Segment, IndividualProfile? Individual, CorporateProfile? Corporate, FinancialProfile Financial, KycStatus KycStatus, string OnboardingChannel, string Language, string CommunicationChannel, DateTimeOffset CreatedAtUtc, long Version, IReadOnlyList<ContactDetails> Contacts, IReadOnlyList<AddressDetails> Addresses, IReadOnlyList<DocumentDetails> Documents, IReadOnlyList<string> TaxResidencyCountries, IReadOnlyList<string> AdditionalNationalities`
 - [CustomerEligibility](../../src/Services/Customers/BankSphere.Customers.Application/Features/GetCustomerEligibility/CustomerEligibility.cs) - `Guid Id, bool Exists, bool Eligible, long Version`
+- [CustomerSummary](../../src/Services/Customers/BankSphere.Customers.Application/DTOs/CustomerSummary.cs) - `Guid Id, string CustomerNumber, string DisplayName, CustomerType Type, CustomerSegment Segment, CustomerStatus Status, KycStatus KycStatus`
 - [DebtInput](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/Features/SubmitCreditApplication/DebtInput.cs) - `string LenderReference, decimal OutstandingAmount, decimal MonthlyPayment`
 - [DocumentDetails](../../src/Services/Customers/BankSphere.Customers.Application/DTOs/DocumentDetails.cs) - `Guid Id, string Type, string Country, DateOnly IssueDate, DateOnly ExpiryDate, bool Verified`
 - [DocumentInput](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/Features/SubmitCreditApplication/DocumentInput.cs) - `string Type, string ProtectedReference`
@@ -203,6 +219,7 @@ The index identifies checked-in examples, including negative requests. Collectio
 | CU-02 | Read customer without a token; Reject authenticated caller without banking scope; Read captured customer |
 | CU-03 | Customer eligibility without a token; Read customer eligibility |
 | CU-04 | Update contact without a token; Update generated customer contact; Reject stale contact update |
+| CU-05 | Browse readable customers; Search and filter readable customers |
 | AC-01 | Open account without a token; Open a synthetic current account; Reject unknown customer when opening an account |
 | AC-02 | Account without a token; Read captured account; Read seeded account |
 | TX-01 | Account history without a token; Filter and sort account transactions; Reject an oversized transaction page |

@@ -17,6 +17,7 @@ public static class DependencyInjection
             sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "customers")));
         builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
         builder.Services.AddScoped<CreateCustomerHandler>();
+        builder.Services.AddScoped<ListCustomersHandler>();
         builder.Services.AddScoped<GetCustomerByIdHandler>();
         builder.Services.AddScoped<UpdateCustomerContactHandler>();
         builder.Services.AddSqlReadinessCheck<CustomersDbContext>();

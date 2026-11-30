@@ -1,16 +1,16 @@
 # BankSphere AI frontend discovery
 
-The first release can support authenticated, known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An operations launch page with role-specific workspaces is feasible today. An enterprise launch depends on proving browser sign-in, approving deployed resource access and making fraud cases discoverable through an authorized queue. The Gateway currently lacks portfolio aggregation and most operational directories.
+The first release can support an authorized customer directory, authenticated known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access and making fraud cases discoverable through an authorized queue. The Gateway currently lacks portfolio aggregation and most other operational directories.
 
 | Measure | Count |
 | --- | ---: |
 | Gateway-backed service APIs | 8 |
 | Additional execution components assessed | 3 (monitoring worker, MCP host, A2A host) |
 | Solution projects | 57 |
-| Normal Gateway proxy operations | 54 |
+| Normal Gateway proxy operations | 55 |
 | Gateway-local health endpoints | 2 |
 | Additional development-only operations | 9 |
-| Functional capabilities | 30 |
+| Functional capabilities | 31 |
 | Banking roles / named banking and Gateway policies | 6 / 15 |
 | Proposed workspace modules | 8, plus common session and routing pages |
 | Pages / form specifications | 24 / 22 |
@@ -45,6 +45,6 @@ The first release can support authenticated, known-ID banking operations, accoun
 
 ## Evidence and verification
 
-The source and configured route declarations define current behavior. The checked-in Postman collection and environment were inspected for request patterns and workflow assertions. Historical results in [verification](../verification.md) are treated as historical. The resource authorization review ran `dotnet test BankSphereAI.slnx --no-restore -v minimal` on 30 November 2026 with **171 passing tests across nine test assemblies**, including 22 Gateway tests. Gateway tests exercise fixture services. SQL, Identity, AI, MCP and A2A tests verify their exercised paths under fixture configurations.
+The source and configured route declarations define current behavior. The checked-in Postman collection includes customer directory requests. Historical results are recorded in [verification](../verification.md). The customer directory verification ran `dotnet test BankSphereAI.slnx --no-build --no-restore -m:1 -v minimal` on 30 November 2026 with **173 passing tests across nine test assemblies**, including 23 Gateway tests. The directory integration test uses SQL Server and real Identity tokens. Gateway tests exercise fixture services.
 
 The full Aspire stack, Postman/Newman, deployed browser login, Azure AI and embeddings, and production ingress were not exercised together. Validation still needed includes authenticated forwarding with the selected issuer topology, large multipart uploads, real-provider latency and streaming, effective case/tenant grants, and production data isolation. [Roadmap](16-implementation-roadmap.md)

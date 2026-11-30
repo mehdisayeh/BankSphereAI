@@ -3,6 +3,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using BankSphere.Customers.Application;
+using BankSphere.Customers.Domain;
+using BankSphere.Customers.Infrastructure;
 using BankSphere.Identity.Infrastructure;
 using BankSphere.Identity.Application;
 using BankSphere.SharedKernel;
@@ -21,6 +25,7 @@ namespace BankSphere.Identity.IntegrationTests;
 public sealed class AuthenticationTests(IdentityFixture fixture) : IClassFixture<IdentityFixture>
 {
     private static readonly string[] EscalatedRoles = ["banking-operator"];
+    private static readonly string[] CustomerSummaryProperties = ["customerNumber", "displayName", "id", "kycStatus", "segment", "status", "type"];
 
     [Fact]
     public async Task PkceVerifierIsRequiredAndCodeReplayRevokesTheSession()
@@ -240,6 +245,145 @@ public sealed class AuthenticationTests(IdentityFixture fixture) : IClassFixture
         using var forbidden = await client.GetAsync(route); Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token[..^8] + "tampered");
         using var tampered = await client.GetAsync(route); Assert.Equal(HttpStatusCode.Unauthorized, tampered.StatusCode);
+    }
+
+    [Fact]
+    public async Task CustomerDirectorySearchFiltersAndPagesOnlyReadGrantedCustomers()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var financial = new FinancialProfile("Tester", EmploymentStatus.Employed, null, null, "Test", "Salary", "Savings", "Salary");
+        var tag = Guid.NewGuid().ToString("N");
+        Customer Individual(string lastName, string email, string? phone = null)
+        {
+            var customer = Customer.RegisterCustomer(CustomerType.Individual, CustomerSegment.Retail,
+                new("Avery", lastName, null, new(1990, 1, 1), "Paris", "FR", "FR"),
+                null, financial, "Test", "en", "email", now);
+            customer.UpdateContactInformation("email", email, now);
+            if (phone is not null) customer.UpdateContactInformation("phone", phone, now);
+            return customer;
+        }
+
+        var first = Individual("Directory", $"personal-{tag}@example.invalid", "+33 123456789");
+        var second = Individual("Directory", $"second-{tag}@example.invalid");
+        var hidden = Individual("Directory", $"private-{tag}@example.invalid", "+33 987654321");
+        var company = Customer.RegisterCustomer(CustomerType.LegalEntity, CustomerSegment.Corporate, null,
+            new("Zenith Directory", "123", new(2000, 1, 1), "Technology", "SAS", "FR"),
+            financial, "Test", "en", "email", now);
+        company.AddIdentityDocument("registration", "FR", new(2020, 1, 1), DateOnly.FromDateTime(now.UtcDateTime).AddYears(1), "synthetic", now);
+        company.VerifyIdentity(company.IdentityDocuments.Single().Id, now.AddDays(30), now);
+        company.ChangeCustomerStatus(CustomerStatus.Active, now);
+
+        await using (var context = new CustomersDbContext(fixture.Options<CustomersDbContext>("customers")))
+        {
+            context.Customers.AddRange(first, second, company, hidden);
+            await context.SaveChangesAsync();
+        }
+
+        var token = (await fixture.TokensAsync("banking-reader", "banking-operator")).GetProperty("access_token").GetString()!;
+        var otherToken = (await fixture.TokensAsync("banking-reader")).GetProperty("access_token").GetString()!;
+        var subject = new JsonWebToken(token).Subject;
+        var otherSubject = new JsonWebToken(otherToken).Subject;
+        await using var app = await fixture.BankingAppAsync("Customers", resourceSettings: new()
+        {
+            [$"BankingResources:Subjects:{subject}:Read:Customers:0"] = first.Id.ToString(),
+            [$"BankingResources:Subjects:{subject}:Read:Customers:1"] = second.Id.ToString(),
+            [$"BankingResources:Subjects:{subject}:Read:Customers:2"] = company.Id.ToString(),
+            [$"BankingResources:Subjects:{subject}:Write:Customers:0"] = hidden.Id.ToString(),
+            [$"BankingResources:Subjects:{otherSubject}:Read:Customers:0"] = hidden.Id.ToString()
+        });
+        using var client = app.GetTestClient();
+        client.BaseAddress = new Uri("https://banking.test/");
+        using var anonymous = await client.GetAsync("/customers");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        var operatorOnly = (await fixture.TokensAsync("banking-operator")).GetProperty("access_token").GetString()!;
+        client.DefaultRequestHeaders.Authorization = new("Bearer", operatorOnly);
+        using var forbidden = await client.GetAsync("/customers");
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        var all = await PageAsync("");
+        Assert.Equal(1, all.PageNumber);
+        Assert.Equal(25, all.PageSize);
+        Assert.Equal(3, all.TotalCount);
+        Assert.Equal(new[] { first.CustomerNumber, second.CustomerNumber, company.CustomerNumber }.Order(StringComparer.Ordinal),
+            all.Items.Select(summary => summary.CustomerNumber));
+        Assert.Equal(first.Id, Assert.Single((await SearchAsync(first.CustomerNumber)).Items).Id);
+        Assert.Equal(first.Id, Assert.Single((await SearchAsync(first.CustomerNumber[..24])).Items).Id);
+        Assert.Equal(2, (await SearchAsync(" Avery Directory ")).TotalCount);
+        Assert.Equal(company.Id, Assert.Single((await SearchAsync("Zenith")).Items).Id);
+        Assert.Equal(first.Id, Assert.Single((await SearchAsync(first.Contacts.Single(contact => contact.Type == "email").Value)).Items).Id);
+        Assert.Equal(first.Id, Assert.Single((await SearchAsync("+33 123456789")).Items).Id);
+        Assert.Equal(0, (await SearchAsync("%")).TotalCount);
+        Assert.Equal(0, (await SearchAsync(hidden.CustomerNumber)).TotalCount);
+        Assert.Equal(0, (await SearchAsync("+33 987654321")).TotalCount);
+        Assert.Equal(0, (await SearchAsync($"private-{tag}@example.invalid")).TotalCount);
+        foreach (var filter in new[] { "type=LegalEntity", "segment=Corporate", "status=Active", "kycStatus=Verified",
+                     "type=LegalEntity&segment=Corporate&status=Active&kycStatus=Verified" })
+            Assert.Equal(company.Id, Assert.Single((await PageAsync("?" + filter)).Items).Id);
+        Assert.Equal(0, (await PageAsync("?type=LegalEntity&segment=Retail")).TotalCount);
+        var page1 = await PageAsync("?sort=name&pageSize=1");
+        var page2 = await PageAsync("?sort=name&pageNumber=2&pageSize=1");
+        var page3 = await PageAsync("?sort=name&pageNumber=3&pageSize=1");
+        var page4 = await PageAsync("?sort=name&pageNumber=4&pageSize=1");
+        var tiedIds = new[] { first.Id, second.Id }.OrderBy(id => new System.Data.SqlTypes.SqlGuid(id)).ToArray();
+        Assert.Equal(tiedIds[0], Assert.Single(page1.Items).Id);
+        Assert.Equal(tiedIds[1], Assert.Single(page2.Items).Id);
+        Assert.Equal(company.Id, Assert.Single(page3.Items).Id);
+        Assert.Equal(3, page4.TotalCount);
+        Assert.Equal(4, page4.PageNumber);
+        Assert.Equal(1, page4.PageSize);
+        Assert.Empty(page4.Items);
+        Assert.Equal(company.Id, Assert.Single((await PageAsync("?sort=name&descending=true&pageSize=1")).Items).Id);
+        foreach (var invalid in new[] { "pageNumber=0", "pageSize=101", "sort=contacts", "type=99" })
+        {
+            using var invalidResponse = await client.GetAsync("/customers?" + invalid);
+            Assert.Equal(HttpStatusCode.BadRequest, invalidResponse.StatusCode);
+        }
+        using var summaryResponse = await client.GetAsync("/customers?sort=name&pageSize=1");
+        Assert.True(summaryResponse.Headers.CacheControl?.NoStore == true);
+        var summaryJson = await summaryResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(CustomerSummaryProperties,
+            summaryJson.GetProperty("items")[0].EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+
+        using var created = await client.PostAsJsonAsync("/customers", new
+        {
+            type = "Individual", segment = "Retail", individual = first.Individual, financial,
+            residence = new { street = "1 Test Road", city = "Paris", postalCode = "75001", country = "FR" },
+            email = $"created-{tag}@example.invalid", onboardingChannel = "Test", preferredLanguage = "en",
+            preferredCommunicationChannel = "email", taxResidencyCountries = (string[])["FR"]
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var createdJson = await created.Content.ReadFromJsonAsync<JsonElement>();
+        var createdId = createdJson.GetProperty("id").GetGuid();
+        var createdNumber = createdJson.GetProperty("customerNumber").GetString()!;
+        Assert.Equal(0, (await SearchAsync(createdNumber)).TotalCount);
+        var grantKey = $"BankingResources:Subjects:{subject}:Read:Customers:3";
+        var configuration = app.Services.GetRequiredService<IConfiguration>();
+        configuration[grantKey] = createdId.ToString();
+        Assert.Equal(createdId, Assert.Single((await SearchAsync(createdNumber)).Items).Id);
+        configuration[grantKey] = null;
+        Assert.Equal(0, (await SearchAsync(createdNumber)).TotalCount);
+
+        client.DefaultRequestHeaders.Authorization = new("Bearer", otherToken);
+        var otherPage = await PageAsync("");
+        Assert.Equal(1, otherPage.TotalCount);
+        Assert.Equal(hidden.Id, Assert.Single(otherPage.Items).Id);
+        Assert.Equal(0, (await SearchAsync(first.CustomerNumber)).TotalCount);
+        var noGrantToken = (await fixture.TokensAsync("banking-reader")).GetProperty("access_token").GetString()!;
+        client.DefaultRequestHeaders.Authorization = new("Bearer", noGrantToken);
+        var empty = await PageAsync("?pageNumber=2&pageSize=1");
+        Assert.Equal(0, empty.TotalCount);
+        Assert.Empty(empty.Items);
+
+        Task<Page<CustomerSummary>> SearchAsync(string search) => PageAsync("?search=" + Uri.EscapeDataString(search));
+
+        async Task<Page<CustomerSummary>> PageAsync(string query)
+        {
+            using var response = await client.GetAsync("/customers" + query);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+            var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            options.Converters.Add(new JsonStringEnumConverter());
+            return (await response.Content.ReadFromJsonAsync<Page<CustomerSummary>>(options))!;
+        }
     }
 
     [Fact]

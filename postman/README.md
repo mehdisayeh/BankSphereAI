@@ -149,6 +149,11 @@ route bindings.
   monitoring, fraud and compliance and credit. Requests automatically capture
   IDs and concurrency versions for subsequent requests. For transaction
   pagination examples, run **Transactions / Account history and pagination**.
+- In **API reference and individual requests / Customers / Customer profiles**,
+  run **Browse readable customers** or **Search and filter readable customers**
+  with a reader token. An empty page is valid without customer read grants.
+  Provision a synthetic customer's ID to verify populated results. Registration
+  by itself does not add the new customer to the directory.
 - Set `allowBankingWrites=true` on a disposable local stack to create synthetic
   records. References and contact emails are unique per run. Standalone update
   requests use the captured ID and version. The collection has no delete

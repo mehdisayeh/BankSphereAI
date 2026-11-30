@@ -34,6 +34,15 @@ public static class BankingResourceEndpoints
                 return Results.NotFound();
 
             var rules = metadata.GetOrderedMetadata<ResourceRule>();
+            var collection = metadata.GetMetadata<CollectionReadRule>();
+            if (collection is not null)
+            {
+                if (!HttpMethods.IsGet(http.Request.Method) || rules.Count != 0)
+                    return Results.NotFound();
+                http.Features.Set(new CollectionReadScope(collection.Resource,
+                    grants.Ids(collection.Resource, write: false).Where(id => id != Guid.Empty).Distinct().ToArray()));
+                return await next(invocation);
+            }
             if (rules.Count == 0)
                 return Results.NotFound();
             foreach (var rule in rules)
@@ -67,6 +76,12 @@ public static class BankingResourceEndpoints
     public static RouteHandlerBuilder CreatesIndependentBankingResource(this RouteHandlerBuilder endpoint) =>
         endpoint.WithMetadata(new ResourceRule(_ => [], IndependentCreation: true));
 
+    public static RouteHandlerBuilder RequiresScopedBankingCollection(this RouteHandlerBuilder endpoint,
+        BankingResource resource) => endpoint.WithMetadata(new CollectionReadRule(resource));
+
+    public static IReadOnlyCollection<Guid> BankingCollectionReadIds(this HttpContext http, BankingResource resource) =>
+        http.Features.Get<CollectionReadScope>() is { } scope && scope.Resource == resource ? scope.Ids : [];
+
     private static bool TryResolveGrants(HttpContext http, out GrantScope grants)
     {
         grants = default;
@@ -97,10 +112,14 @@ public static class BankingResourceEndpoints
 
     private sealed record ResourceRule(
         Func<EndpointFilterInvocationContext, (BankingResource Resource, Guid Id, bool Write)[]> Resolve, bool IndependentCreation = false);
+    private sealed record CollectionReadRule(BankingResource Resource);
+    private sealed record CollectionReadScope(BankingResource Resource, IReadOnlyCollection<Guid> Ids);
 
     private readonly record struct GrantScope(EnterpriseResourceGrant? Read, EnterpriseResourceGrant? Write)
     {
-        public bool Allows(BankingResource resource, Guid id, bool write)
+        public bool Allows(BankingResource resource, Guid id, bool write) => Ids(resource, write).Contains(id);
+
+        public Guid[] Ids(BankingResource resource, bool write)
         {
             var grant = write ? Write : Read;
             return (resource switch
@@ -113,7 +132,7 @@ public static class BankingResourceEndpoints
                 BankingResource.ComplianceCases => grant?.ComplianceCases,
                 BankingResource.FraudHistories => grant?.FraudHistories,
                 _ => null
-            })?.Contains(id) == true;
+            }) ?? [];
         }
     }
 }

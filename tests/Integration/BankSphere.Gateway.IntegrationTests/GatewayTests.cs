@@ -14,6 +14,7 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
     [Theory]
     [InlineData("identity", "/.well-known/jwks", null)]
     [InlineData("customers", "/customers/" + Id, "banking-reader")]
+    [InlineData("customers", "/customers?search=Synthetic%20Identity&pageNumber=2&sort=name", "banking-reader")]
     [InlineData("accounts", "/accounts/" + Id, "banking-reader")]
     [InlineData("transactions", "/accounts/" + Id + "/transactions?pageNumber=2&sort=date", "banking-reader")]
     [InlineData("fraudinvestigation", "/investigations/" + Id, "banking-reader")]

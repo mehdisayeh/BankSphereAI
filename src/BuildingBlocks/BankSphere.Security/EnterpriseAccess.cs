@@ -108,6 +108,8 @@ public sealed class EnterpriseAccess
         var raw = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
         var route = raw is null ? null : "/" + raw.Trim('/');
         var read = HttpMethods.IsGet(context.Request.Method);
+        if (route == "/customers")
+            return read; // Customers independently restricts the collection to the verified subject's customer IDs.
         if (route is "/api/ai/chat" or "/api/ai/chat/stream" or "/api/ai/sessions" or "/api/ai/sessions/{id:guid}"
             or "/api/ai/sessions/{id:guid}/chat")
             return true; // Session repository enforces ownership before retrieving history.

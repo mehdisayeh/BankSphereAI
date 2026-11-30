@@ -65,6 +65,8 @@ public sealed class ReadHandlerTests
         public Task AddAsync(Customer customer, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Customer?> FindAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task SaveAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<Page<CustomerSummary>> ListAsync(ListCustomersQuery request, IReadOnlyCollection<Guid> readableIds,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class TransactionReader(TransactionDetails? result) : ITransactionRepository

@@ -28,7 +28,7 @@ GUID.
 | banksphere-identity-api | GET | `/identity/me`, `/identity/sessions/validate` | Bearer |
 | banksphere-identity-api | POST | `/identity/change-password`, `/identity/revoke-sessions`, `/identity/logout` | Bearer |
 | banksphere-customers-api | POST | `/customers` | banking-operator |
-| banksphere-customers-api | GET | `/customers/{id}`, `/customers/{id}/eligibility` | banking-reader |
+| banksphere-customers-api | GET | `/customers`, `/customers/{id}`, `/customers/{id}/eligibility` | banking-reader |
 | banksphere-customers-api | PUT | `/customers/{id}/contact` | banking-operator |
 | banksphere-accounts-api | POST | `/accounts` | banking-operator |
 | banksphere-accounts-api | GET | `/accounts/{id}` | banking-reader |

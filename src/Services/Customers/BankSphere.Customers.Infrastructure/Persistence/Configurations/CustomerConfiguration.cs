@@ -12,6 +12,10 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         BankingMapping.Root(builder, "customers", "Customers");
         builder.Property(value => value.CustomerNumber).HasMaxLength(40);
         builder.HasIndex(value => value.CustomerNumber).IsUnique();
+        builder.HasIndex(value => new { value.Type, value.Id });
+        builder.HasIndex(value => new { value.Segment, value.Id });
+        builder.HasIndex(value => new { value.Status, value.Id });
+        builder.HasIndex(value => new { value.KycStatus, value.Id });
         builder.OwnsOne(value => value.Individual, owned =>
         {
             owned.ToTable("CustomerIndividual", "customers");
@@ -31,6 +35,7 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.OwnsMany(value => value.Contacts, owned =>
         {
             BankingMapping.Child(owned, "customers", "CustomerContacts");
+            owned.HasIndex("ParentId").IncludeProperties(nameof(CustomerContact.Type), nameof(CustomerContact.Value));
         });
         builder.OwnsMany(value => value.IdentityDocuments, owned =>
         {

@@ -10615,6 +10615,77 @@
               "name": "Customer profiles",
               "item": [
                 {
+                  "id": "0778dee8-0492-478b-b233-bd169e7d27b0",
+                  "name": "Browse readable customers",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const page = pm.response.json();",
+                          "  pm.test(\"Readable summary page\", function () {",
+                          "    pm.expect(page.pageNumber).to.eql(1);",
+                          "    pm.expect(page.pageSize).to.eql(5);",
+                          "    pm.expect(page.totalCount).to.be.at.least(page.items.length);",
+                          "    pm.expect(page.items.length).to.be.at.most(5);",
+                          "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+                          "    page.items.forEach(function (item) {",
+                          "      pm.expect(item).to.have.all.keys(\"id\", \"customerNumber\", \"displayName\", \"type\", \"segment\", \"status\", \"kycStatus\");",
+                          "    });",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{customersClientUrl}}/customers?pageNumber=1&pageSize=5&sort=customerNumber",
+                    "description": "Uses the active banking-reader bearer. An empty page is valid when the subject has no customer read grants."
+                  }
+                },
+                {
+                  "id": "3947ac5d-1414-4246-8ff3-dcf3a8e26d12",
+                  "name": "Search and filter readable customers",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const page = pm.response.json();",
+                          "  pm.test(\"Readable summary page\", function () {",
+                          "    pm.expect(page.pageNumber).to.eql(1);",
+                          "    pm.expect(page.pageSize).to.eql(5);",
+                          "    pm.expect(page.totalCount).to.be.at.least(page.items.length);",
+                          "    pm.expect(page.items.length).to.be.at.most(5);",
+                          "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+                          "    page.items.forEach(function (item) {",
+                          "      pm.expect(item).to.have.all.keys(\"id\", \"customerNumber\", \"displayName\", \"type\", \"segment\", \"status\", \"kycStatus\");",
+                          "      pm.expect(item.customerNumber).to.match(/^CUS-/i);",
+                          "      pm.expect(item.type).to.eql(\"Individual\");",
+                          "      pm.expect(item.segment).to.eql(\"Retail\");",
+                          "    });",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{customersClientUrl}}/customers?search=CUS-&type=Individual&segment=Retail&pageNumber=1&pageSize=5&sort=name&descending=true",
+                    "description": "Search accepts a customer-number prefix, an individual or corporate name fragment, or an exact stored email or phone. Add status and kycStatus to combine lifecycle and KYC filters."
+                  }
+                },
+                {
                   "id": "ae2f6f1f-0e12-42f2-8200-000000000192",
                   "name": "Read seeded customer",
                   "event": [

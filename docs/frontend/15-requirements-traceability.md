@@ -25,6 +25,7 @@ For CU?CR and AW, the role or policy column governs entry. Resource grants gover
 | CU-02 | customers | R | P09/P10 | Open customer | GET `/customers/{id:guid}` | - | CustomerDetails | 200; Use actual UUID and version; enforce DTO shape | Existing API | G02 |
 | CU-03 | customers | R | P10 | Read eligibility | GET `/customers/{id:guid}/eligibility` | - | CustomerEligibility | 200; Use actual UUID and version; enforce DTO shape | Existing API | G02 |
 | CU-04 | customers | O | P10 | Update contact | PUT `/customers/{id:guid}/contact` | UpdateCustomerContact | CustomerDetails | 200; Use actual UUID and version; enforce DTO shape | Existing API | G02 |
+| CU-05 | customers | R | P09 | Browse customers and select readable IDs | GET `/customers` | Query parameters | Page<CustomerSummary> | 200 with read-scoped items and total; empty for no matches | Implemented | G07 provisioning |
 | AC-01 | accounts | O | P11 | Open account | POST `/accounts` | OpenAccount | AccountDetails | 201; Return saved identity and amount currencies | Existing API | G02/G06 |
 | AC-02 | accounts | R | P11/P12 | Read account | GET `/accounts/{id:guid}` | - | AccountDetails | 200; Return saved identity and amount currencies | Existing API | G02/G06 |
 | TX-01 | transactions | R | P12 | Browse account transactions | GET `/accounts/{accountId:guid}/transactions` | - | Page<TransactionDetails> | 200; Respect account scope, server paging and sort | Existing API | G02/G15 |

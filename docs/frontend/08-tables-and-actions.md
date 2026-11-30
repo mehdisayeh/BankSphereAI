@@ -2,6 +2,7 @@
 
 | Grid / API | Default columns; optional where returned | Query and row behavior |
 | --- | --- | --- |
+| Customer directory and pickers / CU-05 | Customer number, display name, type, segment, lifecycle status and KYC status | Server search, sort, filter and page. Reset to page 1 when criteria change. Open records with R and keep contact terms out of shareable URLs. |
 | Customer contacts/documents / CU-02 | Contact type/value/verified; document type/country/expiry/verified; issue date | Local returned collections only; edit contact with R+O; no document write |
 | Account owners / AC-02 | Customer ID, ownership type, start/end UTC | Local returned collection; open customer with R |
 | Account transactions / TX-01 | Timestamp, type, direction, amount/currency, status; external reference | Date desc default, date/amount sort, status/time filters and server pagination. Open TX-02, no text search or account-wide metrics |

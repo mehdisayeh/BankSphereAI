@@ -13,6 +13,7 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Role provisioning | Identity | ID-13–15 | Internal only for grants | Deployment CLI, audit and session revocation; protocol metadata is public |
 | Customer onboarding and retrieval | Customers | CU-01–03 | Implemented | Customer profile rules; eligibility is a separate projection |
 | Contact maintenance | Customers | CU-04 | Implemented | Optimistic version; customer aggregate guards |
+| Authorized customer directory | Customers | CU-05 | Implemented | Search, filters, stable ordering and totals apply to exact customer read grants |
 | Fraud-risk facts | Customers | G07 | Implemented downstream | Reader and reviewer downstream; internal AI input |
 | Open and read an account | Accounts | AC-01–02 | Implemented | Customer existence check, aggregate rules, internal balance model; no balance fields in account response |
 | Account lifecycle and customer account discovery | Accounts | G02,G06 | Partial/internal | Aggregate ownership, status and restriction model; Gateway create/detail only |

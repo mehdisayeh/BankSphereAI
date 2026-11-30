@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using BankSphere.ServiceDefaults;
 using BankSphere.Security;
@@ -48,6 +49,11 @@ public sealed partial class ChatTests
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(allowed, Token(expired: true)));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(allowed, Token(signer: new RsaSecurityKey(foreign) { KeyId = key.KeyId })));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(allowed, Token(appOnly: true)));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync("/customers", null));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync("/customers", Token(appOnly: true)));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync("/customers", Token(directory: Guid.NewGuid())));
+        Assert.Equal(customer, Assert.Single(await CollectionAsync(Token())));
+        Assert.Empty(await CollectionAsync(Token(subject: Guid.NewGuid())));
 
         WebApplication Build()
         {
@@ -70,6 +76,9 @@ public sealed partial class ChatTests
             var host = builder.Build();
             host.UseBankingApi();
             var resources = host.MapGroup("").RequireBankingResources();
+            resources.MapGet("/customers", (Microsoft.AspNetCore.Http.HttpContext http) =>
+                    http.BankingCollectionReadIds(BankingResource.Customers))
+                .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.Customers);
             resources.MapGet("/customers/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader")
                 .RequireBankingResource(BankingResource.Customers);
             resources.MapGet("/customers/{id:guid}/eligibility", (Guid id) => id).RequireAuthorization("banking-reader");
@@ -85,6 +94,15 @@ public sealed partial class ChatTests
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             using var response = await client.SendAsync(request);
             return response.StatusCode;
+        }
+
+        async Task<Guid[]> CollectionAsync(string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/customers");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var response = await client.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<Guid[]>())!;
         }
 
         string Token(Guid? aud = null, Guid? directory = null, Guid? appId = null, Guid? subject = null,
