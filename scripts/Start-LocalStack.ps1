@@ -3,7 +3,7 @@ $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $existing = Get-CimInstance Win32_Process -Filter "Name='BankSphere.AppHost.exe'" |
     Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith((Join-Path $repository 'orchestration\BankSphere.AppHost\'), [StringComparison]::OrdinalIgnoreCase) }
 if ($existing) {
-    Write-Output 'BankSphere AppHost is already running. Open its dashboard using the sign-in link from its console.'
+    Write-Output 'BankSphere AppHost is already running. Find the Gateway HTTPS URL under Resources in the Aspire dashboard.'
     return
 }
 $null = docker info --format '{{.ServerVersion}}'
@@ -33,6 +33,7 @@ try {
         $newSecrets | ConvertTo-Json -Compress | dotnet user-secrets set --project $project | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Could not save AppHost user secrets.' }
     }
+    Write-Output 'The Gateway HTTPS URL appears under banksphere-gateway in Aspire Resources after startup.'
     dotnet run --project $project --launch-profile http
     if ($LASTEXITCODE -ne 0) { throw "AppHost exited with code $LASTEXITCODE." }
 } finally { Pop-Location }

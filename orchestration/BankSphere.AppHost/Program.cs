@@ -17,9 +17,12 @@ var qdrant = builder.AddQdrant("policy-vectors").WithImageTag("v1.19.2").WithDat
 var identity = AddApi<Projects.BankSphere_Identity_Api>("banksphere-identity-api", httpsPort: 7100)
     .WithBankingDatabase(sql.AddDatabase("identity-db", "BankSphere_Identity"))
     .WithHttpHealthCheck("/health/ready");
+var identityEndpoint = identity.GetEndpoint("https");
+var publicIssuer = builder.Configuration["Authentication:Authority"];
+if (!string.IsNullOrWhiteSpace(publicIssuer))
+    identity.WithEnvironment("Authentication__Authority", publicIssuer);
 
 var ai = AddApi<Projects.BankSphere_AI_Api>("banksphere-ai-api")
-    .WithEnvironment("Authentication__Authority", identity.GetEndpoint("https"))
     .WithReference(identity)
     .WithReference(qdrant).WaitFor(qdrant)
     .WithReference(agentState).WaitFor(agentState)
@@ -88,8 +91,7 @@ var credit = AddApi<Projects.BankSphere_CreditAssessment_Api>("banksphere-credit
 
 foreach (var service in new[] { customers, accounts, transactions, fraud, compliance, credit })
 {
-    service.WithEnvironment("Authentication__Authority", identity.GetEndpoint("https"))
-        .WithReference(identity)
+    service.WithReference(identity)
         .WaitFor(identity);
 }
 
@@ -98,7 +100,6 @@ identity.WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.Environme
     .WithEnvironment("DOTNET_ENVIRONMENT", builder.Environment.EnvironmentName);
 
 var mcp = AddApi<Projects.BankSphere_McpServer>("banksphere-mcpserver")
-    .WithEnvironment("Authentication__Authority", identity.GetEndpoint("https"))
     .WithReference(identity).WaitFor(identity)
     .WithReference(transactions).WithReference(customers).WithReference(fraud).WithReference(credit).WithReference(ai)
     .WithHttpHealthCheck("/health/ready");
@@ -134,8 +135,6 @@ var a2a = AddApi<Projects.BankSphere_A2AHost>("banksphere-a2ahost",
     .WithReference(identity).WithReference(ai);
 if (builder.Configuration["BankingA2A:IdentityAuthority"] is { Length: > 0 } authority)
     a2a.WithEnvironment("Authentication__Authority", authority);
-else
-    a2a.WithEnvironment("Authentication__Authority", identity.GetEndpoint("https"));
 var a2aProof = builder.Environment.IsDevelopment()
     && string.IsNullOrWhiteSpace(builder.Configuration["Parameters:a2a-proof-key"])
     ? builder.AddParameter("a2a-proof-key", value: Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
@@ -160,19 +159,37 @@ foreach (var setting in builder.Configuration.GetSection("BankingA2A").AsEnumera
         ai.WithEnvironment(name, value);
 }
 
-builder.AddProject<Projects.BankSphere_Gateway>("banksphere-gateway", launchProfileName: null)
-    .WithHttpEndpoint()
-    .WithHttpHealthCheck("/health/ready");
+var gateway = AddApi<Projects.BankSphere_Gateway>("banksphere-gateway", https: true)
+    .WithExternalHttpEndpoints()
+    .WithHttpHealthCheck("/health/ready", endpointName: "https");
+foreach (var api in new[] { identity, customers, accounts, transactions, fraud, compliance, credit, ai })
+    gateway.WithReference(api).WaitFor(api);
+
+foreach (var resource in new[] { gateway, customers, accounts, transactions, fraud, compliance, credit, ai, a2a, mcp })
+{
+    if (resource.Resource.Name != "banksphere-a2ahost" || string.IsNullOrWhiteSpace(builder.Configuration["BankingA2A:IdentityAuthority"]))
+    {
+        if (string.IsNullOrWhiteSpace(publicIssuer))
+            resource.WithEnvironment("Authentication__Authority", identityEndpoint);
+        else
+            resource.WithEnvironment("Authentication__Authority", publicIssuer);
+        resource.WithEnvironment("Authentication__SessionCheckOrigin", identityEndpoint);
+    }
+}
+
+foreach (var setting in builder.Configuration.GetSection("Gateway").AsEnumerable(makePathsRelative: true))
+    if (setting.Value is { } value)
+        gateway.WithEnvironment($"Gateway__{setting.Key.Replace(":", "__", StringComparison.Ordinal)}", value);
 
 await builder.Build().RunAsync();
 
-IResourceBuilder<ProjectResource> AddApi<TProject>(string name, int? httpsPort = null, int? httpPort = null)
+IResourceBuilder<ProjectResource> AddApi<TProject>(string name, int? httpsPort = null, int? httpPort = null, bool https = false)
     where TProject : IProjectMetadata, new()
 {
     var project = builder.AddProject<TProject>(name, launchProfileName: null);
-    if (httpsPort is int port)
+    if (https || httpsPort.HasValue)
     {
-        project.WithHttpsEndpoint(port: port);
+        project.WithHttpsEndpoint(port: httpsPort);
     }
     else
     {
@@ -181,10 +198,11 @@ IResourceBuilder<ProjectResource> AddApi<TProject>(string name, int? httpsPort =
 
     if (builder.Environment.IsDevelopment())
     {
-        var endpoint = project.GetEndpoint(httpsPort.HasValue ? "https" : "http");
+        var endpoint = project.GetEndpoint(https || httpsPort.HasValue ? "https" : "http");
         project.WithEnvironment("ASPNETCORE_ENVIRONMENT", Environments.Development)
-            .WithEnvironment("DOTNET_ENVIRONMENT", Environments.Development)
-            .WithUrl($"{endpoint}/swagger", "Swagger");
+            .WithEnvironment("DOTNET_ENVIRONMENT", Environments.Development);
+        if (name != "banksphere-gateway")
+            project.WithUrl($"{endpoint}/swagger", "Swagger");
     }
 
     if (name != "banksphere-identity-api")

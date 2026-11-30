@@ -36,7 +36,7 @@ roles are assigned only through the explicit deployment command documented in th
 Production requires external RSA signing/encryption certificates, protected persistent
 Data Protection keys, an HTTPS issuer/binding, registered HTTPS callbacks, and SMTP settings.
 No private keys or passwords are committed. Development alone can use OpenIddict-generated
-certificates. Account UI and Gateway work remain separate from the Identity API.
+certificates.
 
 ## Start the AI API
 
@@ -49,8 +49,8 @@ curl.exe http://localhost:5080/health/ready
 
 The root returns {"service":"BankSphere AI","status":"ready"}; both health endpoints
 return HTTP 200 Healthy. Stop with Ctrl+C. This API requires no database or AI credentials.
-Gateway, McpServer, and A2AHost can also run directly with their project paths and a distinct
-port. They provide diagnostic endpoints; protocol tools and proxy routes are not implemented.
+The Gateway uses Aspire service discovery to reach the Identity, banking and AI APIs.
+See the [Gateway guide](docs/api-gateway.md) for the HTTPS entry point and route inventory.
 
 The banking APIs use SQL Server. Aspire injects each service's own database connection
 via `ConnectionStrings__Banking` and configures service discovery for downstream HTTP calls.
@@ -69,7 +69,7 @@ Aspire starts SQL Server, RabbitMQ, Redis, the APIs, and the TransactionMonitori
 worker. Startup applies EF migrations and loads 100 synthetic customers, 150
 accounts, and 2,000 transactions. Five seeded transactions are flagged and produce
 fraud cases with risk indicators through the broker. The Resources view shows
-readiness and Swagger links. See [local infrastructure and verification](docs/local-infrastructure.md).
+readiness, Swagger links and the Gateway HTTPS URL. See [local infrastructure and verification](docs/local-infrastructure.md).
 
 ## Structure
 
@@ -88,4 +88,3 @@ See [architecture](docs/architecture.md) for dependency decisions.
 
 Identity adds ASP.NET Core Identity, OpenIddict, asymmetric JWTs, PKCE, session revocation,
 and the dedicated identity schema. Existing banking features, schemas, and API routes remain.
-No Gateway proxy implementation or AI functionality was added.

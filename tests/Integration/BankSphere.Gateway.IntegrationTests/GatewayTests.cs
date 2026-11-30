@@ -1,0 +1,200 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Xunit;
+
+namespace BankSphere.Gateway.IntegrationTests;
+
+public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<GatewayFixture>
+{
+    private const string Id = "a7e67b70-f87b-4c0a-898a-694a2d5eb717";
+
+    [Theory]
+    [InlineData("identity", "/.well-known/jwks", null)]
+    [InlineData("customers", "/customers/" + Id, "banking-reader")]
+    [InlineData("accounts", "/accounts/" + Id, "banking-reader")]
+    [InlineData("transactions", "/accounts/" + Id + "/transactions?pageNumber=2&sort=date", "banking-reader")]
+    [InlineData("fraudinvestigation", "/investigations/" + Id, "banking-reader")]
+    [InlineData("compliance", "/compliance-cases/" + Id, "compliance-officer")]
+    [InlineData("creditassessment", "/credit-applications/" + Id + "/status", "banking-reader")]
+    [InlineData("ai", "/api/ai?probe=1", null)]
+    public async Task RoutesReachTheExpectedService(string service, string path, string? role)
+    {
+        using var client = fixture.Client();
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        if (role is not null)
+            request.Headers.Authorization = new("Bearer", fixture.Token(role));
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var echo = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(fixture.Ports[service], echo.GetProperty("port").GetInt32());
+        Assert.Equal(service == "ai" ? "/" : path.Split('?')[0], echo.GetProperty("path").GetString());
+        Assert.Equal(path.Contains('?') ? path[path.IndexOf('?')..] : "", echo.GetProperty("query").GetString());
+        Assert.Equal(role is not null, echo.GetProperty("bearer").GetBoolean());
+    }
+
+    [Fact]
+    public async Task ForwardingPreservesPutBodyAndTraceAndSanitizesHeaders()
+    {
+        using var client = fixture.Client();
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/customers/{Id}/contact")
+        {
+            Content = new StringContent("sample")
+        };
+        const string traceId = "0123456789abcdef0123456789abcdef";
+        request.Headers.Add("traceparent", $"00-{traceId}-0123456789abcdef-01");
+        request.Headers.Add("X-Correlation-ID", Id);
+        request.Headers.Add("X-Forwarded-For", "203.0.113.1");
+        request.Headers.Add("Forwarded", "for=203.0.113.1");
+        request.Headers.Add("X-User-Id", "spoofed");
+        request.Headers.Add("X-Banking-Delegation", "spoofed");
+        request.Headers.Authorization = new("Bearer", fixture.Token("banking-operator"));
+        using var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        var echo = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("PUT", echo.GetProperty("method").GetString());
+        Assert.Equal("sample", echo.GetProperty("body").GetString());
+        Assert.Equal(Id, echo.GetProperty("correlation").GetString());
+        Assert.Equal(Id, Assert.Single(response.Headers.GetValues("X-Correlation-ID")));
+        Assert.Contains(traceId, echo.GetProperty("traceparent").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("203.0.113.1", echo.GetProperty("forwarded").GetString(), StringComparison.Ordinal);
+        Assert.False(echo.GetProperty("spoofed").GetBoolean());
+    }
+
+    [Fact]
+    public async Task AuthenticationAndAuthorizationDistinguishChallengesAndDenials()
+    {
+        using var client = fixture.Client();
+        using var forgedKey = RSA.Create(2048);
+        var path = $"/accounts/{Id}";
+        foreach (var token in new[] { null, "invalid", fixture.Token("banking-reader", expired: true),
+            fixture.Token("banking-reader", issuer: "https://other.test/"), fixture.Token("banking-reader", audience: "other"),
+            fixture.Token("banking-reader", key: forgedKey) })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
+            if (token is not null)
+                request.Headers.Authorization = new("Bearer", token);
+            using var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal("Bearer", Assert.Single(response.Headers.WwwAuthenticate).Scheme);
+        }
+
+        client.DefaultRequestHeaders.Authorization = new("Bearer", fixture.Token("banking-operator"));
+        using var forbidden = await client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", fixture.Token("banking-reader"));
+        using var missingRole = await client.GetAsync($"/api/fraud-cases/{Id}/analysis");
+        Assert.Equal(HttpStatusCode.Forbidden, missingRole.StatusCode);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", fixture.Token("banking-reader", additionalRole: "fraud-reviewer"));
+        using var allowed = await client.GetAsync($"/api/fraud-cases/{Id}/analysis");
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/mcp")]
+    [InlineData("/a2a")]
+    [InlineData("/transactions/" + Id + "/fraud-history")]
+    [InlineData("/credit-applications/" + Id + "/mcp-summary")]
+    [InlineData("/investigations/" + Id + "/mcp-evidence")]
+    [InlineData("/swagger/v1/swagger.json")]
+    public async Task PrivatePathsAreUnavailable(string path)
+    {
+        using var client = fixture.Client();
+        using var response = await client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AuthenticationLimitAndDownstreamErrorsRemainDistinct()
+    {
+        using var client = fixture.Client();
+        for (var i = 0; i < 2; i++)
+        {
+            using var allowed = await client.GetAsync("/identity/antiforgery");
+            Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        }
+        using var rejected = await client.GetAsync("/identity/antiforgery");
+        Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+        Assert.NotNull(rejected.Headers.RetryAfter);
+        Assert.Equal("application/problem+json", rejected.Content.Headers.ContentType?.MediaType);
+
+        client.DefaultRequestHeaders.Authorization = new("Bearer", fixture.Token("banking-operator"));
+        using var duplicate = await client.PostAsJsonAsync("/customers", new { });
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        var body = await duplicate.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("customer.duplicate", body.GetProperty("title").GetString());
+
+        using var empty = await client.GetAsync("/identity/me");
+        Assert.Equal(HttpStatusCode.NotFound, empty.StatusCode);
+        Assert.Empty(await empty.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task UnavailableDestinationReturnsGatewayProblemDetails()
+    {
+        await using var gateway = fixture.UnavailableGateway();
+        using var client = gateway.CreateClient(new() { BaseAddress = new("https://gateway.test") });
+        using var response = await client.GetAsync("/api/ai");
+        Assert.True(response.StatusCode is HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task LimitsBodiesAndRequiresHttps()
+    {
+        using var client = fixture.Client();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ai/chat")
+        {
+            Content = new ByteArrayContent(new byte[65537])
+        };
+        request.Headers.Authorization = new("Bearer", fixture.Token("banking-reader"));
+        using var oversized = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, oversized.StatusCode);
+
+        using var insecure = new HttpRequestMessage(HttpMethod.Get, "http://gateway.test/api/ai");
+        insecure.Headers.Add("X-Forwarded-Proto", "https");
+        using var rejected = await client.SendAsync(insecure);
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("https://frontend.test", true)]
+    [InlineData("https://other.test", false)]
+    public async Task CorsAllowsOnlyConfiguredOrigins(string origin, bool allowed)
+    {
+        using var client = fixture.Client();
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/ai/chat");
+        request.Headers.Add("Origin", origin);
+        request.Headers.Add("Access-Control-Request-Method", "POST");
+        request.Headers.Add("Access-Control-Request-Headers", "authorization, content-type");
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(allowed, response.Headers.TryGetValues("Access-Control-Allow-Origin", out var values));
+        if (allowed)
+            Assert.Equal(origin, Assert.Single(values!));
+    }
+
+    [Fact]
+    public async Task SseFlushesBeforeCompletionAndDisconnectCancelsDownstream()
+    {
+        using var client = fixture.Client();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ai/chat/stream")
+        {
+            Content = JsonContent.Create(new { message = "hello" })
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fixture.Token("banking-reader"));
+        using (var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
+            using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(timeout.Token));
+            Assert.Equal("event: delta", await reader.ReadLineAsync(timeout.Token));
+            Assert.Equal("data: first", await reader.ReadLineAsync(timeout.Token));
+            Assert.False(fixture.StreamCancelled.IsCompleted);
+        }
+        await fixture.StreamCancelled.WaitAsync(timeout.Token);
+    }
+}

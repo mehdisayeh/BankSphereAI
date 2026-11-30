@@ -1,11 +1,10 @@
-using BankSphere.Observability;
-using BankSphere.ServiceDefaults;
+using BankSphere.Gateway;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.AddServiceDefaults();
-builder.Services.AddProblemDetails();
+builder.AddBankSphereGateway();
 
 var app = builder.Build();
-app.UseExceptionHandler();
-app.MapBankSphereHealthChecks();
+app.UseBankSphereGateway();
 app.Run();
+
+public partial class Program;

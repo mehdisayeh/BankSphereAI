@@ -8,6 +8,15 @@ values for credentials and tokens. Keep populated environment exports private.
 ## Aspire endpoints
 
 Start Aspire from the repository root with `.\scripts\Start-LocalStack.ps1`.
+For banking, Identity and AI workflows, set `gatewayBaseUrl` to the HTTPS
+Gateway URL from the Aspire dashboard. The environment defaults to
+`apiRoutingMode=gateway`, which sends client-facing requests through the
+Gateway. Keep `identityIssuer` aligned with Identity's advertised issuer
+(the default local issuer is `https://localhost:7100`).
+Use `apiRoutingMode=direct` and set the individual service URLs to debug a
+service directly. Infrastructure health and per-service Swagger checks use
+the individual project URLs in either mode.
+
 Use the URL shown for each project under **Resources** in the Aspire dashboard.
 Identity uses `https://localhost:7100` by default. The other ports can change on
 each restart. Set these variables to the current project origins without trailing slashes.
@@ -123,7 +132,11 @@ route bindings.
 
 ## Run requests and workflows
 
-- Start with **Runtime smoke** for project health, Identity and AI diagnostics,
+- Run **Gateway smoke** using only `gatewayBaseUrl`. **Gateway configured
+  checks** contains separate assertions for an insufficient-scope token and an
+  exhausted Gateway authentication quota. **AI APIs** includes regular and
+  streaming chat, sessions, approvals, investigation status and policy search.
+- Use **Runtime smoke** for project health, Identity and AI diagnostics,
   malformed Identity requests and anonymous 401 checks. **Development API
   descriptions** checks OpenAPI and Swagger UI.
 - Before sending an individual protected request, run **Identity / Cookie and
@@ -215,40 +228,18 @@ credentials or tokens. Use the SQL bridge only for the local development stack.
 
 ## Coverage and boundaries
 
-Coverage counts a method and route template once per project. Swagger static
-assets and UI redirect aliases are outside the API inventory.
+The [Gateway route and policy inventory](../docs/api-gateway.md) identifies
+the client-facing paths and their service owners. The collection preserves
+the existing Identity and banking workflows and adds Gateway and AI
+requests. The monitoring worker, MCP and A2A checks are direct development
+health probes. The Gateway has no transfer execution API, general entity
+search or delete operation. Synthetic transaction ingestion does not move
+funds.
 
-| Project | Business or Identity routes | OIDC metadata | Health | Development Swagger entry points |
-| --- | ---: | ---: | ---: | ---: |
-| Identity | 13 | 2 | 2 | 2 |
-| Customers | 4 | 0 | 2 | 2 |
-| Accounts | 2 | 0 | 2 | 2 |
-| Transactions | 3 | 0 | 2 | 2 |
-| Fraud Investigation | 5 | 0 | 2 | 2 |
-| Compliance | 2 | 0 | 2 | 2 |
-| Credit Assessment | 2 | 0 | 2 | 2 |
-| AI | 1 | 0 | 2 | 2 |
-| Transaction Monitoring | 0 | 0 | 2 | 0 |
-| Gateway | 0 | 0 | 2 | 0 |
-| MCP Server | 0 | 0 | 2 | 0 |
-| A2A Host | 0 | 0 | 2 | 0 |
-| **Total** | **32** | **2** | **24** | **16** |
+## Direct-mode baseline results
 
-Gateway, MCP, A2A and Monitoring expose health only. There is no transfer
-execution API, general entity search, or delete operation. Transaction history
-supports status, time range, page and order parameters. A `BankTransfer`
-simulator record represents synthetic activity without transferring funds.
-Fraud escalation, resolution and closure are internal domain operations.
-The HTTP lifecycle covers evidence, human review and the assigned reviewer's
-decision.
-
-## Verification results
-
-The collection contains **244 requests covering 74 distinct endpoints**.
-The JSON passed the Postman v2.1 schema check. The route inventory matched the
-source and all 32 business and Identity routes in the live OpenAPI documents.
-All 405 scripts parsed, and 77 JSON payloads were checked against the live
-OpenAPI request schemas for undeclared properties.
+The following runs predate the Gateway changes and describe the original
+direct-service collection.
 
 | Run | Requests | Assertions | Result |
 | --- | ---: | ---: | --- |

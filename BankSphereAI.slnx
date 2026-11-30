@@ -80,6 +80,7 @@
   </Folder>
   <Folder Name="/Tests/Integration/">
     <Project Path="tests/Integration/BankSphere.A2A.IntegrationTests/BankSphere.A2A.IntegrationTests.csproj" />
+    <Project Path="tests/Integration/BankSphere.Gateway.IntegrationTests/BankSphere.Gateway.IntegrationTests.csproj" />
     <Project Path="tests/Integration/BankSphere.Identity.IntegrationTests/BankSphere.Identity.IntegrationTests.csproj" />
     <Project Path="tests/Integration/BankSphere.Mcp.IntegrationTests/BankSphere.Mcp.IntegrationTests.csproj" />
     <Project Path="tests/Integration/BankSphere.Persistence.Tests/BankSphere.Persistence.Tests.csproj" />

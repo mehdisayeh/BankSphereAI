@@ -1,6 +1,7 @@
 param(
     [string] $Kubeconfig,
-    [int] $WaitSeconds = 120
+    [int] $WaitSeconds = 120,
+    [string] $ExpectedIssuer
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,7 +38,7 @@ do {
     $results = @(
         foreach ($service in $services) {
             $name = $service.metadata.name
-            $scheme = if ($name -eq 'banksphere-identity-api') { 'https' } else { 'http' }
+            $scheme = if ($name -in @('banksphere-identity-api', 'banksphere-gateway')) { 'https' } else { 'http' }
             $url = '{0}://{1}:{2}' -f $scheme, $service.status.effectiveAddress, $service.status.effectivePort
             $status = 0
             $body = $service.status.state
@@ -62,7 +63,8 @@ do {
 
 $identity = ($results | Where-Object Service -eq 'banksphere-identity-api').Url
 $discovery = Invoke-RestMethod -Uri "$identity/.well-known/openid-configuration" -TimeoutSec 10
-if ($discovery.issuer.TrimEnd('/') -ne $identity.TrimEnd('/') -or -not $discovery.jwks_uri.StartsWith('https://')) {
+if (-not $ExpectedIssuer) { $ExpectedIssuer = $identity }
+if ($discovery.issuer.TrimEnd('/') -ne $ExpectedIssuer.TrimEnd('/') -or -not $discovery.jwks_uri.StartsWith('https://')) {
     throw 'Identity discovery has an unexpected issuer or insecure JWKS URI.'
 }
 $keys = (Invoke-RestMethod -Uri $discovery.jwks_uri -TimeoutSec 10).keys
@@ -87,6 +89,19 @@ foreach ($name in $protectedRoutes.Keys) {
     if ($status -ne 401) { throw "$name failed its anonymous-access check: HTTP $status." }
 }
 
+$gateway = ($results | Where-Object Service -eq 'banksphere-gateway').Url
+$gatewayDiscovery = Invoke-RestMethod -Uri "$gateway/.well-known/openid-configuration" -TimeoutSec 10
+$gatewayAi = Invoke-RestMethod -Uri "$gateway/api/ai" -TimeoutSec 10
+if ($gatewayDiscovery.issuer -ne $discovery.issuer -or $gatewayAi.service -ne 'BankSphere AI') {
+    throw 'Gateway failed to forward Identity discovery or the AI diagnostic.'
+}
+foreach ($route in $protectedRoutes.Values) {
+    $status = 0
+    try { $status = [int](Invoke-WebRequest -UseBasicParsing -Uri ($gateway + $route) -TimeoutSec 10).StatusCode }
+    catch { if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode } }
+    if ($status -ne 401) { throw "Gateway failed its anonymous-access check: HTTP $status." }
+}
+
 $reportDirectory = Join-Path $repository '.local'
 [IO.Directory]::CreateDirectory($reportDirectory) | Out-Null
 [pscustomobject]@{
@@ -94,6 +109,7 @@ $reportDirectory = Join-Path $repository '.local'
     Services = $results
     Issuer = $discovery.issuer
     AnonymousBankingEndpointsRejected = $protectedRoutes.Count
+    GatewayAnonymousBankingEndpointsRejected = $protectedRoutes.Count
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $reportDirectory 'stack-health.json') -Encoding UTF8
 $results | Sort-Object Service | Format-Table -AutoSize
-Write-Output 'Verified Identity discovery/public RSA keys and HTTP 401 enforcement in all six banking APIs.'
+Write-Output 'Verified Identity discovery/public RSA keys and HTTP 401 enforcement in all six banking APIs. Verified Gateway forwarding to Identity and AI and Gateway enforcement on all six banking routes.'

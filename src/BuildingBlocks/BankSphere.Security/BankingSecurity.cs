@@ -37,6 +37,15 @@ public static class BankingSecurity
         var authority = configuration["Authentication:Authority"] ?? DefaultAuthority;
         if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Scheme != Uri.UriSchemeHttps)
             throw new InvalidOperationException("Authentication:Authority must be an absolute HTTPS issuer URI.");
+        var sessionOrigin = issuer;
+        if (configuration["Authentication:SessionCheckOrigin"] is { } sessionAddress)
+        {
+            if (!Uri.TryCreate(sessionAddress, UriKind.Absolute, out var internalOrigin) || internalOrigin.Scheme != Uri.UriSchemeHttps
+                || internalOrigin.AbsolutePath != "/" || internalOrigin.Query.Length != 0 || internalOrigin.UserInfo.Length != 0
+                || internalOrigin.Fragment.Length != 0)
+                throw new InvalidOperationException("Authentication:SessionCheckOrigin must be an HTTPS origin.");
+            sessionOrigin = internalOrigin;
+        }
         services.AddHttpClient(SessionClient, client => client.Timeout = TimeSpan.FromSeconds(5));
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {
@@ -63,7 +72,7 @@ public static class BankingSecurity
             {
                 // Independently validate JWTs here, then fail closed on revoked sessions or stale grants.
                 var client = context.HttpContext.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient(SessionClient);
-                using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(issuer, "identity/sessions/validate"));
+                using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(sessionOrigin, "identity/sessions/validate"));
                 request.Headers.Authorization = AuthenticationHeaderValue.Parse(context.Request.Headers.Authorization.ToString());
                 try
                 {

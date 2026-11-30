@@ -95,7 +95,7 @@
                       "  let data;",
                       "  try { data = pm.response.json(); } catch (_) { pm.execution.setNextRequest(null); return; }",
                       "  pm.test(\"Response contains the contract fields\", function () { pm.expect(data).to.include.keys([\"issuer\",\"authorization_endpoint\",\"token_endpoint\",\"jwks_uri\"]); });",
-                      "  const origin = pm.environment.get(\"identityBaseUrl\").replace(/\\/$/, \"\");",
+                      "  const origin = (pm.variables.get(\"identityIssuer\") || pm.variables.get(\"identityBaseUrl\")).replace(/\\/$/, \"\");",
                       "  pm.test(\"Advertised endpoints belong to Identity\", function () { pm.expect(data.issuer.replace(/\\/$/, \"\")).to.eql(origin); pm.expect(data.authorization_endpoint).to.eql(origin + \"/connect/authorize\"); pm.expect(data.token_endpoint).to.eql(origin + \"/connect/token\"); pm.expect(data.jwks_uri).to.eql(origin + \"/.well-known/jwks\"); });",
                       "  if (data.jwks_uri === origin + \"/.well-known/jwks\") pm.environment.set(\"jwksUrl\", data.jwks_uri);",
                       "})();"
@@ -109,7 +109,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/.well-known/openid-configuration",
+                "url": "{{identityClientUrl}}/.well-known/openid-configuration",
                 "description": ""
               }
             },
@@ -141,7 +141,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/.well-known/jwks",
+                "url": "{{identityClientUrl}}/.well-known/jwks",
                 "description": ""
               }
             },
@@ -168,7 +168,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/me",
+                "url": "{{identityClientUrl}}/identity/me",
                 "description": ""
               }
             },
@@ -195,7 +195,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/sessions/validate",
+                "url": "{{identityClientUrl}}/identity/sessions/validate",
                 "description": ""
               }
             },
@@ -231,7 +231,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/antiforgery",
+                "url": "{{identityClientUrl}}/identity/antiforgery",
                 "description": ""
               }
             },
@@ -278,7 +278,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/register",
+                "url": "{{identityClientUrl}}/identity/register",
                 "description": ""
               }
             },
@@ -325,7 +325,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/login",
+                "url": "{{identityClientUrl}}/identity/login",
                 "description": ""
               }
             },
@@ -372,7 +372,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/confirm-email",
+                "url": "{{identityClientUrl}}/identity/confirm-email",
                 "description": ""
               }
             },
@@ -419,7 +419,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/reset-password",
+                "url": "{{identityClientUrl}}/identity/reset-password",
                 "description": ""
               }
             },
@@ -450,7 +450,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/connect/authorize",
+                "url": "{{identityClientUrl}}/connect/authorize",
                 "description": ""
               }
             },
@@ -492,7 +492,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -544,7 +544,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/forgot-password",
+                "url": "{{identityClientUrl}}/identity/forgot-password",
                 "description": ""
               }
             },
@@ -571,7 +571,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/change-password",
+                "url": "{{identityClientUrl}}/identity/change-password",
                 "description": ""
               }
             },
@@ -598,7 +598,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/revoke-sessions",
+                "url": "{{identityClientUrl}}/identity/revoke-sessions",
                 "description": ""
               }
             },
@@ -625,7 +625,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/logout",
+                "url": "{{identityClientUrl}}/identity/logout",
                 "description": ""
               }
             }
@@ -1084,7 +1084,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{aiBaseUrl}}/",
+                "url": "{{aiDiagnosticUrl}}",
                 "description": ""
               }
             }
@@ -1366,7 +1366,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers",
+                "url": "{{customersClientUrl}}/customers",
                 "description": ""
               }
             },
@@ -1399,7 +1399,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{seedCustomerId}}",
+                "url": "{{customersClientUrl}}/customers/{{seedCustomerId}}",
                 "description": ""
               }
             },
@@ -1432,7 +1432,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{seedCustomerId}}/eligibility",
+                "url": "{{customersClientUrl}}/customers/{{seedCustomerId}}/eligibility",
                 "description": ""
               }
             },
@@ -1465,7 +1465,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{seedCustomerId}}/contact",
+                "url": "{{customersClientUrl}}/customers/{{seedCustomerId}}/contact",
                 "description": ""
               }
             },
@@ -1498,7 +1498,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{accountsBaseUrl}}/accounts",
+                "url": "{{accountsClientUrl}}/accounts",
                 "description": ""
               }
             },
@@ -1531,7 +1531,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{accountsBaseUrl}}/accounts/{{seedAccountId}}",
+                "url": "{{accountsClientUrl}}/accounts/{{seedAccountId}}",
                 "description": ""
               }
             },
@@ -1564,7 +1564,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                "url": "{{transactionsClientUrl}}/simulation/transactions",
                 "description": ""
               }
             },
@@ -1597,7 +1597,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{transactionsBaseUrl}}/transactions/{{seedTransactionId}}",
+                "url": "{{transactionsClientUrl}}/transactions/{{seedTransactionId}}",
                 "description": ""
               }
             },
@@ -1630,7 +1630,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{transactionsBaseUrl}}/accounts/{{seedAccountId}}/transactions",
+                "url": "{{transactionsClientUrl}}/accounts/{{seedAccountId}}/transactions",
                 "description": ""
               }
             },
@@ -1663,7 +1663,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{fraudBaseUrl}}/investigations",
+                "url": "{{fraudClientUrl}}/investigations",
                 "description": ""
               }
             },
@@ -1696,7 +1696,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{fraudBaseUrl}}/investigations/{{missingId}}",
+                "url": "{{fraudClientUrl}}/investigations/{{missingId}}",
                 "description": ""
               }
             },
@@ -1729,7 +1729,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{fraudBaseUrl}}/investigations/{{missingId}}/evidence",
+                "url": "{{fraudClientUrl}}/investigations/{{missingId}}/evidence",
                 "description": ""
               }
             },
@@ -1762,7 +1762,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{fraudBaseUrl}}/investigations/{{missingId}}/reviews",
+                "url": "{{fraudClientUrl}}/investigations/{{missingId}}/reviews",
                 "description": ""
               }
             },
@@ -1795,7 +1795,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{fraudBaseUrl}}/investigations/{{missingId}}/decisions",
+                "url": "{{fraudClientUrl}}/investigations/{{missingId}}/decisions",
                 "description": ""
               }
             },
@@ -1828,7 +1828,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{complianceBaseUrl}}/compliance-cases",
+                "url": "{{complianceClientUrl}}/compliance-cases",
                 "description": ""
               }
             },
@@ -1861,7 +1861,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{complianceBaseUrl}}/compliance-cases/{{missingId}}",
+                "url": "{{complianceClientUrl}}/compliance-cases/{{missingId}}",
                 "description": ""
               }
             },
@@ -1894,7 +1894,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{creditBaseUrl}}/credit-applications",
+                "url": "{{creditClientUrl}}/credit-applications",
                 "description": ""
               }
             },
@@ -1927,7 +1927,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{creditBaseUrl}}/credit-applications/{{missingId}}/status",
+                "url": "{{creditClientUrl}}/credit-applications/{{missingId}}/status",
                 "description": ""
               }
             }
@@ -2503,7 +2503,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/antiforgery",
+                "url": "{{identityClientUrl}}/identity/antiforgery",
                 "description": ""
               }
             },
@@ -2565,7 +2565,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/login",
+                "url": "{{identityClientUrl}}/identity/login",
                 "description": ""
               }
             },
@@ -2638,9 +2638,9 @@
                 },
                 "header": [],
                 "url": {
-                  "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                  "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                   "host": [
-                    "{{identityBaseUrl}}"
+                    "{{identityClientUrl}}"
                   ],
                   "path": [
                     "connect",
@@ -2757,7 +2757,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -2802,7 +2802,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/me",
+                "url": "{{identityClientUrl}}/identity/me",
                 "description": ""
               }
             },
@@ -2837,7 +2837,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/sessions/validate",
+                "url": "{{identityClientUrl}}/identity/sessions/validate",
                 "description": ""
               }
             },
@@ -2906,7 +2906,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -2979,9 +2979,9 @@
                 },
                 "header": [],
                 "url": {
-                  "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope=openid offline_access&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                  "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope=openid offline_access&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                   "host": [
-                    "{{identityBaseUrl}}"
+                    "{{identityClientUrl}}"
                   ],
                   "path": [
                     "connect",
@@ -3098,7 +3098,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -3149,7 +3149,7 @@
                   ]
                 },
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{seedCustomerId}}",
+                "url": "{{customersClientUrl}}/customers/{{seedCustomerId}}",
                 "description": ""
               }
             },
@@ -3217,7 +3217,7 @@
                     }
                   }
                 },
-                "url": "{{customersBaseUrl}}/customers",
+                "url": "{{customersClientUrl}}/customers",
                 "description": ""
               }
             },
@@ -3259,7 +3259,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{customerId}}",
+                "url": "{{customersClientUrl}}/customers/{{customerId}}",
                 "description": ""
               }
             },
@@ -3301,7 +3301,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{customerId}}/eligibility",
+                "url": "{{customersClientUrl}}/customers/{{customerId}}/eligibility",
                 "description": ""
               }
             },
@@ -3368,7 +3368,7 @@
                     }
                   }
                 },
-                "url": "{{customersBaseUrl}}/customers/{{customerId}}/contact",
+                "url": "{{customersClientUrl}}/customers/{{customerId}}/contact",
                 "description": ""
               }
             },
@@ -3434,7 +3434,7 @@
                     }
                   }
                 },
-                "url": "{{customersBaseUrl}}/customers/{{customerId}}/contact",
+                "url": "{{customersClientUrl}}/customers/{{customerId}}/contact",
                 "description": ""
               }
             },
@@ -3495,7 +3495,7 @@
                     }
                   }
                 },
-                "url": "{{accountsBaseUrl}}/accounts",
+                "url": "{{accountsClientUrl}}/accounts",
                 "description": ""
               }
             },
@@ -3536,7 +3536,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{accountsBaseUrl}}/accounts/{{accountId}}",
+                "url": "{{accountsClientUrl}}/accounts/{{accountId}}",
                 "description": ""
               }
             },
@@ -3608,7 +3608,7 @@
                     }
                   }
                 },
-                "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                "url": "{{transactionsClientUrl}}/simulation/transactions",
                 "description": ""
               }
             },
@@ -3675,7 +3675,7 @@
                     }
                   }
                 },
-                "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                "url": "{{transactionsClientUrl}}/simulation/transactions",
                 "description": ""
               }
             },
@@ -3736,7 +3736,7 @@
                     }
                   }
                 },
-                "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                "url": "{{transactionsClientUrl}}/simulation/transactions",
                 "description": ""
               }
             },
@@ -3777,7 +3777,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{transactionsBaseUrl}}/transactions/{{transactionId}}",
+                "url": "{{transactionsClientUrl}}/transactions/{{transactionId}}",
                 "description": ""
               }
             },
@@ -3821,9 +3821,9 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{transactionsBaseUrl}}/accounts/{{accountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
+                  "raw": "{{transactionsClientUrl}}/accounts/{{accountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
                   "host": [
-                    "{{transactionsBaseUrl}}"
+                    "{{transactionsClientUrl}}"
                   ],
                   "path": [
                     "accounts",
@@ -3927,7 +3927,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations",
+                "url": "{{fraudClientUrl}}/investigations",
                 "description": ""
               }
             },
@@ -3986,7 +3986,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations",
+                "url": "{{fraudClientUrl}}/investigations",
                 "description": ""
               }
             },
@@ -4045,7 +4045,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/evidence",
+                "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/evidence",
                 "description": ""
               }
             },
@@ -4105,7 +4105,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/reviews",
+                "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/reviews",
                 "description": ""
               }
             },
@@ -4166,7 +4166,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/decisions",
+                "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/decisions",
                 "description": ""
               }
             },
@@ -4208,7 +4208,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}",
+                "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}",
                 "description": ""
               }
             },
@@ -4269,7 +4269,7 @@
                     }
                   }
                 },
-                "url": "{{complianceBaseUrl}}/compliance-cases",
+                "url": "{{complianceClientUrl}}/compliance-cases",
                 "description": ""
               }
             },
@@ -4309,7 +4309,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{complianceBaseUrl}}/compliance-cases/{{complianceCaseId}}",
+                "url": "{{complianceClientUrl}}/compliance-cases/{{complianceCaseId}}",
                 "description": ""
               }
             },
@@ -4370,7 +4370,7 @@
                     }
                   }
                 },
-                "url": "{{creditBaseUrl}}/credit-applications",
+                "url": "{{creditClientUrl}}/credit-applications",
                 "description": ""
               }
             },
@@ -4411,7 +4411,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{creditBaseUrl}}/credit-applications/{{creditApplicationId}}/status",
+                "url": "{{creditClientUrl}}/credit-applications/{{creditApplicationId}}/status",
                 "description": ""
               }
             },
@@ -4466,7 +4466,7 @@
                     }
                   }
                 },
-                "url": "{{creditBaseUrl}}/credit-applications",
+                "url": "{{creditClientUrl}}/credit-applications",
                 "description": ""
               }
             }
@@ -4508,7 +4508,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/antiforgery",
+                "url": "{{identityClientUrl}}/identity/antiforgery",
                 "description": ""
               }
             },
@@ -4570,7 +4570,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/login",
+                "url": "{{identityClientUrl}}/identity/login",
                 "description": ""
               }
             },
@@ -4643,9 +4643,9 @@
                 },
                 "header": [],
                 "url": {
-                  "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                  "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                   "host": [
-                    "{{identityBaseUrl}}"
+                    "{{identityClientUrl}}"
                   ],
                   "path": [
                     "connect",
@@ -4762,7 +4762,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -4807,7 +4807,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/me",
+                "url": "{{identityClientUrl}}/identity/me",
                 "description": ""
               }
             },
@@ -4842,7 +4842,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/sessions/validate",
+                "url": "{{identityClientUrl}}/identity/sessions/validate",
                 "description": ""
               }
             },
@@ -4911,7 +4911,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -4946,7 +4946,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/sessions/validate",
+                "url": "{{identityClientUrl}}/identity/sessions/validate",
                 "description": ""
               }
             },
@@ -5019,9 +5019,9 @@
                 },
                 "header": [],
                 "url": {
-                  "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope=openid offline_access&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                  "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope=openid offline_access&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                   "host": [
-                    "{{identityBaseUrl}}"
+                    "{{identityClientUrl}}"
                   ],
                   "path": [
                     "connect",
@@ -5138,7 +5138,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -5189,7 +5189,7 @@
                   ]
                 },
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{seedCustomerId}}",
+                "url": "{{customersClientUrl}}/customers/{{seedCustomerId}}",
                 "description": ""
               }
             },
@@ -5229,7 +5229,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{seedCustomerId}}",
+                "url": "{{customersClientUrl}}/customers/{{seedCustomerId}}",
                 "description": ""
               }
             }
@@ -5282,7 +5282,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/antiforgery",
+                "url": "{{identityClientUrl}}/identity/antiforgery",
                 "description": ""
               }
             },
@@ -5344,7 +5344,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/login",
+                "url": "{{identityClientUrl}}/identity/login",
                 "description": ""
               }
             },
@@ -5417,9 +5417,9 @@
                 },
                 "header": [],
                 "url": {
-                  "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                  "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                   "host": [
-                    "{{identityBaseUrl}}"
+                    "{{identityClientUrl}}"
                   ],
                   "path": [
                     "connect",
@@ -5536,7 +5536,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -5581,7 +5581,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/me",
+                "url": "{{identityClientUrl}}/identity/me",
                 "description": ""
               }
             },
@@ -5649,7 +5649,7 @@
                     }
                   }
                 },
-                "url": "{{customersBaseUrl}}/customers",
+                "url": "{{customersClientUrl}}/customers",
                 "description": ""
               }
             },
@@ -5691,7 +5691,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{customerId}}",
+                "url": "{{customersClientUrl}}/customers/{{customerId}}",
                 "description": ""
               }
             },
@@ -5733,7 +5733,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{customerId}}/eligibility",
+                "url": "{{customersClientUrl}}/customers/{{customerId}}/eligibility",
                 "description": ""
               }
             },
@@ -5794,7 +5794,7 @@
                     }
                   }
                 },
-                "url": "{{accountsBaseUrl}}/accounts",
+                "url": "{{accountsClientUrl}}/accounts",
                 "description": ""
               }
             },
@@ -5835,7 +5835,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{accountsBaseUrl}}/accounts/{{accountId}}",
+                "url": "{{accountsClientUrl}}/accounts/{{accountId}}",
                 "description": ""
               }
             },
@@ -5907,7 +5907,7 @@
                     }
                   }
                 },
-                "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                "url": "{{transactionsClientUrl}}/simulation/transactions",
                 "description": ""
               }
             },
@@ -5948,7 +5948,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{transactionsBaseUrl}}/transactions/{{transactionId}}",
+                "url": "{{transactionsClientUrl}}/transactions/{{transactionId}}",
                 "description": ""
               }
             },
@@ -5992,9 +5992,9 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{transactionsBaseUrl}}/accounts/{{accountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
+                  "raw": "{{transactionsClientUrl}}/accounts/{{accountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
                   "host": [
-                    "{{transactionsBaseUrl}}"
+                    "{{transactionsClientUrl}}"
                   ],
                   "path": [
                     "accounts",
@@ -6084,7 +6084,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/antiforgery",
+                "url": "{{identityClientUrl}}/identity/antiforgery",
                 "description": ""
               }
             },
@@ -6146,7 +6146,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/login",
+                "url": "{{identityClientUrl}}/identity/login",
                 "description": ""
               }
             },
@@ -6219,9 +6219,9 @@
                 },
                 "header": [],
                 "url": {
-                  "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                  "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                   "host": [
-                    "{{identityBaseUrl}}"
+                    "{{identityClientUrl}}"
                   ],
                   "path": [
                     "connect",
@@ -6338,7 +6338,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -6383,7 +6383,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/me",
+                "url": "{{identityClientUrl}}/identity/me",
                 "description": ""
               }
             },
@@ -6455,7 +6455,7 @@
                     }
                   }
                 },
-                "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                "url": "{{transactionsClientUrl}}/simulation/transactions",
                 "description": ""
               }
             },
@@ -6522,7 +6522,7 @@
                     }
                   }
                 },
-                "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                "url": "{{transactionsClientUrl}}/simulation/transactions",
                 "description": ""
               }
             },
@@ -6583,7 +6583,7 @@
                     }
                   }
                 },
-                "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                "url": "{{transactionsClientUrl}}/simulation/transactions",
                 "description": ""
               }
             },
@@ -6624,7 +6624,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{transactionsBaseUrl}}/transactions/{{transactionId}}",
+                "url": "{{transactionsClientUrl}}/transactions/{{transactionId}}",
                 "description": ""
               }
             }
@@ -6680,7 +6680,7 @@
                       "type": "noauth"
                     },
                     "header": [],
-                    "url": "{{identityBaseUrl}}/identity/antiforgery",
+                    "url": "{{identityClientUrl}}/identity/antiforgery",
                     "description": ""
                   }
                 },
@@ -6742,7 +6742,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/login",
+                    "url": "{{identityClientUrl}}/identity/login",
                     "description": ""
                   }
                 },
@@ -6815,9 +6815,9 @@
                     },
                     "header": [],
                     "url": {
-                      "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                      "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                       "host": [
-                        "{{identityBaseUrl}}"
+                        "{{identityClientUrl}}"
                       ],
                       "path": [
                         "connect",
@@ -6934,7 +6934,7 @@
                         }
                       ]
                     },
-                    "url": "{{identityBaseUrl}}/connect/token",
+                    "url": "{{identityClientUrl}}/connect/token",
                     "description": ""
                   }
                 },
@@ -6979,7 +6979,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{identityBaseUrl}}/identity/me",
+                    "url": "{{identityClientUrl}}/identity/me",
                     "description": ""
                   }
                 },
@@ -7081,7 +7081,7 @@
                         }
                       }
                     },
-                    "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                    "url": "{{transactionsClientUrl}}/simulation/transactions",
                     "description": ""
                   }
                 },
@@ -7122,7 +7122,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{transactionsBaseUrl}}/transactions/{{transactionId}}",
+                    "url": "{{transactionsClientUrl}}/transactions/{{transactionId}}",
                     "description": ""
                   }
                 }
@@ -7184,7 +7184,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{fraudBaseUrl}}/investigations/{{monitoredFraudId}}",
+                    "url": "{{fraudClientUrl}}/investigations/{{monitoredFraudId}}",
                     "description": "Read-only poll by known case UUID. Set monitoredFraudId via trusted external observation. The API cannot look up this ID from the transaction ID."
                   }
                 }
@@ -7239,7 +7239,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/antiforgery",
+                "url": "{{identityClientUrl}}/identity/antiforgery",
                 "description": ""
               }
             },
@@ -7301,7 +7301,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/login",
+                "url": "{{identityClientUrl}}/identity/login",
                 "description": ""
               }
             },
@@ -7374,9 +7374,9 @@
                 },
                 "header": [],
                 "url": {
-                  "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                  "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                   "host": [
-                    "{{identityBaseUrl}}"
+                    "{{identityClientUrl}}"
                   ],
                   "path": [
                     "connect",
@@ -7493,7 +7493,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -7538,7 +7538,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/me",
+                "url": "{{identityClientUrl}}/identity/me",
                 "description": ""
               }
             },
@@ -7605,7 +7605,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations",
+                "url": "{{fraudClientUrl}}/investigations",
                 "description": ""
               }
             },
@@ -7664,7 +7664,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations",
+                "url": "{{fraudClientUrl}}/investigations",
                 "description": ""
               }
             },
@@ -7706,7 +7706,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}",
+                "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}",
                 "description": ""
               }
             },
@@ -7765,7 +7765,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/evidence",
+                "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/evidence",
                 "description": ""
               }
             },
@@ -7825,7 +7825,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/reviews",
+                "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/reviews",
                 "description": ""
               }
             },
@@ -7886,7 +7886,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/decisions",
+                "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/decisions",
                 "description": ""
               }
             },
@@ -7928,7 +7928,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}",
+                "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}",
                 "description": ""
               }
             }
@@ -7981,7 +7981,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/antiforgery",
+                "url": "{{identityClientUrl}}/identity/antiforgery",
                 "description": ""
               }
             },
@@ -8043,7 +8043,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/login",
+                "url": "{{identityClientUrl}}/identity/login",
                 "description": ""
               }
             },
@@ -8116,9 +8116,9 @@
                 },
                 "header": [],
                 "url": {
-                  "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                  "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                   "host": [
-                    "{{identityBaseUrl}}"
+                    "{{identityClientUrl}}"
                   ],
                   "path": [
                     "connect",
@@ -8235,7 +8235,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -8280,7 +8280,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/me",
+                "url": "{{identityClientUrl}}/identity/me",
                 "description": ""
               }
             },
@@ -8348,7 +8348,7 @@
                     }
                   }
                 },
-                "url": "{{customersBaseUrl}}/customers",
+                "url": "{{customersClientUrl}}/customers",
                 "description": ""
               }
             },
@@ -8409,7 +8409,7 @@
                     }
                   }
                 },
-                "url": "{{complianceBaseUrl}}/compliance-cases",
+                "url": "{{complianceClientUrl}}/compliance-cases",
                 "description": ""
               }
             },
@@ -8449,7 +8449,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{complianceBaseUrl}}/compliance-cases/{{complianceCaseId}}",
+                "url": "{{complianceClientUrl}}/compliance-cases/{{complianceCaseId}}",
                 "description": ""
               }
             },
@@ -8510,7 +8510,7 @@
                     }
                   }
                 },
-                "url": "{{creditBaseUrl}}/credit-applications",
+                "url": "{{creditClientUrl}}/credit-applications",
                 "description": ""
               }
             },
@@ -8551,7 +8551,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{creditBaseUrl}}/credit-applications/{{creditApplicationId}}/status",
+                "url": "{{creditClientUrl}}/credit-applications/{{creditApplicationId}}/status",
                 "description": ""
               }
             },
@@ -8606,7 +8606,7 @@
                     }
                   }
                 },
-                "url": "{{creditBaseUrl}}/credit-applications",
+                "url": "{{creditClientUrl}}/credit-applications",
                 "description": ""
               }
             }
@@ -8648,7 +8648,7 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/antiforgery",
+                "url": "{{identityClientUrl}}/identity/antiforgery",
                 "description": ""
               }
             },
@@ -8710,7 +8710,7 @@
                     }
                   }
                 },
-                "url": "{{identityBaseUrl}}/identity/login",
+                "url": "{{identityClientUrl}}/identity/login",
                 "description": ""
               }
             },
@@ -8783,9 +8783,9 @@
                 },
                 "header": [],
                 "url": {
-                  "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                  "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                   "host": [
-                    "{{identityBaseUrl}}"
+                    "{{identityClientUrl}}"
                   ],
                   "path": [
                     "connect",
@@ -8902,7 +8902,7 @@
                     }
                   ]
                 },
-                "url": "{{identityBaseUrl}}/connect/token",
+                "url": "{{identityClientUrl}}/connect/token",
                 "description": ""
               }
             },
@@ -8947,7 +8947,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{identityBaseUrl}}/identity/me",
+                "url": "{{identityClientUrl}}/identity/me",
                 "description": ""
               }
             },
@@ -9008,7 +9008,7 @@
                     }
                   }
                 },
-                "url": "{{customersBaseUrl}}/customers",
+                "url": "{{customersClientUrl}}/customers",
                 "description": ""
               }
             },
@@ -9049,7 +9049,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{customersBaseUrl}}/customers/{{missingId}}",
+                "url": "{{customersClientUrl}}/customers/{{missingId}}",
                 "description": ""
               }
             },
@@ -9104,7 +9104,7 @@
                     }
                   }
                 },
-                "url": "{{accountsBaseUrl}}/accounts",
+                "url": "{{accountsClientUrl}}/accounts",
                 "description": ""
               }
             },
@@ -9166,7 +9166,7 @@
                     }
                   }
                 },
-                "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                "url": "{{transactionsClientUrl}}/simulation/transactions",
                 "description": ""
               }
             },
@@ -9208,9 +9208,9 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{transactionsBaseUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=101&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
+                  "raw": "{{transactionsClientUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=101&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
                   "host": [
-                    "{{transactionsBaseUrl}}"
+                    "{{transactionsClientUrl}}"
                   ],
                   "path": [
                     "accounts",
@@ -9289,9 +9289,9 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{transactionsBaseUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=reference&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
+                  "raw": "{{transactionsClientUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=reference&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
                   "host": [
-                    "{{transactionsBaseUrl}}"
+                    "{{transactionsClientUrl}}"
                   ],
                   "path": [
                     "accounts",
@@ -9370,9 +9370,9 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{transactionsBaseUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2026-01-01T00:00:00Z&toUtc=2025-01-01T00:00:00Z",
+                  "raw": "{{transactionsClientUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2026-01-01T00:00:00Z&toUtc=2025-01-01T00:00:00Z",
                   "host": [
-                    "{{transactionsBaseUrl}}"
+                    "{{transactionsClientUrl}}"
                   ],
                   "path": [
                     "accounts",
@@ -9467,7 +9467,7 @@
                     }
                   }
                 },
-                "url": "{{fraudBaseUrl}}/investigations",
+                "url": "{{fraudClientUrl}}/investigations",
                 "description": ""
               }
             }
@@ -9501,7 +9501,7 @@
                           "  let data;",
                           "  try { data = pm.response.json(); } catch (_) { pm.execution.setNextRequest(null); return; }",
                           "  pm.test(\"Response contains the contract fields\", function () { pm.expect(data).to.include.keys([\"issuer\",\"authorization_endpoint\",\"token_endpoint\",\"jwks_uri\"]); });",
-                          "  const origin = pm.environment.get(\"identityBaseUrl\").replace(/\\/$/, \"\");",
+                          "  const origin = (pm.variables.get(\"identityIssuer\") || pm.variables.get(\"identityBaseUrl\")).replace(/\\/$/, \"\");",
                           "  pm.test(\"Advertised endpoints belong to Identity\", function () { pm.expect(data.issuer.replace(/\\/$/, \"\")).to.eql(origin); pm.expect(data.authorization_endpoint).to.eql(origin + \"/connect/authorize\"); pm.expect(data.token_endpoint).to.eql(origin + \"/connect/token\"); pm.expect(data.jwks_uri).to.eql(origin + \"/.well-known/jwks\"); });",
                           "  if (data.jwks_uri === origin + \"/.well-known/jwks\") pm.environment.set(\"jwksUrl\", data.jwks_uri);",
                           "})();"
@@ -9515,7 +9515,7 @@
                       "type": "noauth"
                     },
                     "header": [],
-                    "url": "{{identityBaseUrl}}/.well-known/openid-configuration",
+                    "url": "{{identityClientUrl}}/.well-known/openid-configuration",
                     "description": ""
                   }
                 },
@@ -9547,7 +9547,7 @@
                       "type": "noauth"
                     },
                     "header": [],
-                    "url": "{{identityBaseUrl}}/.well-known/jwks",
+                    "url": "{{identityClientUrl}}/.well-known/jwks",
                     "description": ""
                   }
                 },
@@ -9583,7 +9583,7 @@
                       "type": "noauth"
                     },
                     "header": [],
-                    "url": "{{identityBaseUrl}}/identity/antiforgery",
+                    "url": "{{identityClientUrl}}/identity/antiforgery",
                     "description": ""
                   }
                 },
@@ -9630,7 +9630,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/register",
+                    "url": "{{identityClientUrl}}/identity/register",
                     "description": ""
                   }
                 },
@@ -9672,7 +9672,7 @@
                         }
                       ]
                     },
-                    "url": "{{identityBaseUrl}}/connect/token",
+                    "url": "{{identityClientUrl}}/connect/token",
                     "description": ""
                   }
                 },
@@ -9724,7 +9724,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/forgot-password",
+                    "url": "{{identityClientUrl}}/identity/forgot-password",
                     "description": ""
                   }
                 }
@@ -9765,7 +9765,7 @@
                       "type": "noauth"
                     },
                     "header": [],
-                    "url": "{{identityBaseUrl}}/identity/antiforgery",
+                    "url": "{{identityClientUrl}}/identity/antiforgery",
                     "description": ""
                   }
                 },
@@ -9827,7 +9827,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/login",
+                    "url": "{{identityClientUrl}}/identity/login",
                     "description": ""
                   }
                 },
@@ -9900,9 +9900,9 @@
                     },
                     "header": [],
                     "url": {
-                      "raw": "{{identityBaseUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+                      "raw": "{{identityClientUrl}}/connect/authorize?client_id={{clientId}}&redirect_uri={{redirectUri}}&response_type=code&scope={{oauthScopes}}&state={{oauthState}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
                       "host": [
-                        "{{identityBaseUrl}}"
+                        "{{identityClientUrl}}"
                       ],
                       "path": [
                         "connect",
@@ -10019,7 +10019,7 @@
                         }
                       ]
                     },
-                    "url": "{{identityBaseUrl}}/connect/token",
+                    "url": "{{identityClientUrl}}/connect/token",
                     "description": ""
                   }
                 },
@@ -10062,7 +10062,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{identityBaseUrl}}/identity/me",
+                    "url": "{{identityClientUrl}}/identity/me",
                     "description": ""
                   }
                 },
@@ -10097,7 +10097,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{identityBaseUrl}}/identity/sessions/validate",
+                    "url": "{{identityClientUrl}}/identity/sessions/validate",
                     "description": ""
                   }
                 },
@@ -10166,7 +10166,7 @@
                         }
                       ]
                     },
-                    "url": "{{identityBaseUrl}}/connect/token",
+                    "url": "{{identityClientUrl}}/connect/token",
                     "description": ""
                   }
                 },
@@ -10201,7 +10201,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{identityBaseUrl}}/identity/sessions/validate",
+                    "url": "{{identityClientUrl}}/identity/sessions/validate",
                     "description": ""
                   }
                 }
@@ -10269,7 +10269,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/register",
+                    "url": "{{identityClientUrl}}/identity/register",
                     "description": ""
                   }
                 },
@@ -10325,7 +10325,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/confirm-email",
+                    "url": "{{identityClientUrl}}/identity/confirm-email",
                     "description": ""
                   }
                 },
@@ -10379,7 +10379,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/forgot-password",
+                    "url": "{{identityClientUrl}}/identity/forgot-password",
                     "description": ""
                   }
                 },
@@ -10437,7 +10437,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/reset-password",
+                    "url": "{{identityClientUrl}}/identity/reset-password",
                     "description": ""
                   }
                 }
@@ -10499,7 +10499,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/change-password",
+                    "url": "{{identityClientUrl}}/identity/change-password",
                     "description": ""
                   }
                 }
@@ -10557,7 +10557,7 @@
                         }
                       }
                     },
-                    "url": "{{identityBaseUrl}}/identity/revoke-sessions",
+                    "url": "{{identityClientUrl}}/identity/revoke-sessions",
                     "description": ""
                   }
                 }
@@ -10600,7 +10600,7 @@
                   "request": {
                     "method": "POST",
                     "header": [],
-                    "url": "{{identityBaseUrl}}/identity/logout",
+                    "url": "{{identityClientUrl}}/identity/logout",
                     "description": ""
                   }
                 }
@@ -10650,7 +10650,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{customersBaseUrl}}/customers/{{seedCustomerId}}",
+                    "url": "{{customersClientUrl}}/customers/{{seedCustomerId}}",
                     "description": ""
                   }
                 },
@@ -10718,7 +10718,7 @@
                         }
                       }
                     },
-                    "url": "{{customersBaseUrl}}/customers",
+                    "url": "{{customersClientUrl}}/customers",
                     "description": ""
                   }
                 },
@@ -10760,7 +10760,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{customersBaseUrl}}/customers/{{customerId}}",
+                    "url": "{{customersClientUrl}}/customers/{{customerId}}",
                     "description": ""
                   }
                 },
@@ -10802,7 +10802,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{customersBaseUrl}}/customers/{{customerId}}/eligibility",
+                    "url": "{{customersClientUrl}}/customers/{{customerId}}/eligibility",
                     "description": ""
                   }
                 },
@@ -10869,7 +10869,7 @@
                         }
                       }
                     },
-                    "url": "{{customersBaseUrl}}/customers/{{customerId}}/contact",
+                    "url": "{{customersClientUrl}}/customers/{{customerId}}/contact",
                     "description": ""
                   }
                 },
@@ -10935,7 +10935,7 @@
                         }
                       }
                     },
-                    "url": "{{customersBaseUrl}}/customers/{{customerId}}/contact",
+                    "url": "{{customersClientUrl}}/customers/{{customerId}}/contact",
                     "description": ""
                   }
                 },
@@ -10996,7 +10996,7 @@
                         }
                       }
                     },
-                    "url": "{{customersBaseUrl}}/customers",
+                    "url": "{{customersClientUrl}}/customers",
                     "description": ""
                   }
                 },
@@ -11037,7 +11037,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{customersBaseUrl}}/customers/{{missingId}}",
+                    "url": "{{customersClientUrl}}/customers/{{missingId}}",
                     "description": ""
                   }
                 }
@@ -11085,7 +11085,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{accountsBaseUrl}}/accounts/{{seedAccountId}}",
+                "url": "{{accountsClientUrl}}/accounts/{{seedAccountId}}",
                 "description": ""
               }
             },
@@ -11146,7 +11146,7 @@
                     }
                   }
                 },
-                "url": "{{accountsBaseUrl}}/accounts",
+                "url": "{{accountsClientUrl}}/accounts",
                 "description": ""
               }
             },
@@ -11187,7 +11187,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{accountsBaseUrl}}/accounts/{{accountId}}",
+                "url": "{{accountsClientUrl}}/accounts/{{accountId}}",
                 "description": ""
               }
             },
@@ -11242,7 +11242,7 @@
                     }
                   }
                 },
-                "url": "{{accountsBaseUrl}}/accounts",
+                "url": "{{accountsClientUrl}}/accounts",
                 "description": ""
               }
             }
@@ -11322,7 +11322,7 @@
                         }
                       }
                     },
-                    "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                    "url": "{{transactionsClientUrl}}/simulation/transactions",
                     "description": ""
                   }
                 },
@@ -11363,7 +11363,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{transactionsBaseUrl}}/transactions/{{transactionId}}",
+                    "url": "{{transactionsClientUrl}}/transactions/{{transactionId}}",
                     "description": ""
                   }
                 },
@@ -11404,7 +11404,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{transactionsBaseUrl}}/transactions/{{seedTransactionId}}",
+                    "url": "{{transactionsClientUrl}}/transactions/{{seedTransactionId}}",
                     "description": ""
                   }
                 },
@@ -11466,7 +11466,7 @@
                         }
                       }
                     },
-                    "url": "{{transactionsBaseUrl}}/simulation/transactions",
+                    "url": "{{transactionsClientUrl}}/simulation/transactions",
                     "description": ""
                   }
                 }
@@ -11515,9 +11515,9 @@
                     "method": "GET",
                     "header": [],
                     "url": {
-                      "raw": "{{transactionsBaseUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
+                      "raw": "{{transactionsClientUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
                       "host": [
-                        "{{transactionsBaseUrl}}"
+                        "{{transactionsClientUrl}}"
                       ],
                       "path": [
                         "accounts",
@@ -11598,9 +11598,9 @@
                     "method": "GET",
                     "header": [],
                     "url": {
-                      "raw": "{{transactionsBaseUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=2&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
+                      "raw": "{{transactionsClientUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=2&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
                       "host": [
-                        "{{transactionsBaseUrl}}"
+                        "{{transactionsClientUrl}}"
                       ],
                       "path": [
                         "accounts",
@@ -11679,9 +11679,9 @@
                     "method": "GET",
                     "header": [],
                     "url": {
-                      "raw": "{{transactionsBaseUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=101&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
+                      "raw": "{{transactionsClientUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=101&sort=amount&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
                       "host": [
-                        "{{transactionsBaseUrl}}"
+                        "{{transactionsClientUrl}}"
                       ],
                       "path": [
                         "accounts",
@@ -11760,9 +11760,9 @@
                     "method": "GET",
                     "header": [],
                     "url": {
-                      "raw": "{{transactionsBaseUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=reference&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
+                      "raw": "{{transactionsClientUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=reference&descending=true&status=Booked&fromUtc=2025-01-01T00:00:00Z&toUtc=2099-01-01T00:00:00Z",
                       "host": [
-                        "{{transactionsBaseUrl}}"
+                        "{{transactionsClientUrl}}"
                       ],
                       "path": [
                         "accounts",
@@ -11841,9 +11841,9 @@
                     "method": "GET",
                     "header": [],
                     "url": {
-                      "raw": "{{transactionsBaseUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2026-01-01T00:00:00Z&toUtc=2025-01-01T00:00:00Z",
+                      "raw": "{{transactionsClientUrl}}/accounts/{{seedAccountId}}/transactions?pageNumber=1&pageSize=5&sort=amount&descending=true&status=Booked&fromUtc=2026-01-01T00:00:00Z&toUtc=2025-01-01T00:00:00Z",
                       "host": [
-                        "{{transactionsBaseUrl}}"
+                        "{{transactionsClientUrl}}"
                       ],
                       "path": [
                         "accounts",
@@ -11957,7 +11957,7 @@
                         }
                       }
                     },
-                    "url": "{{fraudBaseUrl}}/investigations",
+                    "url": "{{fraudClientUrl}}/investigations",
                     "description": ""
                   }
                 },
@@ -11999,7 +11999,7 @@
                   "request": {
                     "method": "GET",
                     "header": [],
-                    "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}",
+                    "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}",
                     "description": ""
                   }
                 },
@@ -12058,7 +12058,7 @@
                         }
                       }
                     },
-                    "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/evidence",
+                    "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/evidence",
                     "description": ""
                   }
                 },
@@ -12116,7 +12116,7 @@
                         }
                       }
                     },
-                    "url": "{{fraudBaseUrl}}/investigations",
+                    "url": "{{fraudClientUrl}}/investigations",
                     "description": ""
                   }
                 }
@@ -12181,7 +12181,7 @@
                         }
                       }
                     },
-                    "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/reviews",
+                    "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/reviews",
                     "description": ""
                   }
                 },
@@ -12242,7 +12242,7 @@
                         }
                       }
                     },
-                    "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/decisions",
+                    "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/decisions",
                     "description": ""
                   }
                 }
@@ -12315,7 +12315,7 @@
                         }
                       }
                     },
-                    "url": "{{fraudBaseUrl}}/investigations",
+                    "url": "{{fraudClientUrl}}/investigations",
                     "description": ""
                   }
                 },
@@ -12374,7 +12374,7 @@
                         }
                       }
                     },
-                    "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/evidence",
+                    "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/evidence",
                     "description": ""
                   }
                 },
@@ -12434,7 +12434,7 @@
                         }
                       }
                     },
-                    "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/reviews",
+                    "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/reviews",
                     "description": ""
                   }
                 },
@@ -12492,7 +12492,7 @@
                         }
                       }
                     },
-                    "url": "{{fraudBaseUrl}}/investigations/{{fraudInvestigationId}}/decisions",
+                    "url": "{{fraudClientUrl}}/investigations/{{fraudInvestigationId}}/decisions",
                     "description": ""
                   }
                 }
@@ -12560,7 +12560,7 @@
                     }
                   }
                 },
-                "url": "{{complianceBaseUrl}}/compliance-cases",
+                "url": "{{complianceClientUrl}}/compliance-cases",
                 "description": ""
               }
             },
@@ -12600,7 +12600,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{complianceBaseUrl}}/compliance-cases/{{complianceCaseId}}",
+                "url": "{{complianceClientUrl}}/compliance-cases/{{complianceCaseId}}",
                 "description": ""
               }
             }
@@ -12666,7 +12666,7 @@
                     }
                   }
                 },
-                "url": "{{creditBaseUrl}}/credit-applications",
+                "url": "{{creditClientUrl}}/credit-applications",
                 "description": ""
               }
             },
@@ -12707,7 +12707,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{creditBaseUrl}}/credit-applications/{{creditApplicationId}}/status",
+                "url": "{{creditClientUrl}}/credit-applications/{{creditApplicationId}}/status",
                 "description": ""
               }
             },
@@ -12762,7 +12762,7 @@
                     }
                   }
                 },
-                "url": "{{creditBaseUrl}}/credit-applications",
+                "url": "{{creditClientUrl}}/credit-applications",
                 "description": ""
               }
             }
@@ -12799,13 +12799,391 @@
                   "type": "noauth"
                 },
                 "header": [],
-                "url": "{{aiBaseUrl}}/",
+                "url": "{{aiDiagnosticUrl}}",
                 "description": ""
               }
             }
           ]
         }
       ]
+    },
+    {
+      "name": "AI APIs",
+      "item": [
+        {
+          "name": "Banking chat",
+          "request": {
+            "method": "POST",
+            "url": "{{aiClientUrl}}/api/ai/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"message\": \"{{aiMessage}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Requires a banking-reader and an enabled AI provider."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Banking chat SSE",
+          "request": {
+            "method": "POST",
+            "url": "{{aiClientUrl}}/api/ai/chat/stream",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"message\": \"{{aiMessage}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The runner checks the completed SSE response. Use the streaming verification in docs/api-gateway.md to check incremental delivery."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"SSE frames\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/event-stream\"); pm.expect(pm.response.text()).to.include(\"event: done\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create chat session",
+          "request": {
+            "method": "POST",
+            "url": "{{aiClientUrl}}/api/ai/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.environment.set(\"aiSessionId\", pm.response.json().id); pm.environment.set(\"aiSessionRevision\", pm.response.json().revision); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read chat session",
+          "request": {
+            "method": "GET",
+            "url": "{{aiClientUrl}}/api/ai/sessions/{{aiSessionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chat in session",
+          "request": {
+            "method": "POST",
+            "url": "{{aiClientUrl}}/api/ai/sessions/{{aiSessionId}}/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"message\": \"{{aiMessage}}\", \"revision\": {{aiSessionRevision}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List pending approvals",
+          "request": {
+            "method": "GET",
+            "url": "{{aiClientUrl}}/api/approvals/pending",
+            "description": "Requires banking-reader and fraud-reviewer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read investigation workflow status",
+          "request": {
+            "method": "GET",
+            "url": "{{aiClientUrl}}/api/investigations/{{fraudInvestigationId}}/status",
+            "description": "Requires a started AI investigation workflow for this case."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search policy knowledge",
+          "request": {
+            "method": "POST",
+            "url": "{{aiClientUrl}}/api/knowledge/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"{{aiMessage}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gateway smoke",
+      "item": [
+        {
+          "name": "AI diagnostic rewrite",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/api/ai",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "5b4a5158-be14-4b81-ae96-9ffe646432b7",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AI destination and correlation\", () => { pm.expect(pm.response.json().service).to.eql(\"BankSphere AI\"); pm.expect(pm.response.headers.get(\"X-Correlation-ID\")).to.eql(\"5b4a5158-be14-4b81-ae96-9ffe646432b7\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Protected read challenges anonymous clients",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/identity/me",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Bearer challenge\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid bearer",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/identity/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Internal protocol has no route",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/mcp",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Gateway ProblemDetails\", () => pm.expect(pm.response.json()).to.include.keys([\"status\", \"correlationId\"]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gateway configured checks",
+      "description": "Run these requests individually with the required token or exhausted test quota.",
+      "item": [
+        {
+          "name": "Protected route rejects insufficient scope",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/customers/00000000-0000-0000-0000-000000000001",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{restrictedAccessToken}}",
+                "type": "text"
+              }
+            ],
+            "description": "Obtain a reduced-scope token before sending this request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Authentication limit rejects further requests",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/identity/antiforgery",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Run individually after exhausting Gateway authentication permits. For a disposable stack set Gateway:RateLimits:authentication:PermitLimit to 2 and send this request three times."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 429\", () => pm.response.to.have.status(429));",
+                  "pm.test(\"Gateway rate-limit response\", () => { pm.expect(pm.response.headers.get(\"Retry-After\")).to.be.ok; pm.expect(pm.response.json().status).to.eql(429); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const direct = pm.variables.get(\"apiRoutingMode\") === \"direct\";",
+          "const gateway = pm.variables.get(\"gatewayBaseUrl\");",
+          "for (const service of [\"identity\", \"customers\", \"accounts\", \"transactions\", \"fraud\", \"compliance\", \"credit\", \"ai\"]) {",
+          "  pm.variables.set(service + \"ClientUrl\", direct ? pm.variables.get(service + \"BaseUrl\") : gateway);",
+          "}",
+          "pm.variables.set(\"aiDiagnosticUrl\", direct ? pm.variables.get(\"aiBaseUrl\") + \"/\" : gateway + \"/api/ai\");"
+        ]
+      }
     }
   ]
 }
