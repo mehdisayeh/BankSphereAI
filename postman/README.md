@@ -159,6 +159,7 @@ route bindings.
   seeded customer**, provision the customer read grant in both services and
   provision exact account read grants for the linked accounts you expect to see.
 - Run **Fraud Investigation / Investigation directory** individually after an approved grant administrator provisions the exact case read IDs for the reader, including the monitored case ID, and the transaction read ID for the scoped route. Set `fraudInvestigationId`, `monitoredFraudId` and `monitoredTransactionId` in the active environment.
+- Run **Credit Assessment / Credit application directory** with a reader token after provisioning the exact application read grant and the customer read grant for the scoped request. Use the captured `creditApplicationId` and `customerId` from the EUR submission example.
 - Set `allowBankingWrites=true` on a disposable local stack to create synthetic
   records. References and contact emails are unique per run. Standalone update
   requests use the captured ID and version. The collection has no delete

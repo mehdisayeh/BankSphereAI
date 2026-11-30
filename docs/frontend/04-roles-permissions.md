@@ -4,10 +4,10 @@
 
 | Role | Module and pages | Tabs and read | Buttons, forms and row actions | Restrictions |
 | --- | --- | --- | --- | --- |
-| banking-reader (R) | Customers, Accounts, Fraud directory, Credit status, Assistant, Knowledge | Customer details/eligibility, account owners/transactions, fraud queue/summary/evidence/reviews (Entra queue also requires F), credit status, chat and policy reads | Open detail rows, submit chat/search; saved conversations are owner-bound | Reader alone cannot create banking records, decide cases or ingest knowledge |
+| banking-reader (R) | Customers, Accounts, Fraud directory, Credit directory and status, Assistant, Knowledge | Customer details/eligibility, account owners/transactions, fraud queue/summary/evidence/reviews (Entra queue also requires F), credit directory/status (Entra directory also requires credit-officer), chat and policy reads | Open detail rows, submit chat/search; saved conversations are owner-bound | Reader alone cannot create banking records, decide cases or ingest knowledge |
 | banking-operator (O) | Customer, account, fraud and credit entry pages | Write responses supply created/updated records | Create customer/account/case/credit, update contact, attach evidence, request review | Detail pages also need R; O alone cannot open the read tabs or decide |
 | fraud-reviewer (F) | Fraud | Combine R for case workspace and AI tabs or approvals | Banking decision API requires F and current assigned reviewer; the case workspace additionally needs R; AI decisions need I plus active human/session/case checks | Compliance routes may also require C; keep assigned review and AI approval distinct |
-| credit-officer | Profile; credit capability requires additional role | Internal credit MCP summary under combined checks | No dedicated client credit decision command | No implied banking-reader |
+| credit-officer | Profile; credit capability requires additional role | Entra credit directory and internal credit MCP summary under combined reader and officer checks | No dedicated client credit decision command | No implied banking-reader |
 | compliance-officer (C) | Compliance and optionally Knowledge/Fraud | Compliance detail; R additionally required for knowledge; I also required for enhanced fraud approval | Create compliance case, upload policy with R, enhanced approval with I | Tenant, ACL and case rights still apply |
 | simulator (S) | No dashboard module | Own profile | TX-03 reserved for synthetic automation | No implicit banking permissions |
 

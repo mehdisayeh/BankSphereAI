@@ -25,6 +25,8 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
     [InlineData("fraudinvestigation", "/transactions/" + Id + "/investigations?search=FRD", "banking-reader")]
     [InlineData("fraudinvestigation", "/investigations/" + Id, "banking-reader")]
     [InlineData("compliance", "/compliance-cases/" + Id, "compliance-officer")]
+    [InlineData("creditassessment", "/credit-applications?status=Submitted&sort=amount&pageSize=1", "banking-reader")]
+    [InlineData("creditassessment", "/customers/" + Id + "/credit-applications?search=CRD", "banking-reader")]
     [InlineData("creditassessment", "/credit-applications/" + Id + "/status", "banking-reader")]
     [InlineData("ai", "/api/ai?probe=1", null)]
     public async Task RoutesReachTheExpectedService(string service, string path, string? role)

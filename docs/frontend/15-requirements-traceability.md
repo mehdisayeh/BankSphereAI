@@ -46,6 +46,8 @@ For CU?CR and AW, the role or policy column governs entry. Resource grants gover
 | CO-02 | compliance | C | P18/P19 | Read compliance case | GET `/compliance-cases/{id:guid}` | - | ComplianceDetails | 200; Show persisted case and due date | Existing API | G10 |
 | CR-01 | creditassessment | O | P16 | Submit credit application | POST `/credit-applications` | SubmitCreditApplication | CreditStatus | 201; Return server-calculated outcome or status only | Existing API | G09 |
 | CR-02 | creditassessment | R | P16/P17 | Read credit status | GET `/credit-applications/{id:guid}/status` | - | CreditStatus | 200; Return server-calculated outcome or status only | Existing API | G09 |
+| CR-03 | creditassessment | R | P16 | Browse readable credit applications | GET `/credit-applications` | Search, filters, sort and page | Page<CreditApplicationSummary> | 200 with exact application read grants | Existing API | G02 |
+| CR-04 | creditassessment | R | P10/P16 | Browse a customer's readable applications | GET `/customers/{customerId:guid}/credit-applications` | Search, filters, sort and page | Page<CreditApplicationSummary> | 200 with exact application and parent customer read grants | Existing API | G02 |
 | AI-01 | ai | public | — | Readiness diagnostic | GET `/api/ai` | - | service, status | 200; Exercise via protocol, diagnostic or tool test | Outside page workflows | G11 |
 | AI-02 | ai | R | P20 | Send one-shot question | POST `/api/ai/chat` | ChatRequest | BankingSupportAnswer | 200; Use supported stream or session mode and revision | Existing API | G11 |
 | AI-03 | ai | R | P20 | Stream answer | POST `/api/ai/chat/stream` | ChatRequest | SSE delta / done / error | 200; Use supported stream or session mode and revision | Existing API | G11 |

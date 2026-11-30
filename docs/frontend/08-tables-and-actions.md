@@ -8,6 +8,7 @@
 | Account directory and customer Accounts tab / AC-03–04 | Account number, product, type, currency and status. Show the requested customer's ownership type on AC-04. | Server search, filters, sorting and pagination. Reset page when criteria change. Keep identifier search terms out of shareable URLs. |
 | Account transactions / TX-01 | Timestamp, type, direction, amount/currency, status; external reference | Date desc default, identifier search, shared transaction filters and server pagination. Open TX-02. |
 | Transaction directories / TX-04–05 | Timestamp, type, direction, amount/currency, status, external reference, account and customer links | Use the shared query and exact-grant totals. Customer route fixes the recorded customer. |
+| Credit application directory / CR-03 and CR-04 | Application number, product, amount and currency, term, status, submission time and assigned officer | Server-side filters and stable paging. Open application status. |
 | Investigation queue / FR-06–07 | Case number, status, severity, priority, risk score, detection source, dates and assignment | Server-side filters and stable paging. Open details with a case read grant. |
 | Investigation evidence / FR-02 | Type, source, collection time, description; reference and integrity hash | Local returned collection. Open evidence metadata, keep protected reference as text. No download contract |
 | Investigation reviews / FR-02 | Reviewer, reason, request time, decision; decision time | Local returned collection. Decision applies to latest pending review only |

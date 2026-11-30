@@ -105,6 +105,8 @@ internal static class GatewayRoutes
         Map("compliance", "POST", "/compliance-cases", compliance);
         Map("compliance", "GET", "/compliance-cases/{id:guid}", compliance);
         Map("creditassessment", "POST", "/credit-applications", writer);
+        Map("creditassessment", "GET", "/credit-applications", reader);
+        Map("creditassessment", "GET", "/customers/{customerId:guid}/credit-applications", reader);
         Map("creditassessment", "GET", "/credit-applications/{id:guid}/status", reader);
 
         Map("ai", "GET", "/api/ai", "Anonymous", "ai", target: "/");

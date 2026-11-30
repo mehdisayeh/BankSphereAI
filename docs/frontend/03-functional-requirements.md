@@ -8,7 +8,7 @@
 | TX | Discover readable transactions globally, by recorded customer or by account, and inspect transaction details | SQL search, filters, stable ordering and totals apply exact read grants; financial posting excluded from operator UI |
 | FR | Discover granted cases, start investigations, inspect evidence and complete assigned reviews | Exact case grants scope rows and totals, and transaction lookups require a parent read grant. Version and state constrain actions. The assigned reviewer records a decision that returns the case to Investigating. |
 | CO | Open and inspect a compliance case | Case creation and read only; status is returned by service |
-| CR | Submit credit facts and inspect current status | No browser scoring or authoritative decision controls |
+| CR | Discover granted applications globally or for a granted customer, submit credit facts and inspect status | SQL applies exact application read grants to rows and totals. Scoring and authoritative decisions stay on the server |
 | AI | Ask support questions or explicitly opt into persisted history | Distinct stateless stream and saved conversation contracts |
 | AW | Run scoped analysis and collect a human disposition on an AI report | Report approval and banking decision use separate actions and records |
 | KB | Retrieve authorized policy excerpts, ask grounded questions and index approved policy material | Tenant/ACL enforced by service; citations and no-answer behavior follow response |

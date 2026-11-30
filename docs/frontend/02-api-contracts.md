@@ -74,6 +74,8 @@ The listed policy is required for entry. Banking record routes and linked create
 | CO-02 | compliance | GET | `/compliance-cases/{id:guid}` | C | - | ComplianceDetails | 200 | Read compliance case |
 | CR-01 | creditassessment | POST | `/credit-applications` | O | SubmitCreditApplication | CreditStatus | 201 | Submit credit application |
 | CR-02 | creditassessment | GET | `/credit-applications/{id:guid}/status` | R | - | CreditStatus | 200 | Read credit status |
+| CR-03 | creditassessment | GET | `/credit-applications` | R | Query parameters | Page<CreditApplicationSummary> | 200 | Browse readable credit applications |
+| CR-04 | creditassessment | GET | `/customers/{customerId:guid}/credit-applications` | R | Query parameters | Page<CreditApplicationSummary> | 200 | Browse readable applications for a granted customer |
 | AI-01 | ai | GET | `/api/ai` | public | - | service, status | 200 | Readiness diagnostic |
 | AI-02 | ai | POST | `/api/ai/chat` | R | ChatRequest | BankingSupportAnswer | 200 | Send one-shot question |
 | AI-03 | ai | POST | `/api/ai/chat/stream` | R | ChatRequest | SSE delta / done / error | 200 | Stream answer |
@@ -263,6 +265,7 @@ The index identifies checked-in examples, including negative requests. Collectio
 | CO-02 | Compliance case without a token; Read captured compliance review |
 | CR-01 | Submit credit application without a token; Submit synthetic credit application; Reject inconsistent declared income |
 | CR-02 | Credit application without a token; Read captured credit application status |
+| CR-03 and CR-04 | Search a readable credit application by UUID; Find a readable credit application in customer history |
 | AI-01 | AI service status; AI diagnostic rewrite |
 | AI-02 | Banking chat |
 | AI-03 | Banking chat SSE |
@@ -452,3 +455,13 @@ Filters combine with AND. Use `customerId`, `accountId`, `transactionId`, `statu
 `pageNumber` defaults to 1 (maximum 100000) and `pageSize` defaults to 25 (maximum 100). Sort by `date` (creation, default), `caseNumber`, `status`, `severity`, `priority`, `riskScore` or `reviewDueAtUtc`. `descending` defaults to true. Equal sort values use ascending investigation ID.
 
 Each summary includes `id`, `caseNumber`, `customerId`, `accountId`, `transactionId`, `status`, `severity`, `priority`, `caseType`, `riskScore`, `riskLevel`, `detectionSource`, `createdAtUtc`, `reviewDueAtUtc`, `assignedInvestigatorId`, `assignedTeamId` and `pendingReviewerId`. Assignment fields may be null. Exact case read grants limit rows and totals, and FR-07 also requires an exact transaction read grant. Entra requires a verified delegated fraud reviewer. Responses use `Cache-Control: no-store`.
+
+### Credit application directory (CR-03 and CR-04)
+
+Both GETs return `items`, `pageNumber`, `pageSize` and `totalCount`. Search matches an application number prefix or an exact application UUID. Use `customerId` for customer UUID filtering. The scoped route intersects this optional filter with its route customer.
+
+Filters combine with AND. Use `status`, `loanProductId`, `loanPurpose`, `assignedCreditOfficerId`, `currency`, `minAmount` and `maxAmount`. Amount bounds are inclusive, nonnegative, and fit decimal(19,4). The range compares stored amounts, so use `currency` to limit the comparison to one currency. Use `fromUtc` and `toUtc` for inclusive UTC submission bounds, which exclude drafts without a submission timestamp. Search accepts up to 100 characters. Text filters match exactly after trimming, follow SQL collation, and accept up to 250 characters.
+
+`pageNumber` defaults to 1 (maximum 100000) and `pageSize` defaults to 25 (maximum 100). Sort by `date` (submission, default), `applicationNumber`, `status`, `loanProductId`, `amount`, `currency` or `termMonths`. `descending` defaults to true. Equal sort values use ascending application ID. Unsubmitted rows sort last by default and first in ascending date order.
+
+Each summary includes `id`, `applicationNumber`, `customerId`, `loanProductId`, `loanPurpose`, `requestedAmount`, `currency`, `termMonths`, `status`, `submittedAtUtc` and `assignedCreditOfficerId`. Submission time and officer ID may be null. The response omits financial inputs, documents, scoring and decision details. Exact application read grants limit all rows and totals, and CR-04 also requires an exact customer read grant. Entra requires a verified delegated credit analyst with the mapped reader and officer roles. Responses use `Cache-Control: no-store`.

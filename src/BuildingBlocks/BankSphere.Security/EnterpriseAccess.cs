@@ -108,6 +108,8 @@ public sealed class EnterpriseAccess
         var raw = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
         var route = raw is null ? null : "/" + raw.Trim('/');
         var read = HttpMethods.IsGet(context.Request.Method);
+        if (route is "/credit-applications")
+            return read && context.User.IsInRole("credit-officer");
         if (route is "/investigations")
             return read && context.User.IsInRole("fraud-reviewer");
         if (route is "/customers" or "/accounts" or "/transactions")
@@ -128,7 +130,8 @@ public sealed class EnterpriseAccess
         {
             "/transactions/{transactionId:guid}/investigations" => "transactionId",
             "/accounts/{accountId:guid}/transactions" => "accountId",
-            "/customers/{customerId:guid}/accounts" or "/customers/{customerId:guid}/transactions" => "customerId",
+            "/customers/{customerId:guid}/accounts" or "/customers/{customerId:guid}/transactions"
+                or "/customers/{customerId:guid}/credit-applications" => "customerId",
             _ => "id"
         };
         if (!Guid.TryParse(context.Request.RouteValues[key]?.ToString(), out var id) || id == Guid.Empty)
@@ -150,6 +153,7 @@ public sealed class EnterpriseAccess
             "/api/investigations/{id:guid}/start" or "/api/investigations/{id:guid}/decision" or "/api/fraud-cases/{id:guid}/analyze"
                 => HttpMethods.IsPost(context.Request.Method) && context.User.IsInRole("fraud-reviewer") && grant.FraudCases.Contains(id),
             "/compliance-cases/{id:guid}" => read && context.User.IsInRole("compliance-officer") && grant.ComplianceCases.Contains(id),
+            "/customers/{customerId:guid}/credit-applications" => read && context.User.IsInRole("credit-officer") && grant.Customers.Contains(id),
             "/credit-applications/{id:guid}/status" or "/credit-applications/{id:guid}/mcp-summary"
                 => read && context.User.IsInRole("credit-officer") && grant.CreditApplications.Contains(id),
             _ => false

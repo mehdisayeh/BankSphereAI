@@ -19,6 +19,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<ICreditApplicationRepository, CreditApplicationRepository>();
         builder.Services.AddScoped<SubmitCreditApplicationHandler>();
         builder.Services.AddScoped<GetCreditApplicationStatusHandler>();
+        builder.Services.AddScoped<ListCreditApplicationsHandler>();
         builder.Services.AddHttpClient<ICreditCustomerGateway, CreditCustomerGateway>(client =>
         {
             client.BaseAddress = new Uri(builder.Configuration["Services:Customers"] ?? "http://localhost:5101");

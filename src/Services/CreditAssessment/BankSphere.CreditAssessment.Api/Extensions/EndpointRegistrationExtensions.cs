@@ -11,5 +11,6 @@ public static class EndpointRegistrationExtensions
         var creditapplicationsGroup = app.MapGroup("").RequireBankingResources();
         creditapplicationsGroup.MapSubmitCreditApplication();
         creditapplicationsGroup.MapGetCreditApplicationStatus();
+        creditapplicationsGroup.MapListCreditApplications();
     }
 }

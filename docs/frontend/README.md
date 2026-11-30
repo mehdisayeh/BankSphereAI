@@ -1,16 +1,16 @@
 # BankSphere AI frontend discovery
 
-The first release can support authorized customer, account, transaction and fraud investigation directories, authenticated known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access, including exact read grants for the investigator queue. The Gateway currently lacks portfolio aggregation and other operational directories.
+The first release can support authorized customer, account, transaction, fraud investigation and credit application directories, authenticated known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access, including exact read grants for the investigator queue. The Gateway currently lacks portfolio aggregation and other operational directories.
 
 | Measure | Count |
 | --- | ---: |
 | Gateway-backed service APIs | 8 |
 | Additional execution components assessed | 3 (monitoring worker, MCP host, A2A host) |
 | Solution projects | 57 |
-| Normal Gateway proxy operations | 61 |
+| Normal Gateway proxy operations | 63 |
 | Gateway-local health endpoints | 2 |
 | Additional development-only operations | 9 |
-| Functional capabilities | 34 |
+| Functional capabilities | 35 |
 | Banking roles / named banking and Gateway policies | 6 / 15 |
 | Proposed workspace modules | 8, plus common session and routing pages |
 | Pages / form specifications | 24 / 22 |
@@ -45,6 +45,6 @@ The first release can support authorized customer, account, transaction and frau
 
 ## Evidence and verification
 
-The checked-in Postman collection includes customer, account, transaction and fraud investigation directory requests. On 30 November 2026, the solution build completed with zero warnings and errors, and `dotnet test BankSphereAI.slnx --no-build --no-restore -m:1 -v minimal` passed **183 tests across nine test assemblies**, including 29 Gateway tests. The SQL-backed fraud tests cover authorized search, filters, stable paging, and parent and case grant isolation. The synthetic dataset pipeline produced five cases and the directory returned only the explicitly selected case IDs. An Identity-backed HTTP test verified monitored-case visibility before and after provisioning its exact read grant. Signed Entra fixture tests cover fraud reviewer, tenant, app-only and parent grant checks. [Historical verification](../verification.md)
+The checked-in Postman collection includes customer, account, transaction, fraud investigation and credit application directory requests. On 30 November 2026, the solution build completed with zero warnings and errors, and `dotnet test BankSphereAI.slnx --no-build --no-restore -m:1 -v minimal` passed **186 tests across nine test assemblies**, including 31 Gateway tests. The SQL-backed fraud tests cover authorized search, filters, stable paging, and parent and case grant isolation. The synthetic dataset pipeline produced five cases and the directory returned only the explicitly selected case IDs. An Identity-backed HTTP test verified monitored-case visibility before and after provisioning its exact read grant. The credit directory test covers search, all supported filters, stable paging, and parent and application grant isolation with real Identity tokens and SQL Server. Signed Entra fixture tests cover fraud and credit roles, tenant, app-only and parent grant checks. [Historical verification](../verification.md)
 
 The full Aspire stack, Postman/Newman, deployed browser login, Azure AI and embeddings, and production ingress were not exercised together. Validation still needed includes authenticated forwarding with the selected issuer topology, large multipart uploads, real-provider latency and streaming, effective case/tenant grants, and production data isolation. [Roadmap](16-implementation-roadmap.md)

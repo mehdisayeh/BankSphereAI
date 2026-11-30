@@ -13,6 +13,9 @@ public sealed class CreditApplicationConfiguration : IEntityTypeConfiguration<Cr
         builder.Property(value => value.ApplicationNumber).HasMaxLength(40);
         builder.HasIndex(value => value.ApplicationNumber).IsUnique();
         builder.HasIndex(value => new { value.CustomerId, value.Status });
+        builder.HasIndex(value => new { value.SubmittedAtUtc, value.Id });
+        builder.HasIndex(value => new { value.CustomerId, value.SubmittedAtUtc, value.Id });
+        builder.HasIndex(value => new { value.Status, value.SubmittedAtUtc, value.Id });
         BankingMapping.Money(builder.OwnsOne(value => value.RequestedAmount));
         builder.Navigation(value => value.RequestedAmount).IsRequired();
         builder.OwnsOne(value => value.Financial, owned =>

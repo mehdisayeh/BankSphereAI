@@ -10,7 +10,7 @@ P07 is a permission-filtered launch page with profile and task shortcuts. For I,
 | Volume and trends | Aggregate transaction amounts by currency and date | No volume or series | Count and amount grouped by date/currency/status; no cross-currency sum |
 | Suspicious activity | Detection rule matches | Event only | Monitoring read model with event time, rule and dedupe key |
 | Open fraud and severity | Active cases by severity | FR-06 provides exact case-grant totals for the active filters | Approved aggregate counts grouped by severity, with an as-of timestamp |
-| Credit activity | Applications by submission date/status | Known-ID lookup | Authorized application counts |
+| Credit activity | Applications by submission date/status | CR-03 provides exact application-grant totals for active filters | Approved aggregate counts over time |
 | Compliance activity | Case count by case type and state | Known-ID lookup | Compliance-scoped counts |
 | AI workflow activity | Runs by status and time | Known workflow and bounded approval page | Authorized execution activity aggregation |
 

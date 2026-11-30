@@ -84,6 +84,12 @@ namespace BankSphere.CreditAssessment.Infrastructure.Migrations
 
                     b.HasIndex("CustomerId", "Status");
 
+                    b.HasIndex("SubmittedAtUtc", "Id");
+
+                    b.HasIndex("CustomerId", "SubmittedAtUtc", "Id");
+
+                    b.HasIndex("Status", "SubmittedAtUtc", "Id");
+
                     b.ToTable("Applications", "credit", t =>
                         {
                             t.HasCheckConstraint("CK_Applications_Audit", "[Version] > 0 AND [UpdatedAtUtc] >= [CreatedAtUtc] AND DATEPART(TZOFFSET, [CreatedAtUtc]) = 0 AND DATEPART(TZOFFSET, [UpdatedAtUtc]) = 0");
