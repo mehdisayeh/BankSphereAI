@@ -5,7 +5,7 @@ P0 blocks essential production usage. P1 completes business workflows. P2 improv
 | ID | Priority | Page/workflow impact | Evidence | Affected owners | Proposed contract and security | Delivery impact |
 | --- | --- | --- | --- | --- | --- | --- |
 | G01 | P0 | Browser login and session restoration | Identity issuer/cookie topology, static line-of-business routes and Gateway ingress need a single approved deployment contract | Identity, Gateway, ingress | Validate discovery, PKCE, callback, cookie scope, expiry and role refresh with real browsers; protect tokens and exact callback allowlist | Blocks production session integration |
-| G02 | P1 | Operational record discovery | CU-05, AC-03 and AC-04, TX-01, TX-04 and TX-05, and CR-03 and CR-04 provide authorized customer, account, transaction and credit application discovery. | Compliance | Add a paged authorized compliance case list with stable sorting and safe filters | Credit directory implemented. Compliance directory remains open. |
+| G02 | P1 (resolved at backend) | Operational record discovery | CU-05, AC-03–04, TX-01 and TX-04–05, FR-06–07, CR-03–04 and CO-03–04 cover all six banking services. | Banking APIs and Gateway | Paginated directories enforce exact read grants. Scoped routes also check their parent customer, account or transaction grant. | Backend acceptance met. G01 and G07 remain launch gates. |
 | G03 | P0 (resolved) | Investigator case queue and monitored case discovery | FR-06 and FR-07 expose scoped, paginated case summaries via Gateway | Fraud | SQL-backed tests cover case and parent grants, search, filters, stable paging, and synthetic cases created by the monitoring workflow. Gateway and Entra route tests verify access. | Backend acceptance met. Deployment grant provisioning and tenant proof remain under G07. |
 | G04 | P1 | Monitoring console and recovery visibility | MonitorTransactions produces events and own SQL inbox/outbox but exposes health only | Monitoring, Fraud | Add alert read model with status, cursor, event time and case linkage; no direct broker/worker access | Blocks monitoring module |
 | G05 | P1 | Operations KPIs | TX-01 total is account/filter scoped; no aggregate API | Multiple | Add per-role aggregated metrics with time windows, watermark, currencies and unavailable reasons | Blocks charts and KPI cards |
@@ -19,5 +19,16 @@ P0 blocks essential production usage. P1 completes business workflows. P2 improv
 | G13 | P3 | User and role administration | GrantRole CLI only; current profile and session revocation | Identity | If approved, add separately authorized management/audit and session enumeration; no new role assumed | Blocks proposed administration only |
 | G14 | P2 | Mutation reconciliation | Many creates lack replay keys; simulator and approval implement special handling | Banking APIs | Standardize scoped idempotency and outcomes for command retries; preserve optimistic versions | Blocks unattended retries |
 | G15 | P3 | Production money movement | TX-03 synthetic ingestion and transaction records only | Transactions, Accounts | Separate payment design with ledger, approvals, idempotency and reconciliation | Blocks future payment module |
+
+G02 backend acceptance covers these directory and cross-domain discovery routes. SQL-backed HTTP tests exercise authorized paging and record isolation. Gateway forwarding and signed Entra fixtures cover route and access rules.
+
+| Banking service | Directory | Scoped discovery |
+| --- | --- | --- |
+| Customers | CU-05 customer discovery | Customer detail and eligibility by granted ID |
+| Accounts | AC-03 account discovery | AC-04 current accounts by customer |
+| Transactions | TX-04 transaction discovery | TX-01 history by account and TX-05 history by customer |
+| FraudInvestigation | FR-06 investigation discovery | FR-07 investigations by transaction |
+| CreditAssessment | CR-03 application discovery | CR-04 applications by customer |
+| Compliance | CO-03 case discovery | CO-04 cases by customer |
 
 G01 browser sign-in and G07 deployed resource-scope approval remain enterprise launch gates. G03 backend acceptance is complete with fixture-based evidence.

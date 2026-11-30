@@ -1,13 +1,13 @@
 # BankSphere AI frontend discovery
 
-The first release can support authorized customer, account, transaction, fraud investigation and credit application directories, authenticated known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access, including exact read grants for the investigator queue. The Gateway currently lacks portfolio aggregation and other operational directories.
+The first release can support authorized customer, account, transaction, fraud investigation, credit application and compliance case directories, authenticated known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access, including exact read grants for the investigator queue. The Gateway currently lacks portfolio aggregation and monitoring alert discovery.
 
 | Measure | Count |
 | --- | ---: |
 | Gateway-backed service APIs | 8 |
 | Additional execution components assessed | 3 (monitoring worker, MCP host, A2A host) |
 | Solution projects | 57 |
-| Normal Gateway proxy operations | 63 |
+| Normal Gateway proxy operations | 65 |
 | Gateway-local health endpoints | 2 |
 | Additional development-only operations | 9 |
 | Functional capabilities | 35 |
@@ -15,7 +15,7 @@ The first release can support authorized customer, account, transaction, fraud i
 | Proposed workspace modules | 8, plus common session and routing pages |
 | Pages / form specifications | 24 / 22 |
 | Business workflows / AI capabilities | 12 / 9 |
-| Open backend gaps | 1 P0, 7 P1, 4 P2, 2 P3 |
+| Open backend gaps | 1 P0, 6 P1, 4 P2, 2 P3 |
 
 ## Documentation
 
@@ -45,6 +45,6 @@ The first release can support authorized customer, account, transaction, fraud i
 
 ## Evidence and verification
 
-The checked-in Postman collection includes customer, account, transaction, fraud investigation and credit application directory requests. On 30 November 2026, the solution build completed with zero warnings and errors, and `dotnet test BankSphereAI.slnx --no-build --no-restore -m:1 -v minimal` passed **186 tests across nine test assemblies**, including 31 Gateway tests. The SQL-backed fraud tests cover authorized search, filters, stable paging, and parent and case grant isolation. The synthetic dataset pipeline produced five cases and the directory returned only the explicitly selected case IDs. An Identity-backed HTTP test verified monitored-case visibility before and after provisioning its exact read grant. The credit directory test covers search, all supported filters, stable paging, and parent and application grant isolation with real Identity tokens and SQL Server. Signed Entra fixture tests cover fraud and credit roles, tenant, app-only and parent grant checks. [Historical verification](../verification.md)
+The checked-in Postman collection includes customer, account, transaction, fraud investigation, credit application and compliance case directory requests. On 30 November 2026, the solution build completed with zero warnings and errors, and `dotnet test BankSphereAI.slnx --no-build --no-restore -m:1 -v minimal` passed **191 tests across nine test assemblies**, including 35 Gateway tests. The SQL-backed fraud tests cover authorized search, filters, stable paging, and parent and case grant isolation. The synthetic dataset pipeline produced five cases and the directory returned only the explicitly selected case IDs. An Identity-backed HTTP test verified monitored-case visibility before and after provisioning its exact read grant. The credit directory test covers search, all supported filters, stable paging, and parent and application grant isolation with real Identity tokens and SQL Server. The Compliance directory SQL-backed HTTP test covers search, all supported filters, stable paging, safe summary fields, and case and parent grant isolation. Signed Entra fixture tests cover fraud, credit and compliance roles, tenant, app-only and parent grant checks. G02 is resolved at the backend level. [Historical verification](../verification.md)
 
 The full Aspire stack, Postman/Newman, deployed browser login, Azure AI and embeddings, and production ingress were not exercised together. Validation still needed includes authenticated forwarding with the selected issuer topology, large multipart uploads, real-provider latency and streaming, effective case/tenant grants, and production data isolation. [Roadmap](16-implementation-roadmap.md)

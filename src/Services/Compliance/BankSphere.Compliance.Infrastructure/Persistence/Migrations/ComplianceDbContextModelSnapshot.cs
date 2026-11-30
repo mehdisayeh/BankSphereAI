@@ -101,6 +101,14 @@ namespace BankSphere.Compliance.Infrastructure.Migrations
 
                     b.HasIndex("CustomerId", "Status");
 
+                    b.HasIndex("DueAtUtc", "Id");
+
+                    b.HasIndex("OpenedAtUtc", "Id");
+
+                    b.HasIndex("CustomerId", "OpenedAtUtc", "Id");
+
+                    b.HasIndex("Status", "OpenedAtUtc", "Id");
+
                     b.ToTable("Cases", "compliance", t =>
                         {
                             t.HasCheckConstraint("CK_Cases_Audit", "[Version] > 0 AND [UpdatedAtUtc] >= [CreatedAtUtc] AND DATEPART(TZOFFSET, [CreatedAtUtc]) = 0 AND DATEPART(TZOFFSET, [UpdatedAtUtc]) = 0");

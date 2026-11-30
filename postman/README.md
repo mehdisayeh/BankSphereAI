@@ -122,7 +122,7 @@ and permission plus the `banking` scope. The normal scope is
 | `banking-operator` | Customer writes, account opening, manual fraud operations and credit submission |
 | `simulator` | Synthetic transaction ingestion |
 | `fraud-reviewer` | Decision by the assigned reviewer |
-| `compliance-officer` | Compliance opening and lookup |
+| `compliance-officer` | Compliance opening, lookup and directory |
 | `credit-officer` | Role and permission assertion in the auth workflow. No HTTP route requires it |
 
 For account opening, credit submission, ingestion and manual investigation
@@ -159,6 +159,7 @@ route bindings.
   seeded customer**, provision the customer read grant in both services and
   provision exact account read grants for the linked accounts you expect to see.
 - Run **Fraud Investigation / Investigation directory** individually after an approved grant administrator provisions the exact case read IDs for the reader, including the monitored case ID, and the transaction read ID for the scoped route. Set `fraudInvestigationId`, `monitoredFraudId` and `monitoredTransactionId` in the active environment.
+- Run **Compliance / Compliance case directory** with a compliance-officer token after provisioning a read grant for `complianceCaseId` and a customer read grant for the scoped request. Use a case and customer captured by the compliance intake example.
 - Run **Credit Assessment / Credit application directory** with a reader token after provisioning the exact application read grant and the customer read grant for the scoped request. Use the captured `creditApplicationId` and `customerId` from the EUR submission example.
 - Set `allowBankingWrites=true` on a disposable local stack to create synthetic
   records. References and contact emails are unique per run. Standalone update

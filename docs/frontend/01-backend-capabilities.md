@@ -28,6 +28,7 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Fraud investigation directory and case queue | Fraud | FR-06–07 | Implemented with SQL | Exact case grants, transaction-scoped discovery and a summary for manual and monitored cases |
 | Fraud terminal lifecycle | Fraud | G08 | Partial | Terminal transitions are domain methods |
 | Compliance case opening and lookup | Compliance | CO-01–02 | Partial | Case record, status and due date; review commands absent from allowlist |
+| Compliance case directory | Compliance | CO-03 and CO-04 | Implemented with SQL | Exact case grants, customer-scoped history and a lightweight summary |
 | Credit application directory | Credit | CR-03 and CR-04 | Implemented with SQL | Exact application grants, customer-scoped history and a lightweight summary |
 | Credit submission and status | Credit | CR-01–02 | Partial | Server financial checks and modeled review/decision concepts; no browser decision command |
 | Direct banking chat and SSE | AI | AI-02–03 | Implemented with provider configuration | Stateless; no workflow telemetry |

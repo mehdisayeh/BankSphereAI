@@ -39,6 +39,8 @@ GUID.
 | banksphere-fraudinvestigation-api | POST | `/investigations/{id}/decisions` | fraud-reviewer |
 | banksphere-compliance-api | POST | `/compliance-cases` | compliance-officer |
 | banksphere-compliance-api | GET | `/compliance-cases/{id}` | compliance-officer |
+| banksphere-compliance-api | GET | `/compliance-cases` | compliance-officer |
+| banksphere-compliance-api | GET | `/customers/{customerId}/compliance-cases` | compliance-officer |
 | banksphere-creditassessment-api | POST | `/credit-applications` | banking-operator |
 | banksphere-creditassessment-api | GET | `/credit-applications/{id}/status` | banking-reader |
 | banksphere-ai-api | GET | `/api/ai` rewrites to `/` | Anonymous diagnostic |

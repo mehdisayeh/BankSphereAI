@@ -13,6 +13,10 @@ public sealed class ComplianceCaseConfiguration : IEntityTypeConfiguration<Compl
         builder.Property(value => value.CaseNumber).HasMaxLength(40);
         builder.HasIndex(value => value.CaseNumber).IsUnique();
         builder.HasIndex(value => new { value.CustomerId, value.Status });
+        builder.HasIndex(value => new { value.OpenedAtUtc, value.Id });
+        builder.HasIndex(value => new { value.CustomerId, value.OpenedAtUtc, value.Id });
+        builder.HasIndex(value => new { value.Status, value.OpenedAtUtc, value.Id });
+        builder.HasIndex(value => new { value.DueAtUtc, value.Id });
         builder.OwnsMany(value => value.KycReviews, owned =>
         {
             BankingMapping.Child(owned, "compliance", "ComplianceCaseKycReviews");

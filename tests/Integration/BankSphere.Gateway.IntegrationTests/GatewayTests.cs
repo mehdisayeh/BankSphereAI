@@ -25,6 +25,8 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
     [InlineData("fraudinvestigation", "/transactions/" + Id + "/investigations?search=FRD", "banking-reader")]
     [InlineData("fraudinvestigation", "/investigations/" + Id, "banking-reader")]
     [InlineData("compliance", "/compliance-cases/" + Id, "compliance-officer")]
+    [InlineData("compliance", "/compliance-cases?status=UnderReview&sort=dueDate&pageSize=1", "compliance-officer")]
+    [InlineData("compliance", "/customers/" + Id + "/compliance-cases?search=CMP", "compliance-officer")]
     [InlineData("creditassessment", "/credit-applications?status=Submitted&sort=amount&pageSize=1", "banking-reader")]
     [InlineData("creditassessment", "/customers/" + Id + "/credit-applications?search=CRD", "banking-reader")]
     [InlineData("creditassessment", "/credit-applications/" + Id + "/status", "banking-reader")]
@@ -42,6 +44,20 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
         Assert.Equal(service == "ai" ? "/" : path.Split('?')[0], echo.GetProperty("path").GetString());
         Assert.Equal(path.Contains('?') ? path[path.IndexOf('?')..] : "", echo.GetProperty("query").GetString());
         Assert.Equal(role is not null, echo.GetProperty("bearer").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("/compliance-cases")]
+    [InlineData("/customers/" + Id + "/compliance-cases")]
+    public async Task ComplianceDirectoriesRequireTheComplianceOfficerRole(string path)
+    {
+        using var client = fixture.Client();
+        using var anonymous = await client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        client.DefaultRequestHeaders.Authorization = new("Bearer", fixture.Token("banking-reader"));
+        using var forbidden = await client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
     }
 
     [Fact]

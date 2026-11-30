@@ -18,6 +18,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IComplianceRepository, ComplianceRepository>();
         builder.Services.AddScoped<OpenComplianceCaseHandler>();
         builder.Services.AddScoped<GetComplianceCaseHandler>();
+        builder.Services.AddScoped<ListComplianceCasesHandler>();
         builder.Services.AddSqlReadinessCheck<ComplianceDbContext>();
         return builder;
     }

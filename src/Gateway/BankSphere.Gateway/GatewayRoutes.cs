@@ -103,6 +103,8 @@ internal static class GatewayRoutes
         Map("fraudinvestigation", "POST", "/investigations/{id:guid}/reviews", writer);
         Map("fraudinvestigation", "POST", "/investigations/{id:guid}/decisions", reviewer);
         Map("compliance", "POST", "/compliance-cases", compliance);
+        Map("compliance", "GET", "/compliance-cases", compliance);
+        Map("compliance", "GET", "/customers/{customerId:guid}/compliance-cases", compliance);
         Map("compliance", "GET", "/compliance-cases/{id:guid}", compliance);
         Map("creditassessment", "POST", "/credit-applications", writer);
         Map("creditassessment", "GET", "/credit-applications", reader);

@@ -11,7 +11,7 @@ P07 is a permission-filtered launch page with profile and task shortcuts. For I,
 | Suspicious activity | Detection rule matches | Event only | Monitoring read model with event time, rule and dedupe key |
 | Open fraud and severity | Active cases by severity | FR-06 provides exact case-grant totals for the active filters | Approved aggregate counts grouped by severity, with an as-of timestamp |
 | Credit activity | Applications by submission date/status | CR-03 provides exact application-grant totals for active filters | Approved aggregate counts over time |
-| Compliance activity | Case count by case type and state | Known-ID lookup | Compliance-scoped counts |
+| Compliance activity | Case count by case type and state | Filtered count of readable cases via CO-03 and CO-04 | Aggregate breakdowns by type and status |
 | AI workflow activity | Runs by status and time | Known workflow and bounded approval page | Authorized execution activity aggregation |
 
 G05 proposes authorized server aggregates with explicit time-zone and inclusive/exclusive boundaries, selected date range, timestamp/watermark, unavailable-source flags and stable scope dimensions. Use on-entry refresh and user refresh by default, polling only where justified and respecting 429. Metric permissions must reflect source data permissions and resource scope. Use consistent UTC windows for server date ranges, declared business timezone for labels, and explain omissions on partial aggregates. Require calibrated thresholds and reconciliation against an authorized known dataset before exposing cards.

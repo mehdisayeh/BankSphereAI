@@ -11,7 +11,7 @@
 | P07 `/` | Operations / auth | ID-12 | Role-filtered shortcuts and permitted record lookups |
 | P08 `/profile` | Session / auth | ID-09–12 | Profile and Security tabs; change password, revoke sessions, sign out |
 | P09 `/customers` | Customers / R or O | CU-01–02, CU-05 | Search, filter and page readable customers with R. Open the create drawer with O. |
-| P10 `/customers/:id` | Customers / R | CU-02–04, AC-04 | Overview, Contact, Documents, Eligibility and readable Accounts. Edit contact with O. |
+| P10 `/customers/:id` | Customers / R | CU-02–04, AC-04, TX-05, CR-04, CO-04 | Overview, Contact, Documents, Eligibility and readable cross-domain history. Show compliance history with C and the required grants. Edit contact with O. |
 | P11 `/accounts` | Accounts / R or O | AC-01–03 | Search, filter and page readable accounts with R. Open the account drawer with O. |
 | P12 `/accounts/:id` | Accounts / R | AC-02, TX-01 | Overview, Owners, Transactions; link owner and transaction by ID |
 | P13 `/transactions/:id` | Accounts / R | TX-02, FR-07 | Transaction facts and linked account, customer and fraud cases where authorized |
@@ -19,7 +19,7 @@
 | P15 `/investigations/:id` | Fraud / R | FR-02–05, AW-01–06 | Summary, Evidence, Review and conditional AI tabs; link customer/account/transaction |
 | P16 `/credit-applications` | Credit / R or O | CR-01 through CR-04 | Page through readable applications, filter by status and product, open status details or the submission drawer |
 | P17 `/credit-applications/:id` | Credit / R | CR-02 | Submitted application status and returned request facts |
-| P18 `/compliance-cases` | Compliance / C | CO-01–02 | Lookup or open compliance case |
+| P18 `/compliance-cases` | Compliance / C | CO-01–04 | Browse and filter readable compliance cases, open case details or open a case |
 | P19 `/compliance-cases/:id` | Compliance / C | CO-02 | Case facts, due date, returned review details; link customer for R |
 | P20 `/assistant` | AI Assistant / R | AI-02–06 | One-shot, streaming or saved conversation modes with explicit persistence choice |
 | P21 `/approvals` | Fraud / I | AW-07–11 | Pending approvals, cursor paging, detail drawer and review actions |

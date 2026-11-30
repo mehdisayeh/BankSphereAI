@@ -35,6 +35,7 @@ public sealed partial class ChatTests
         var account = Guid.NewGuid();
         var transaction = Guid.NewGuid();
         var application = Guid.NewGuid();
+        var complianceCase = Guid.NewGuid();
         var issuer = $"https://login.microsoftonline.com/{tenant:D}/v2.0";
         var key = new RsaSecurityKey(signing) { KeyId = "signed-development-fixture" };
         await using var app = Build();
@@ -102,6 +103,20 @@ public sealed partial class ChatTests
         Assert.Empty(await CollectionAsync(Token(subject: Guid.NewGuid(), creditAnalyst: true), creditDirectory));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scopedCredit, Token(subject: Guid.NewGuid(), creditAnalyst: true)));
 
+        const string complianceDirectory = "/compliance-cases";
+        var scopedCompliance = $"/customers/{customer:D}/compliance-cases";
+        var complianceOfficer = Token(complianceOfficer: true);
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(complianceDirectory, null));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(complianceDirectory, Token(directory: Guid.NewGuid(), complianceOfficer: true)));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(complianceDirectory, Token(appOnly: true)));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(complianceDirectory, Token()));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scopedCompliance, Token()));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync($"/customers/{Guid.NewGuid():D}/compliance-cases", complianceOfficer));
+        Assert.Equal(complianceCase, Assert.Single(await CollectionAsync(complianceOfficer, complianceDirectory)));
+        Assert.Equal(complianceCase, Assert.Single(await CollectionAsync(complianceOfficer, scopedCompliance)));
+        Assert.Empty(await CollectionAsync(Token(subject: Guid.NewGuid(), complianceOfficer: true), complianceDirectory));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scopedCompliance, Token(subject: Guid.NewGuid(), complianceOfficer: true)));
+
         WebApplication Build()
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
@@ -116,6 +131,7 @@ public sealed partial class ChatTests
             builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:Transactions:0"] = transaction.ToString("D");
             builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:FraudCases:0"] = customer.ToString("D");
             builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:CreditApplications:0"] = application.ToString("D");
+            builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:ComplianceCases:0"] = complianceCase.ToString("D");
             builder.AddBankingApi();
             builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
@@ -159,6 +175,12 @@ public sealed partial class ChatTests
                     (HttpContext http) => http.BankingCollectionReadIds(BankingResource.CreditApplications))
                 .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.CreditApplications)
                 .RequireBankingResource(BankingResource.Customers, "customerId");
+            resources.MapGet("/compliance-cases", (HttpContext http) => http.BankingCollectionReadIds(BankingResource.ComplianceCases))
+                .RequireAuthorization("compliance-officer").RequiresScopedBankingCollection(BankingResource.ComplianceCases);
+            resources.MapGet("/customers/{customerId:guid}/compliance-cases",
+                    (HttpContext http) => http.BankingCollectionReadIds(BankingResource.ComplianceCases))
+                .RequireAuthorization("compliance-officer").RequiresScopedBankingCollection(BankingResource.ComplianceCases)
+                .RequireBankingResource(BankingResource.Customers, "customerId");
             return host;
         }
 
@@ -181,13 +203,13 @@ public sealed partial class ChatTests
         }
 
         string Token(Guid? aud = null, Guid? directory = null, Guid? appId = null, Guid? subject = null,
-            bool expired = false, bool appOnly = false, SecurityKey? signer = null, bool fraudReviewer = false, bool creditAnalyst = false)
+            bool expired = false, bool appOnly = false, SecurityKey? signer = null, bool fraudReviewer = false, bool creditAnalyst = false, bool complianceOfficer = false)
         {
             var claims = new Dictionary<string, object>
             {
                 ["ver"] = "2.0", ["tid"] = (directory ?? tenant).ToString("D"), ["oid"] = (subject ?? actor).ToString("D"),
                 ["azp"] = (appId ?? (appOnly ? serviceClient : userClient)).ToString("D"),
-                ["roles"] = appOnly ? "AIServiceIdentity" : fraudReviewer ? "FraudInvestigator" : creditAnalyst ? "CreditAnalyst" : "BankingCustomer",
+                ["roles"] = appOnly ? "AIServiceIdentity" : fraudReviewer ? "FraudInvestigator" : creditAnalyst ? "CreditAnalyst" : complianceOfficer ? "ComplianceOfficer" : "BankingCustomer",
                 ["role"] = "fraud-reviewer", ["permission"] = "fraud-reviewer", ["sub"] = Guid.NewGuid().ToString("D")
             };
             if (appOnly)

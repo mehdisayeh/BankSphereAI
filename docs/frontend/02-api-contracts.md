@@ -72,6 +72,8 @@ The listed policy is required for entry. Banking record routes and linked create
 | FR-07 | fraudinvestigation | GET | `/transactions/{transactionId:guid}/investigations` | R | Query parameters | Page<FraudInvestigationSummary> | 200 | Discover readable cases for a granted transaction |
 | CO-01 | compliance | POST | `/compliance-cases` | C | OpenComplianceCase | ComplianceDetails | 201 | Open compliance case |
 | CO-02 | compliance | GET | `/compliance-cases/{id:guid}` | C | - | ComplianceDetails | 200 | Read compliance case |
+| CO-03 | compliance | GET | `/compliance-cases` | C | Query parameters | Page<ComplianceCaseSummary> | 200 | Browse readable compliance cases |
+| CO-04 | compliance | GET | `/customers/{customerId:guid}/compliance-cases` | C | Query parameters | Page<ComplianceCaseSummary> | 200 | Browse readable cases for a granted customer |
 | CR-01 | creditassessment | POST | `/credit-applications` | O | SubmitCreditApplication | CreditStatus | 201 | Submit credit application |
 | CR-02 | creditassessment | GET | `/credit-applications/{id:guid}/status` | R | - | CreditStatus | 200 | Read credit status |
 | CR-03 | creditassessment | GET | `/credit-applications` | R | Query parameters | Page<CreditApplicationSummary> | 200 | Browse readable credit applications |
@@ -264,6 +266,8 @@ The index identifies checked-in examples, including negative requests. Collectio
 | CO-01 | Open compliance case without a token; Open synthetic compliance review |
 | CO-02 | Compliance case without a token; Read captured compliance review |
 | CR-01 | Submit credit application without a token; Submit synthetic credit application; Reject inconsistent declared income |
+| CO-03 | Search a readable compliance case by UUID |
+| CO-04 | Find a readable compliance case in customer history |
 | CR-02 | Credit application without a token; Read captured credit application status |
 | CR-03 and CR-04 | Search a readable credit application by UUID; Find a readable credit application in customer history |
 | AI-01 | AI service status; AI diagnostic rewrite |
@@ -455,6 +459,14 @@ Filters combine with AND. Use `customerId`, `accountId`, `transactionId`, `statu
 `pageNumber` defaults to 1 (maximum 100000) and `pageSize` defaults to 25 (maximum 100). Sort by `date` (creation, default), `caseNumber`, `status`, `severity`, `priority`, `riskScore` or `reviewDueAtUtc`. `descending` defaults to true. Equal sort values use ascending investigation ID.
 
 Each summary includes `id`, `caseNumber`, `customerId`, `accountId`, `transactionId`, `status`, `severity`, `priority`, `caseType`, `riskScore`, `riskLevel`, `detectionSource`, `createdAtUtc`, `reviewDueAtUtc`, `assignedInvestigatorId`, `assignedTeamId` and `pendingReviewerId`. Assignment fields may be null. Exact case read grants limit rows and totals, and FR-07 also requires an exact transaction read grant. Entra requires a verified delegated fraud reviewer. Responses use `Cache-Control: no-store`.
+
+### Compliance case directory (CO-03 and CO-04)
+
+- `search` accepts a case-number prefix or an exact UUID. The service trims the term and caps it at 100 characters.
+- Filters are `customerId`, `type`, `status`, `jurisdiction` (two-letter ISO country code), `risk`, `complianceOfficerId`, `fromUtc`/`toUtc` (opening time) and `dueFromUtc`/`dueToUtc`. UTC boundaries are inclusive.
+- `pageNumber` defaults to 1 and ranges from 1 to 100000. `pageSize` defaults to 25 and ranges from 1 to 100. Sort by `date` (opening time), `caseNumber`, `type`, `status`, `jurisdiction`, `risk` or `dueDate`. The default is `date` with `descending=true`. Equal values are ordered by case ID ascending.
+- The response is `Page<ComplianceCaseSummary>`. Each item carries `id`, `caseNumber`, `customerId`, `type`, `status`, `jurisdiction`, `risk`, `openedAtUtc`, `dueAtUtc` and nullable `complianceOfficerId`.
+- Both routes require C and scope rows and totals to exact case read grants. CO-04 also requires a customer read grant and intersects all filters with the route customer. Local Identity returns 404 for a denied parent grant and the Entra route allowlist returns 403. Successful directory responses use `Cache-Control: no-store`.
 
 ### Credit application directory (CR-03 and CR-04)
 

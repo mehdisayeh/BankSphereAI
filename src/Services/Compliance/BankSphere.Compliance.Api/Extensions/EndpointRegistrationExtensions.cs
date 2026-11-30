@@ -11,5 +11,6 @@ public static class EndpointRegistrationExtensions
         var compliancecasesGroup = app.MapGroup("").RequireBankingResources();
         compliancecasesGroup.MapOpenComplianceCase();
         compliancecasesGroup.MapGetComplianceCase();
+        compliancecasesGroup.MapListComplianceCases();
     }
 }

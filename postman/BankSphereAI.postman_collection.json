@@ -12835,6 +12835,78 @@
           "name": "Compliance",
           "item": [
             {
+              "name": "Compliance case directory",
+              "item": [
+                {
+                  "id": "dae3c136-fac6-436d-af9a-542484d8c99e",
+                  "name": "Search a readable compliance case by UUID",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const page = pm.response.json();",
+                          "  pm.test(\"Readable compliance case summary\", function () {",
+                          "    pm.expect(page).to.include.keys([\"items\", \"pageNumber\", \"pageSize\", \"totalCount\"]);",
+                          "    pm.expect(page.totalCount).to.eql(1);",
+                          "    pm.expect(page.items).to.have.lengthOf(1);",
+                          "    const item = page.items[0];",
+                          "    pm.expect(item).to.have.all.keys([\"id\", \"caseNumber\", \"customerId\", \"type\", \"status\", \"jurisdiction\", \"risk\", \"openedAtUtc\", \"dueAtUtc\", \"complianceOfficerId\"]);",
+                          "    pm.expect(item.id).to.eql(pm.environment.get(\"complianceCaseId\"));",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{complianceClientUrl}}/compliance-cases?search={{complianceCaseId}}&pageSize=5",
+                    "description": "Use a compliance-officer token with an exact case read grant."
+                  },
+                  "response": []
+                },
+                {
+                  "id": "945aff9b-8481-4347-ba06-d311ebe30063",
+                  "name": "Find a readable compliance case in customer history",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const page = pm.response.json();",
+                          "  pm.test(\"Readable compliance case summary\", function () {",
+                          "    pm.expect(page).to.include.keys([\"items\", \"pageNumber\", \"pageSize\", \"totalCount\"]);",
+                          "    pm.expect(page.totalCount).to.eql(1);",
+                          "    pm.expect(page.items).to.have.lengthOf(1);",
+                          "    const item = page.items[0];",
+                          "    pm.expect(item).to.have.all.keys([\"id\", \"caseNumber\", \"customerId\", \"type\", \"status\", \"jurisdiction\", \"risk\", \"openedAtUtc\", \"dueAtUtc\", \"complianceOfficerId\"]);",
+                          "    pm.expect(item.id).to.eql(pm.environment.get(\"complianceCaseId\"));",
+                          "    pm.expect(item.customerId).to.eql(pm.environment.get(\"customerId\"));",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{complianceClientUrl}}/customers/{{customerId}}/compliance-cases?search={{complianceCaseId}}&sort=dueDate&pageSize=5",
+                    "description": "Use a compliance-officer token with an exact case read grant and an exact customer read grant."
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
               "id": "ae2f6f1f-0e12-42f2-8200-000000000223",
               "name": "Open synthetic compliance review",
               "event": [
