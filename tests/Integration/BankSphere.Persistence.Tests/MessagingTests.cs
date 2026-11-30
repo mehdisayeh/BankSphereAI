@@ -2,6 +2,7 @@ using System.Diagnostics;
 using BankSphere.Accounts.Infrastructure;
 using BankSphere.Customers.Infrastructure;
 using BankSphere.EventBus;
+using BankSphere.FraudInvestigation.Application;
 using BankSphere.FraudInvestigation.Infrastructure;
 using BankSphere.Persistence;
 using BankSphere.TransactionMonitoring.Worker;
@@ -98,6 +99,21 @@ public sealed class MessagingTests
         Assert.Equal(5, await fraud.Set<InboxMessage>().CountAsync());
         var created = await fraud.Set<OutboxMessage>().Where(row => row.Type == BankingEvents.FraudInvestigationCreated).ToListAsync();
         Assert.Equal(5, created.Count);
+        var cases = created.Select(row => Read(row).Read<FraudInvestigationCreated>()).ToArray();
+        var directory = new ListFraudInvestigationsHandler(new FraudCaseRepository(fraud));
+        var approvedIds = cases.Take(2).Select(item => item.CaseId).ToArray();
+        var visible = await directory.Handle(new(DetectionSource: "TransactionMonitoring"), approvedIds, null, default);
+        Assert.Equal(2, visible.TotalCount);
+        Assert.All(visible.Items, item => Assert.Contains(item.Id, approvedIds));
+        var scoped = await directory.Handle(new(), approvedIds, cases[0].TransactionId, default);
+        Assert.Equal(cases[0].CaseId, Assert.Single(scoped.Items).Id);
+        foreach (var unapproved in cases.Skip(2))
+        {
+            Assert.Equal(0, (await directory.Handle(new(Search: unapproved.CaseId.ToString()), approvedIds, null, default)).TotalCount);
+            Assert.Equal(0, (await directory.Handle(new(), approvedIds, unapproved.TransactionId, default)).TotalCount);
+        }
+        Assert.Equal(0, (await directory.Handle(new(), [], null, default)).TotalCount);
+
         foreach (var message in created)
         {
             var parent = Assert.Single(alerts, row => row.Id == message.CausationId);

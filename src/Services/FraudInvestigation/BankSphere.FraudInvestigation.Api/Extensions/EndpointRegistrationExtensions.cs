@@ -11,6 +11,7 @@ public static class EndpointRegistrationExtensions
         var investigationsGroup = app.MapGroup("").RequireBankingResources();
         investigationsGroup.MapOpenFraudInvestigation();
         investigationsGroup.MapGetFraudInvestigation();
+        investigationsGroup.MapListFraudInvestigations();
         investigationsGroup.MapRequestFraudReview();
         investigationsGroup.MapAttachFraudEvidence();
         investigationsGroup.MapRecordFraudDecision();

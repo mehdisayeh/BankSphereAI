@@ -133,9 +133,17 @@ namespace BankSphere.FraudInvestigation.Infrastructure.Migrations
 
                     b.HasIndex("AccountId", "Status");
 
+                    b.HasIndex("CreatedAtUtc", "Id");
+
                     b.HasIndex("TransactionId", "Category")
                         .IsUnique()
                         .HasFilter("[IsActive] = 1");
+
+                    b.HasIndex("CustomerId", "CreatedAtUtc", "Id");
+
+                    b.HasIndex("Status", "CreatedAtUtc", "Id");
+
+                    b.HasIndex("TransactionId", "CreatedAtUtc", "Id");
 
                     b.ToTable("Cases", "fraudinvestigation", t =>
                         {
@@ -263,6 +271,8 @@ namespace BankSphere.FraudInvestigation.Infrastructure.Migrations
                             b1.HasKey("Id");
 
                             b1.HasIndex("ParentId");
+
+                            b1.HasIndex("TransactionId");
 
                             b1.ToTable("FraudCaseTransactionLinks", "fraudinvestigation");
 

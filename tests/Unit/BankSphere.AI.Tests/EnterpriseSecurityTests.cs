@@ -73,6 +73,20 @@ public sealed partial class ChatTests
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scopedTransactions, Token(subject: Guid.NewGuid())));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync($"/accounts/{Guid.NewGuid():D}/transactions", Token()));
 
+        const string fraudDirectory = "/investigations";
+        var scopedFraud = $"/transactions/{transaction:D}/investigations";
+        var reviewer = Token(fraudReviewer: true);
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(fraudDirectory, null));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(fraudDirectory, Token(directory: Guid.NewGuid(), fraudReviewer: true)));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(fraudDirectory, Token(appOnly: true)));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(fraudDirectory, Token()));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scopedFraud, Token()));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync($"/transactions/{Guid.NewGuid():D}/investigations", reviewer));
+        Assert.Equal(customer, Assert.Single(await CollectionAsync(reviewer, fraudDirectory)));
+        Assert.Equal(customer, Assert.Single(await CollectionAsync(reviewer, scopedFraud)));
+        Assert.Empty(await CollectionAsync(Token(subject: Guid.NewGuid(), fraudReviewer: true), fraudDirectory));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scopedFraud, Token(subject: Guid.NewGuid(), fraudReviewer: true)));
+
         WebApplication Build()
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
@@ -115,6 +129,12 @@ public sealed partial class ChatTests
             resources.MapGet("/customers/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader")
                 .RequireBankingResource(BankingResource.Customers);
             resources.MapGet("/customers/{id:guid}/eligibility", (Guid id) => id).RequireAuthorization("banking-reader");
+            resources.MapGet("/investigations", (HttpContext http) => http.BankingCollectionReadIds(BankingResource.FraudCases))
+                .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.FraudCases);
+            resources.MapGet("/transactions/{transactionId:guid}/investigations",
+                    (HttpContext http) => http.BankingCollectionReadIds(BankingResource.FraudCases))
+                .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.FraudCases)
+                .RequireBankingResource(BankingResource.Transactions, "transactionId");
             resources.MapGet("/investigations/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader", "fraud-reviewer")
                 .RequireBankingResource(BankingResource.FraudCases);
             return host;
@@ -139,13 +159,13 @@ public sealed partial class ChatTests
         }
 
         string Token(Guid? aud = null, Guid? directory = null, Guid? appId = null, Guid? subject = null,
-            bool expired = false, bool appOnly = false, SecurityKey? signer = null)
+            bool expired = false, bool appOnly = false, SecurityKey? signer = null, bool fraudReviewer = false)
         {
             var claims = new Dictionary<string, object>
             {
                 ["ver"] = "2.0", ["tid"] = (directory ?? tenant).ToString("D"), ["oid"] = (subject ?? actor).ToString("D"),
                 ["azp"] = (appId ?? (appOnly ? serviceClient : userClient)).ToString("D"),
-                ["roles"] = appOnly ? "AIServiceIdentity" : "BankingCustomer",
+                ["roles"] = appOnly ? "AIServiceIdentity" : fraudReviewer ? "FraudInvestigator" : "BankingCustomer",
                 ["role"] = "fraud-reviewer", ["permission"] = "fraud-reviewer", ["sub"] = Guid.NewGuid().ToString("D")
             };
             if (appOnly)

@@ -68,6 +68,8 @@ The listed policy is required for entry. Banking record routes and linked create
 | FR-03 | fraudinvestigation | POST | `/investigations/{id:guid}/evidence` | O | AttachFraudEvidence | FraudDetails | 200 | Attach evidence |
 | FR-04 | fraudinvestigation | POST | `/investigations/{id:guid}/reviews` | O | RequestFraudReview | FraudDetails | 200 | Request review |
 | FR-05 | fraudinvestigation | POST | `/investigations/{id:guid}/decisions` | F | RecordFraudDecision | FraudDetails | 200 | Record human decision |
+| FR-06 | fraudinvestigation | GET | `/investigations` | R | Query parameters | Page<FraudInvestigationSummary> | 200 | Browse readable manual and monitored cases |
+| FR-07 | fraudinvestigation | GET | `/transactions/{transactionId:guid}/investigations` | R | Query parameters | Page<FraudInvestigationSummary> | 200 | Discover readable cases for a granted transaction |
 | CO-01 | compliance | POST | `/compliance-cases` | C | OpenComplianceCase | ComplianceDetails | 201 | Open compliance case |
 | CO-02 | compliance | GET | `/compliance-cases/{id:guid}` | C | - | ComplianceDetails | 200 | Read compliance case |
 | CR-01 | creditassessment | POST | `/credit-applications` | O | SubmitCreditApplication | CreditStatus | 201 | Submit credit application |
@@ -253,6 +255,7 @@ The index identifies checked-in examples, including negative requests. Collectio
 | TX-04–05 | Search readable transactions by ID; List readable transactions for the seeded customer |
 | FR-01 | Open investigation without a token; Open manual investigation; Reject duplicate active investigation |
 | FR-02 | Investigation without a token; Read captured investigation; Poll known monitored investigation |
+| FR-06–07 | Search a readable fraud case by UUID; Find an approved monitored case for its transaction |
 | FR-03 | Attach evidence without a token; Attach synthetic evidence |
 | FR-04 | Request a review without a token; Request human review; Assign review to a different subject |
 | FR-05 | Record a decision without a token; Record human decision; Reject a decision by the unassigned reviewer |
@@ -439,3 +442,13 @@ Double-braced values below are Postman substitutions. The collection contains ad
 | KB-01?04 | Upload can return 413 or 415; tenant/ACL can deny access or conceal a document. Retrieval can return an empty array and grounded ask can return supported=false. | KnowledgeEndpoints, PolicyIngestion, PolicyRetrieval, GroundedPolicyAnswer |
 
 The shared banking middleware maps BusinessException validation, not found, conflict and forbidden to 400/404/409/403. HTTP dependencies map to 503 and unexpected failures to 500. [BankingApi](../../orchestration/BankSphere.ServiceDefaults/BankingApi.cs)
+
+### Fraud investigation directory (FR-06 and FR-07)
+
+Both GETs return `items`, `pageNumber`, `pageSize` and `totalCount`. Search matches a case number prefix or an exact case or internal transaction UUID. The transaction route and `transactionId` filter match the primary transaction and stored transaction links. The summary returns the primary transaction ID.
+
+Filters combine with AND. Use `customerId`, `accountId`, `transactionId`, `status`, `severity`, `priority` (1–5), `caseType`, `detectionSource`, `riskLevel`, `assignedInvestigatorId`, or `reviewerId` for the pending review. Use `fromUtc` and `toUtc` for inclusive UTC creation bounds. Text filters are exact after trimming and follow database collation. `search` accepts up to 100 characters and the text filters accept up to 250.
+
+`pageNumber` defaults to 1 (maximum 100000) and `pageSize` defaults to 25 (maximum 100). Sort by `date` (creation, default), `caseNumber`, `status`, `severity`, `priority`, `riskScore` or `reviewDueAtUtc`. `descending` defaults to true. Equal sort values use ascending investigation ID.
+
+Each summary includes `id`, `caseNumber`, `customerId`, `accountId`, `transactionId`, `status`, `severity`, `priority`, `caseType`, `riskScore`, `riskLevel`, `detectionSource`, `createdAtUtc`, `reviewDueAtUtc`, `assignedInvestigatorId`, `assignedTeamId` and `pendingReviewerId`. Assignment fields may be null. Exact case read grants limit rows and totals, and FR-07 also requires an exact transaction read grant. Entra requires a verified delegated fraud reviewer. Responses use `Cache-Control: no-store`.

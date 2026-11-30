@@ -13,7 +13,7 @@
 - P11 `/accounts` — Accounts (R or O)
 - P12 `/accounts/:id` — Accounts (R)
 - P13 `/transactions/:id` — Accounts (R)
-- P14 `/investigations` — Fraud (R or O or F)
+- P14 `/investigations` — Fraud (R for queue, R and F for Entra queue, O for opening)
 - P15 `/investigations/:id` — Fraud (R)
 - P16 `/credit-applications` — Credit (R or O)
 - P17 `/credit-applications/:id` — Credit (R)

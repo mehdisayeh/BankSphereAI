@@ -108,6 +108,8 @@ public sealed class EnterpriseAccess
         var raw = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
         var route = raw is null ? null : "/" + raw.Trim('/');
         var read = HttpMethods.IsGet(context.Request.Method);
+        if (route is "/investigations")
+            return read && context.User.IsInRole("fraud-reviewer");
         if (route is "/customers" or "/accounts" or "/transactions")
             return read; // The owning service independently restricts its directory to the verified subject's resource IDs.
         if (route is "/api/ai/chat" or "/api/ai/chat/stream" or "/api/ai/sessions" or "/api/ai/sessions/{id:guid}"
@@ -124,6 +126,7 @@ public sealed class EnterpriseAccess
             return false;
         var key = route switch
         {
+            "/transactions/{transactionId:guid}/investigations" => "transactionId",
             "/accounts/{accountId:guid}/transactions" => "accountId",
             "/customers/{customerId:guid}/accounts" or "/customers/{customerId:guid}/transactions" => "customerId",
             _ => "id"
@@ -138,6 +141,7 @@ public sealed class EnterpriseAccess
             "/customers/{id:guid}/contact" => HttpMethods.IsPut(context.Request.Method) && grant.Customers.Contains(id),
             "/accounts/{id:guid}" or "/accounts/{accountId:guid}/transactions" => read && grant.Accounts.Contains(id),
             "/transactions/{id:guid}" or "/transactions/{id:guid}/fraud-history" => read && grant.Transactions.Contains(id),
+            "/transactions/{transactionId:guid}/investigations" => read && context.User.IsInRole("fraud-reviewer") && grant.Transactions.Contains(id),
             "/investigations/{id:guid}" or "/investigations/{id:guid}/analysis-evidence"
                 or "/investigations/{id:guid}/mcp-evidence" or "/investigations/{id:guid}/analysis-status"
                 => read && context.User.IsInRole("fraud-reviewer") && grant.FraudCases.Contains(id),

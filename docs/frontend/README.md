@@ -1,21 +1,21 @@
 # BankSphere AI frontend discovery
 
-The first release can support authorized customer, account and transaction directories, authenticated known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access and making fraud cases discoverable through an authorized queue. The Gateway currently lacks portfolio aggregation and other operational directories.
+The first release can support authorized customer, account, transaction and fraud investigation directories, authenticated known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access, including exact read grants for the investigator queue. The Gateway currently lacks portfolio aggregation and other operational directories.
 
 | Measure | Count |
 | --- | ---: |
 | Gateway-backed service APIs | 8 |
 | Additional execution components assessed | 3 (monitoring worker, MCP host, A2A host) |
 | Solution projects | 57 |
-| Normal Gateway proxy operations | 59 |
+| Normal Gateway proxy operations | 61 |
 | Gateway-local health endpoints | 2 |
 | Additional development-only operations | 9 |
-| Functional capabilities | 32 |
+| Functional capabilities | 34 |
 | Banking roles / named banking and Gateway policies | 6 / 15 |
 | Proposed workspace modules | 8, plus common session and routing pages |
 | Pages / form specifications | 24 / 22 |
 | Business workflows / AI capabilities | 12 / 9 |
-| Backend gaps | 2 P0, 7 P1, 4 P2, 2 P3 |
+| Open backend gaps | 1 P0, 7 P1, 4 P2, 2 P3 |
 
 ## Documentation
 
@@ -45,6 +45,6 @@ The first release can support authorized customer, account and transaction direc
 
 ## Evidence and verification
 
-The checked-in Postman collection includes customer, account and transaction directory requests. Historical results are recorded in [verification](../verification.md). On 30 November 2026, the solution build completed with zero warnings and errors, and `dotnet test BankSphereAI.slnx --no-build --no-restore -m:1 -v minimal` passed **179 tests across nine test assemblies**, including 27 Gateway tests. The directory integration tests use SQL Server and real Identity tokens. The customer-scoped account test forwards the token to the Customers API. Transaction directory tests cover exact grants, parent scoping, filters, search and stable paging. Gateway tests exercise fixture services.
+The checked-in Postman collection includes customer, account, transaction and fraud investigation directory requests. On 30 November 2026, the solution build completed with zero warnings and errors, and `dotnet test BankSphereAI.slnx --no-build --no-restore -m:1 -v minimal` passed **183 tests across nine test assemblies**, including 29 Gateway tests. The SQL-backed fraud tests cover authorized search, filters, stable paging, and parent and case grant isolation. The synthetic dataset pipeline produced five cases and the directory returned only the explicitly selected case IDs. An Identity-backed HTTP test verified monitored-case visibility before and after provisioning its exact read grant. Signed Entra fixture tests cover fraud reviewer, tenant, app-only and parent grant checks. [Historical verification](../verification.md)
 
 The full Aspire stack, Postman/Newman, deployed browser login, Azure AI and embeddings, and production ingress were not exercised together. Validation still needed includes authenticated forwarding with the selected issuer topology, large multipart uploads, real-provider latency and streaming, effective case/tenant grants, and production data isolation. [Roadmap](16-implementation-roadmap.md)

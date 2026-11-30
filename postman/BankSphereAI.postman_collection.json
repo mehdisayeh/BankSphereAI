@@ -12150,6 +12150,79 @@
           "name": "Fraud Investigation",
           "item": [
             {
+              "name": "Investigation directory",
+              "item": [
+                {
+                  "id": "76aa5dab-4fd8-461c-b22e-ac8e78cb4fa7",
+                  "name": "Search a readable fraud case by UUID",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const page = pm.response.json();",
+                          "  pm.test(\"Readable fraud investigation summary\", function () {",
+                          "    pm.expect(page).to.include.keys([\"items\", \"pageNumber\", \"pageSize\", \"totalCount\"]);",
+                          "    pm.expect(page.totalCount).to.eql(1);",
+                          "    pm.expect(page.items).to.have.lengthOf(1);",
+                          "    const item = page.items[0];",
+                          "    pm.expect(item).to.have.all.keys([\"id\", \"caseNumber\", \"customerId\", \"accountId\", \"transactionId\", \"status\", \"severity\", \"priority\", \"caseType\", \"riskScore\", \"riskLevel\", \"detectionSource\", \"createdAtUtc\", \"reviewDueAtUtc\", \"assignedInvestigatorId\", \"assignedTeamId\", \"pendingReviewerId\"]);",
+                          "    pm.expect(item.id).to.eql(pm.environment.get(\"fraudInvestigationId\"));",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{fraudClientUrl}}/investigations?search={{fraudInvestigationId}}&pageSize=5",
+                    "description": "Use a banking-reader token and provision a read grant for fraudInvestigationId first."
+                  },
+                  "response": []
+                },
+                {
+                  "id": "a391f4e9-4c2c-485c-9ec8-c4848963c360",
+                  "name": "Find an approved monitored case for its transaction",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const page = pm.response.json();",
+                          "  pm.test(\"Readable fraud investigation summary\", function () {",
+                          "    pm.expect(page).to.include.keys([\"items\", \"pageNumber\", \"pageSize\", \"totalCount\"]);",
+                          "    pm.expect(page.totalCount).to.eql(1);",
+                          "    pm.expect(page.items).to.have.lengthOf(1);",
+                          "    const item = page.items[0];",
+                          "    pm.expect(item).to.have.all.keys([\"id\", \"caseNumber\", \"customerId\", \"accountId\", \"transactionId\", \"status\", \"severity\", \"priority\", \"caseType\", \"riskScore\", \"riskLevel\", \"detectionSource\", \"createdAtUtc\", \"reviewDueAtUtc\", \"assignedInvestigatorId\", \"assignedTeamId\", \"pendingReviewerId\"]);",
+                          "    pm.expect(item.transactionId).to.eql(pm.environment.get(\"monitoredTransactionId\"));",
+                          "    pm.expect(item.id).to.eql(pm.environment.get(\"monitoredFraudId\"));",
+                          "    pm.expect(item.detectionSource).to.eql(\"TransactionMonitoring\");",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{fraudClientUrl}}/transactions/{{monitoredTransactionId}}/investigations?search={{monitoredFraudId}}&detectionSource=TransactionMonitoring&sort=priority&pageSize=5",
+                    "description": "Use a banking-reader token and provision exact transaction and monitored fraud case read grants first."
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
               "name": "Case and evidence",
               "item": [
                 {

@@ -96,6 +96,8 @@ internal static class GatewayRoutes
         Map("transactions", "GET", "/transactions/{id:guid}", reader);
         Map("transactions", "POST", "/simulation/transactions", "simulator");
         Map("fraudinvestigation", "POST", "/investigations", writer);
+        Map("fraudinvestigation", "GET", "/investigations", reader);
+        Map("fraudinvestigation", "GET", "/transactions/{transactionId:guid}/investigations", reader);
         Map("fraudinvestigation", "GET", "/investigations/{id:guid}", reader);
         Map("fraudinvestigation", "POST", "/investigations/{id:guid}/evidence", writer);
         Map("fraudinvestigation", "POST", "/investigations/{id:guid}/reviews", writer);

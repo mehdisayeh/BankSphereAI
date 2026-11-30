@@ -21,6 +21,8 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
     [InlineData("transactions", "/transactions?search=synthetic&pageSize=1", "banking-reader")]
     [InlineData("transactions", "/customers/" + Id + "/transactions?sort=amount", "banking-reader")]
     [InlineData("transactions", "/accounts/" + Id + "/transactions?pageNumber=2&sort=date", "banking-reader")]
+    [InlineData("fraudinvestigation", "/investigations?status=AwaitingHumanReview&sort=priority&pageSize=1", "banking-reader")]
+    [InlineData("fraudinvestigation", "/transactions/" + Id + "/investigations?search=FRD", "banking-reader")]
     [InlineData("fraudinvestigation", "/investigations/" + Id, "banking-reader")]
     [InlineData("compliance", "/compliance-cases/" + Id, "compliance-officer")]
     [InlineData("creditassessment", "/credit-applications/" + Id + "/status", "banking-reader")]

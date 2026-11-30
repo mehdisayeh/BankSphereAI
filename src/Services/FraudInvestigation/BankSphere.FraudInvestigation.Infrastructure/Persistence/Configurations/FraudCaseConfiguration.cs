@@ -15,6 +15,10 @@ public sealed class FraudCaseConfiguration : IEntityTypeConfiguration<FraudCase>
         builder.Property(value => value.Category).HasMaxLength(80);
         builder.HasIndex(value => new { value.TransactionId, value.Category }).IsUnique().HasFilter("[IsActive] = 1");
         builder.HasIndex(value => new { value.AccountId, value.Status });
+        builder.HasIndex(value => new { value.TransactionId, value.CreatedAtUtc, value.Id });
+        builder.HasIndex(value => new { value.CustomerId, value.CreatedAtUtc, value.Id });
+        builder.HasIndex(value => new { value.Status, value.CreatedAtUtc, value.Id });
+        builder.HasIndex(value => new { value.CreatedAtUtc, value.Id });
         BankingMapping.Money(builder.OwnsOne(value => value.SuspectedFraudAmount));
         builder.Navigation(value => value.SuspectedFraudAmount).IsRequired();
         BankingMapping.Money(builder.OwnsOne(value => value.EstimatedFinancialExposure));
@@ -50,6 +54,7 @@ public sealed class FraudCaseConfiguration : IEntityTypeConfiguration<FraudCase>
         builder.OwnsMany(value => value.TransactionLinks, owned =>
         {
             BankingMapping.Child(owned, "fraudinvestigation", "FraudCaseTransactionLinks");
+            owned.HasIndex(value => value.TransactionId);
         });
     }
 }

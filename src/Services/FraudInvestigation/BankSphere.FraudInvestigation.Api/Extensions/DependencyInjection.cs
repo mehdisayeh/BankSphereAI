@@ -20,6 +20,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IFraudCaseRepository, FraudCaseRepository>();
         builder.Services.AddScoped<OpenFraudInvestigationHandler>();
         builder.Services.AddScoped<GetFraudInvestigationHandler>();
+        builder.Services.AddScoped<ListFraudInvestigationsHandler>();
         builder.Services.AddScoped<RequestFraudReviewHandler>();
         builder.Services.AddScoped<FraudEvidenceHandler>();
         builder.Services.AddScoped<RecordFraudDecisionHandler>();

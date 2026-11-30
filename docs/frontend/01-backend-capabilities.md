@@ -25,7 +25,8 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Suspicious transaction detection and handoff | Monitoring | G04 | Internal only | Redis policy fallback and RabbitMQ inbox/outbox |
 | Fraud case opening and read | Fraud | FR-01–02 | Implemented | Transaction facts; monitored case creation also works through event consumption |
 | Evidence, review, human decision | Fraud | FR-03–05 | Implemented | Versioned commands, assigned reviewer and existing evidence reference |
-| Fraud lifecycle and investigation queue | Fraud | G03,G08 | Partial | Terminal transitions are domain methods; browser contract limited |
+| Fraud investigation directory and case queue | Fraud | FR-06–07 | Implemented with SQL | Exact case grants, transaction-scoped discovery and a summary for manual and monitored cases |
+| Fraud terminal lifecycle | Fraud | G08 | Partial | Terminal transitions are domain methods |
 | Compliance case opening and lookup | Compliance | CO-01–02 | Partial | Case record, status and due date; review commands absent from allowlist |
 | Credit submission and status | Credit | CR-01–02 | Partial | Server financial checks and modeled review/decision concepts; no browser decision command |
 | Direct banking chat and SSE | AI | AI-02–03 | Implemented with provider configuration | Stateless; no workflow telemetry |
@@ -39,4 +40,4 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | A2A compliance delegation | A2A host | AW-03 | Internal only | Server-side authenticated workflow dependency |
 | Operational metrics and browser administration | Multiple | G05,G13 | Missing | Requires scoped read models and separately authorized management contracts |
 
-This inventory counts 30 capabilities. Banking domain collections, aggregate methods and schema tables are evidence of domain modeling. Browser exposure is defined by the allowlist and endpoint registrations. Existing tests include Banking DomainTests and EndpointContractTests, Identity SecurityTests, AI ChatTests/WorkflowTests/KnowledgeTests/SqlStateTests, Gateway forwarding tests, Persistence messaging tests, and MCP/A2A security or network fixtures. Historical verification in [docs/verification.md](../verification.md) covers different revisions and infrastructure configurations.
+This inventory counts 34 capabilities. Banking domain collections, aggregate methods and schema tables are evidence of domain modeling. Browser exposure is defined by the allowlist and endpoint registrations. Existing tests include Banking DomainTests and EndpointContractTests, Identity SecurityTests, AI ChatTests/WorkflowTests/KnowledgeTests/SqlStateTests, Gateway forwarding tests, Persistence messaging tests, and MCP/A2A security or network fixtures. Historical verification in [docs/verification.md](../verification.md) covers different revisions and infrastructure configurations.

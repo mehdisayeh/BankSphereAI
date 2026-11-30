@@ -6,7 +6,7 @@
 | CU | Search and page readable customers, create a correctly typed customer and maintain the contact record | Server-side filters and sorting, conditional person/company profile, returned ID, stale version recovery and separate eligibility |
 | AC | Discover readable accounts globally or by a readable customer, open an account and inspect its details | Server search, filters and paging, returned account ID and scoped ownership type |
 | TX | Discover readable transactions globally, by recorded customer or by account, and inspect transaction details | SQL search, filters, stable ordering and totals apply exact read grants; financial posting excluded from operator UI |
-| FR | Start investigation, inspect evidence and complete assigned review | Version and state constrain actions; decision records reviewer judgment and returns to Investigating |
+| FR | Discover granted cases, start investigations, inspect evidence and complete assigned reviews | Exact case grants scope rows and totals, and transaction lookups require a parent read grant. Version and state constrain actions. The assigned reviewer records a decision that returns the case to Investigating. |
 | CO | Open and inspect a compliance case | Case creation and read only; status is returned by service |
 | CR | Submit credit facts and inspect current status | No browser scoring or authoritative decision controls |
 | AI | Ask support questions or explicitly opt into persisted history | Distinct stateless stream and saved conversation contracts |
