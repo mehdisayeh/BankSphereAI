@@ -17,12 +17,35 @@ public static class BankingSecurity
 
     public static IServiceCollection AddBankingSecurity(this IServiceCollection services, IConfiguration configuration)
     {
+        var mode = configuration["Authentication:Mode"] ?? "BankSphere";
+        if (mode is not ("BankSphere" or "Entra"))
+            throw new InvalidOperationException("Unsupported banking authentication mode.");
+        EnterpriseAccess? enterprise = null;
+        if (mode == "Entra")
+        {
+            enterprise = configuration.GetSection("Authentication:Entra").Get<EnterpriseAccess>() ?? new EnterpriseAccess();
+            enterprise.Validate();
+            foreach (var grant in configuration.GetSection("Authentication:Entra:Resources").GetChildren())
+            {
+                if (!Guid.TryParse(grant.Key, out var subject) || subject == Guid.Empty
+                    || grant.Get<EnterpriseResourceGrant>() is not { } resource)
+                    throw new InvalidOperationException("Invalid Entra resource grant.");
+                enterprise.Resources[subject] = resource;
+            }
+            services.AddSingleton(enterprise);
+        }
         var authority = configuration["Authentication:Authority"] ?? DefaultAuthority;
         if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Scheme != Uri.UriSchemeHttps)
             throw new InvalidOperationException("Authentication:Authority must be an absolute HTTPS issuer URI.");
         services.AddHttpClient(SessionClient, client => client.Timeout = TimeSpan.FromSeconds(5));
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {
+            if (enterprise is not null)
+            {
+                enterprise.Configure(options);
+                return;
+            }
+            options.IncludeErrorDetails = false;
             options.Authority = issuer.AbsoluteUri;
             options.Audience = configuration["Authentication:Audience"] ?? DefaultAudience;
             options.RequireHttpsMetadata = true;
@@ -55,6 +78,8 @@ public static class BankingSecurity
         });
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
         var authorization = services.AddAuthorizationBuilder();
+        authorization.AddPolicy(EnterpriseAccess.ServicePolicy, policy => policy.RequireAuthenticatedUser()
+            .RequireClaim(EnterpriseAccess.VerifiedIdentity, "service").RequireClaim("banksphere.app_role", "AIServiceIdentity"));
         foreach (var permission in BankingPermissions.All)
         {
             authorization.AddPolicy(permission, policy => policy.RequireAuthenticatedUser().RequireRole(permission)

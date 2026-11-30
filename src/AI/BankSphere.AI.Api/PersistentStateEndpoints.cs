@@ -1,0 +1,94 @@
+using System.Data.Common;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using BankSphere.AI.Application;
+using BankSphere.AI.Contracts;
+using BankSphere.AI.Domain;
+using BankSphere.AI.Infrastructure;
+using BankSphere.Security;
+using BankSphere.ServiceDefaults;
+using Microsoft.AspNetCore.Authorization;
+
+namespace BankSphere.AI.Api;
+
+internal static class PersistentStateEndpoints
+{
+    public static void MapPersistentState(this WebApplication app)
+    {
+        var approvals = app.MapGroup("/api/approvals").RequireAuthorization("banking-reader", "fraud-reviewer");
+        approvals.MapGet("/pending", (Guid? before, HttpContext http) => ExecuteAsync(http, async () =>
+        {
+            var (actor, compliance) = await InvestigatorAsync(http);
+            return Results.Ok(await ApprovalService(http).PendingAsync(actor, compliance, before, http.RequestAborted));
+        }));
+        approvals.MapGet("/{id:guid}", (Guid id, HttpContext http) => ExecuteAsync(http, async () =>
+        {
+            var (actor, compliance) = await InvestigatorAsync(http);
+            return Results.Ok(await ApprovalService(http).GetAsync(id, actor, compliance, http.RequestAborted));
+        }));
+        MapDecision("/approve", ApprovalDecision.Approve);
+        MapDecision("/reject", ApprovalDecision.Reject);
+        MapDecision("/request-evidence", ApprovalDecision.RequestMoreEvidence);
+
+        void MapDecision(string route, ApprovalDecision action) =>
+            approvals.MapPost("/{id:guid}" + route, (Guid id, ApprovalDecisionRequest request, HttpContext http) =>
+                ExecuteAsync(http, async () => Results.Ok(await DecideAsync(http, id, request.CheckpointVersion, action))));
+
+        var sessions = app.MapGroup("/api/ai/sessions").RequireAuthorization("banking-reader");
+        sessions.MapPost("", (Delegate)((HttpContext http) => ExecuteAsync(http, async () =>
+        {
+            var session = await SessionService(http).CreateAsync(Subject(http), http.RequestAborted);
+            return Results.Created($"/api/ai/sessions/{session.Id:D}", session);
+        })));
+        sessions.MapGet("/{id:guid}", (Guid id, HttpContext http) => ExecuteAsync(http, async () =>
+            Results.Ok(await SessionService(http).GetAsync(id, Subject(http), http.RequestAborted))));
+        sessions.MapPost("/{id:guid}/chat", (Guid id, SessionChatRequest request, HttpContext http) =>
+            ExecuteAsync(http, async () => Results.Ok(await SessionService(http).ChatAsync(id, Subject(http), request, http.RequestAborted))));
+    }
+
+    internal static async Task<WorkflowStatus> DecideAsync(HttpContext http, Guid id, long version,
+        ApprovalDecision decision, Guid? expectedCase = null)
+    {
+        var (actor, compliance) = await InvestigatorAsync(http);
+        var service = ApprovalService(http);
+        var item = await service.GetAsync(id, actor, compliance, http.RequestAborted);
+        if (expectedCase is Guid caseId && item.InvestigationId != caseId)
+            throw new InvestigationWorkflowException(404, "approval.not_found");
+        new SecurityAuditScope($"approval.{decision}", id, item.InvestigationId, id).Apply(http);
+        return await service.DecideAsync(id, version, decision, actor, true, compliance, http.TraceIdentifier, http.RequestAborted);
+    }
+
+    private static async Task<(string Actor, bool Compliance)> InvestigatorAsync(HttpContext http)
+    {
+        var actor = Subject(http);
+        // Interactive identity is established during token validation.
+        if (string.IsNullOrWhiteSpace(actor) || !EnterpriseAccess.IsHuman(http.User))
+            throw new InvestigationWorkflowException(403, "approval.human_required");
+        var authorization = http.RequestServices.GetRequiredService<IAuthorizationService>();
+        return (actor, (await authorization.AuthorizeAsync(http.User, null, "compliance-officer")).Succeeded);
+    }
+
+    private static string Subject(HttpContext http) => http.User.FindFirstValue("sub") ?? "";
+    private static HumanApprovalService ApprovalService(HttpContext http) =>
+        http.RequestServices.GetService<HumanApprovalService>() ?? throw new InvestigationWorkflowException(503, "approval.storage_unavailable");
+    private static AgentSessionService SessionService(HttpContext http) =>
+        http.RequestServices.GetService<AgentSessionService>() ?? throw new InvestigationWorkflowException(503, "session.storage_unavailable");
+
+    internal static async Task<IResult> ExecuteAsync(HttpContext http, Func<Task<IResult>> run)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        try { return await run(); }
+        catch (InvestigationWorkflowException error) { return Problem(error.Status, error.Code, http); }
+        catch (ChatFailureException error) { return ChatEndpoints.Problem(error.Failure, http); }
+        catch (Exception error) when (error is DbException or CryptographicException or TimeoutException)
+        {
+            return Problem(503, "state.storage_unavailable", http);
+        }
+    }
+
+    private static IResult Problem(int status, string code, HttpContext http) =>
+        Results.Problem(statusCode: status, title: code, extensions: new Dictionary<string, object?>
+        {
+            ["code"] = code, ["correlationId"] = http.TraceIdentifier
+        });
+}

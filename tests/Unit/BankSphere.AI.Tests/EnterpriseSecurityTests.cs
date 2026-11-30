@@ -1,0 +1,130 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using BankSphere.ServiceDefaults;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+using Xunit;
+
+namespace BankSphere.AI.Tests;
+
+public sealed partial class ChatTests
+{
+    [Fact]
+    public async Task EnterpriseJwtEnforcesClientTenantAudienceRoleAndResourceBoundaries()
+    {
+        using var signing = RSA.Create(2048);
+        using var foreign = RSA.Create(2048);
+        var tenant = Guid.NewGuid();
+        var audience = Guid.NewGuid();
+        var userClient = Guid.NewGuid();
+        var serviceClient = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+        var customer = Guid.NewGuid();
+        var issuer = $"https://login.microsoftonline.com/{tenant:D}/v2.0";
+        var key = new RsaSecurityKey(signing) { KeyId = "signed-development-fixture" };
+        await using var app = Build();
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        var allowed = $"/customers/{customer:D}";
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(allowed, null));
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(allowed, Token()));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync($"/customers/{Guid.NewGuid():D}", Token()));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync($"/investigations/{customer:D}", Token()));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(allowed, Token(subject: Guid.NewGuid())));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(allowed, Token(directory: Guid.NewGuid())));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(allowed, Token(appId: Guid.NewGuid())));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(allowed, Token(aud: Guid.NewGuid())));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(allowed, Token(expired: true)));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(allowed, Token(signer: new RsaSecurityKey(foreign) { KeyId = key.KeyId })));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(allowed, Token(appOnly: true)));
+
+        WebApplication Build()
+        {
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+            builder.WebHost.UseTestServer();
+            builder.Configuration["Authentication:Mode"] = "Entra";
+            builder.Configuration["Authentication:Entra:TenantId"] = tenant.ToString("D");
+            builder.Configuration["Authentication:Entra:Audience"] = audience.ToString("D");
+            builder.Configuration["Authentication:Entra:UserClients:0"] = userClient.ToString("D");
+            builder.Configuration["Authentication:Entra:ServiceClients:0"] = serviceClient.ToString("D");
+            builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:Customers:0"] = customer.ToString("D");
+            builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:FraudCases:0"] = customer.ToString("D");
+            builder.AddBankingApi();
+            builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                var metadata = new OpenIdConnectConfiguration { Issuer = issuer };
+                metadata.SigningKeys.Add(key);
+                options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(metadata);
+            });
+            var host = builder.Build();
+            host.UseBankingApi();
+            host.MapGet("/customers/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader");
+            host.MapGet("/investigations/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader", "fraud-reviewer");
+            return host;
+        }
+
+        async Task<HttpStatusCode> StatusAsync(string path, string? token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
+            if (token is not null)
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var response = await client.SendAsync(request);
+            return response.StatusCode;
+        }
+
+        string Token(Guid? aud = null, Guid? directory = null, Guid? appId = null, Guid? subject = null,
+            bool expired = false, bool appOnly = false, SecurityKey? signer = null)
+        {
+            var claims = new Dictionary<string, object>
+            {
+                ["ver"] = "2.0", ["tid"] = (directory ?? tenant).ToString("D"), ["oid"] = (subject ?? actor).ToString("D"),
+                ["azp"] = (appId ?? (appOnly ? serviceClient : userClient)).ToString("D"),
+                ["roles"] = appOnly ? "AIServiceIdentity" : "BankingCustomer",
+                ["role"] = "fraud-reviewer", ["permission"] = "fraud-reviewer", ["sub"] = Guid.NewGuid().ToString("D")
+            };
+            if (appOnly)
+                claims["idtyp"] = "app";
+            else
+                claims["scp"] = "Banking.Access";
+            return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+            {
+                Issuer = issuer, Audience = (aud ?? audience).ToString("D"), Claims = claims, TokenType = "JWT",
+                SigningCredentials = new SigningCredentials(signer ?? key, SecurityAlgorithms.RsaSha256),
+                NotBefore = DateTime.UtcNow.AddMinutes(-10), Expires = DateTime.UtcNow.AddMinutes(expired ? -5 : 5)
+            });
+        }
+    }
+
+    [Fact]
+    public async Task SqlAuditSerializesConcurrentAppendsAndDetectsTampering()
+    {
+        await using var fixture = await SqlStateFixture.CreateAsync();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.Configuration["ConnectionStrings:security-audit"] = fixture.Connection;
+        builder.Configuration["Security:AuditKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        builder.AddBankingApi();
+        await using var app = builder.Build();
+        var audit = app.Services.GetRequiredService<IAppendOnlySecurityAudit>();
+        var records = Enumerable.Range(0, 4).Select(_ => audit.AppendAsync(new SecurityAuditRecord("fixture-user", "approval.test",
+            Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, "allowed", Guid.NewGuid().ToString("D")), default));
+        await Task.WhenAll(records);
+        var initial = await audit.VerifyAsync(default);
+        Assert.True(initial.Valid);
+        Assert.Equal(4, initial.Count);
+
+        await using var sql = new SqlConnection(fixture.Connection);
+        await sql.OpenAsync();
+        await using var alter = new SqlCommand("UPDATE dbo.security_audit SET payload=0x00 WHERE position=2", sql);
+        Assert.Equal(1, await alter.ExecuteNonQueryAsync());
+        Assert.False((await audit.VerifyAsync(default)).Valid);
+    }
+}

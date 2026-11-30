@@ -2,9 +2,11 @@ using System.Text.Json.Serialization;
 using BankSphere.Security;
 using BankSphere.SharedKernel;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
 
 namespace BankSphere.ServiceDefaults;
 
@@ -13,6 +15,8 @@ public static partial class BankingApi
     public static WebApplicationBuilder AddBankingApi(this WebApplicationBuilder builder)
     {
         builder.AddServiceDefaults();
+        builder.AddEnterpriseSecurity();
+        builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddBankingSecurity(builder.Configuration);
         builder.Services.AddHttpContextAccessor();
@@ -40,14 +44,14 @@ public static partial class BankingApi
             }
             catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
             {
-                LogRequestAborted(app.Logger, context.Request.Path.Value, context.TraceIdentifier);
+                LogRequestAborted(app.Logger, (context.GetEndpoint() as Microsoft.AspNetCore.Routing.RouteEndpoint)?.RoutePattern.RawText, context.TraceIdentifier);
                 if (!context.Response.HasStarted)
                     context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
             }
             catch (BusinessException exception)
             {
                 var status = exception.Kind switch { FailureKind.NotFound => 404, FailureKind.Conflict => 409, FailureKind.Forbidden => 403, _ => 400 };
-                await Problem(context, status, exception.Code, exception.Message);
+                await Problem(context, status, exception.Code, "The banking operation was rejected.");
             }
             catch (ArgumentException)
             {
@@ -61,13 +65,39 @@ public static partial class BankingApi
             {
                 await Problem(context, 503, "dependency.unavailable", "A required banking service is unavailable.");
             }
+            catch (Exception error)
+            {
+                LogRequestFailure(app.Logger, error.GetType().Name, context.TraceIdentifier);
+                if (context.Response.HasStarted)
+                    context.Abort();
+                else
+                    await Problem(context, 500, "request.failed", "The banking request could not be completed.");
+            }
         });
-        app.UseAuthentication(); app.UseAuthorization();
+        app.UseAuthentication();
+        app.UseBankingAudit();
+        app.UseAuthorization();
+        if (app.Services.GetService<EnterpriseAccess>() is { } access)
+        {
+            app.Use(async (context, next) =>
+            {
+                if ((context.GetEndpoint()?.Metadata.GetOrderedMetadata<IAuthorizeData>().Count ?? 0) != 0
+                    && ((!app.Environment.IsDevelopment() && !context.Request.IsHttps) || !access.Allows(context)))
+                {
+                    context.Response.StatusCode = 403;
+                    return;
+                }
+                await next(context);
+            });
+        }
         return app;
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Request aborted for {RequestPath} ({CorrelationId})")]
     private static partial void LogRequestAborted(ILogger logger, string? requestPath, string correlationId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Banking request failure {ErrorType} ({CorrelationId})")]
+    private static partial void LogRequestFailure(ILogger logger, string errorType, string correlationId);
 
     private static Task Problem(HttpContext context, int status, string code, string detail) => Results.Problem(statusCode: status,
         title: code, detail: detail, extensions: new Dictionary<string, object?>

@@ -79,10 +79,13 @@
     <Project Path="tests/BankSphere.Foundation.Tests/BankSphere.Foundation.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Integration/">
+    <Project Path="tests/Integration/BankSphere.A2A.IntegrationTests/BankSphere.A2A.IntegrationTests.csproj" />
     <Project Path="tests/Integration/BankSphere.Identity.IntegrationTests/BankSphere.Identity.IntegrationTests.csproj" />
+    <Project Path="tests/Integration/BankSphere.Mcp.IntegrationTests/BankSphere.Mcp.IntegrationTests.csproj" />
     <Project Path="tests/Integration/BankSphere.Persistence.Tests/BankSphere.Persistence.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Unit/">
+    <Project Path="tests/Unit/BankSphere.AI.Tests/BankSphere.AI.Tests.csproj" />
     <Project Path="tests/Unit/BankSphere.Banking.Tests/BankSphere.Banking.Tests.csproj" />
     <Project Path="tests/Unit/BankSphere.Identity.Tests/BankSphere.Identity.Tests.csproj" />
   </Folder>

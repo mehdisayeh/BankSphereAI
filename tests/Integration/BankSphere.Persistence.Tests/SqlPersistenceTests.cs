@@ -128,6 +128,60 @@ public sealed class SqlPersistenceTests(SqlDatabase database) : IClassFixture<Sq
     }
 
     [Fact]
+    public async Task FraudEvidenceQueriesReadCaseRiskAndCustomerWidePriorHistoryFromSql()
+    {
+        await using var evidenceDatabase = new SqlDatabase();
+        await using var customers = evidenceDatabase.Customers();
+        await using var transactions = evidenceDatabase.Transactions();
+        await using var fraud = evidenceDatabase.Fraud();
+        await customers.Database.MigrateAsync();
+        await transactions.Database.MigrateAsync();
+        await fraud.Database.MigrateAsync();
+        var customer = Customer();
+        var customerRepository = new CustomerRepository(customers);
+        await customerRepository.AddAsync(customer, default);
+        var handler = new IngestSimulationHandler(new TransactionRepository(transactions), new TestAccountGateway(), new FixedClock());
+        var actor = new RequestActor("simulator", new HashSet<string>(StringComparer.Ordinal) { "simulator" });
+
+        async Task<TransactionDetails> TransferAsync(DateTimeOffset date, string beneficiary)
+        {
+            var record = new SimulatorRecord("test-fraud-reader", Guid.NewGuid().ToString("N"), Guid.NewGuid(), customer.Id,
+                TransactionType.BankTransfer, TransactionStatus.Booked, TransactionDirection.Debit, Money(120), Money(120), null,
+                date, date, DateOnly.FromDateTime(date.UtcDateTime), null, new("Synthetic beneficiary", beneficiary, "DEMO"),
+                new("token", "protected:instrument"), "Web", "Transfer", "Synthetic", "Synthetic transfer", null, null, null,
+                null, null, "Test", "test-batch", "routine");
+            return (await handler.Handle(new IngestSimulation(record, [], [], []), actor, default)).Transaction;
+        }
+
+        var prior = await TransferAsync(Now.AddDays(-2), "protected:previous");
+        var anchor = await TransferAsync(Now.AddDays(-1), "protected:new");
+        var subsequent = await TransferAsync(Now, "protected:new");
+        var historyReader = new FraudTransactionHistoryReader(transactions);
+        var history = await historyReader.GetAsync(anchor.Id, default);
+        Assert.NotNull(history);
+        Assert.Equal(prior.Id, Assert.Single(history.Items).Id);
+        Assert.NotEqual(prior.AccountId, anchor.AccountId);
+        Assert.True(history.HasBeneficiary);
+        Assert.False(history.BeneficiaryPreviouslySeen);
+        Assert.Equal(prior.Id, history.PriorBeneficiaryTransactionId);
+        Assert.True((await historyReader.GetAsync(subsequent.Id, default))!.BeneficiaryPreviouslySeen);
+
+        var risk = await new BankSphere.Customers.Application.GetCustomerByIdHandler(customerRepository).GetFraudRiskAsync(customer.Id, default);
+        Assert.Equal("Low", risk.RiskLevel);
+        Assert.Equal(Assert.Single(customer.RiskProfiles).Id, risk.RiskProfileId);
+        var item = FraudCase.OpenInvestigation(customer.Id, anchor.AccountId, anchor.Id, "Transfer", "TEST-FRAUD-READ",
+            FraudSeverity.High, 1, "test", Now, 80, "High", "Synthetic case", Money(120), Money(120),
+            "investigator", Now.AddDays(1), Now);
+        item.AddFraudIndicator("TEST", FraudSeverity.High, "test-reference", Now);
+        var fraudRepository = new FraudCaseRepository(fraud);
+        await fraudRepository.AddAsync(item, default);
+        var evidence = await new BankSphere.FraudInvestigation.Application.GetFraudInvestigationHandler(fraudRepository)
+            .GetAnalysisEvidenceAsync(item.Id, default);
+        Assert.Equal(anchor.Id, evidence.TransactionId);
+        Assert.Equal(Assert.Single(item.Indicators).Id, Assert.Single(evidence.Indicators).Id);
+    }
+
+    [Fact]
     public async Task AccountComplianceAndCreditChildCollectionsPersist()
     {
         var account = BankAccount.OpenAccount(Guid.NewGuid(), AccountType.Current, "TEST", "Synthetic", new("EUR"), "TEST", "Testing", Money(100), Money(1000), "operator", Now);

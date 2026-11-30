@@ -58,6 +58,12 @@ public sealed class MessagingTests
         Assert.Equal(150, await accounts.Accounts.CountAsync());
         Assert.Equal(2000, await transactions.Transactions.CountAsync());
         Assert.Equal(2000, await transactions.Set<OutboxMessage>().CountAsync());
+        var sampledTransaction = SyntheticDataset.TransactionId(1999);
+        var comparisonHistory = await new FraudTransactionHistoryReader(transactions).GetAsync(sampledTransaction, default);
+        Assert.NotNull(comparisonHistory);
+        Assert.Equal(sampledTransaction, comparisonHistory.TransactionId);
+        Assert.NotEmpty(comparisonHistory.Items);
+        Assert.All(comparisonHistory.Items, item => Assert.NotEqual(sampledTransaction, item.Id));
         var transactionRows = await transactions.Set<OutboxMessage>().AsNoTracking().ToListAsync();
         var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         var rules = new MonitoringRules(cache, NullLogger<MonitoringRules>.Instance);

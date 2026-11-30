@@ -1,0 +1,5 @@
+Fictional River Bank training procedure. Version 1.0, effective 2025-01-01.
+
+Evidence handling
+
+Reviewers must record the source, effective date and version of any policy cited in a case. Keep transaction evidence and policy references in their respective sections. If material evidence is unavailable, flag the gap for an investigator to resolve before case closure.

@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="../BankSphere.AI.Contracts/BankSphere.AI.Contracts.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../BankSphere.AI.Application/BankSphere.AI.Application.csproj" />
+    <PackageReference Include="Microsoft.Agents.AI" />
   </ItemGroup>
 </Project>

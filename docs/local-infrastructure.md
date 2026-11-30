@@ -1,10 +1,26 @@
 # Local infrastructure
 
+## Visual Studio and SDK prerequisites
+
+BankSphereAI targets `net9.0`. `global.json` selects .NET SDK `9.0.302`
+or a later patch in the same feature band, and Aspire AppHost SDK `13.6.5`.
+Use Visual Studio 2022 17.14 or a newer compatible release with the ASP.NET
+and web development workload. Open `BankSphereAI.slnx` from the repository root.
+[SDK and Visual Studio compatibility](https://learn.microsoft.com/en-us/dotnet/core/porting/versioning-sdk-msbuild-vs)
+
+If the IDE reports `MSB4236` for `Microsoft.NET.Sdk` or `Microsoft.NET.Sdk.Web`
+while `dotnet --info` reports a valid SDK, check the IDE's MSBuild version with
+Help > About or `MSBuild.exe -version` from its developer shell. Check for a
+local SDK resolver override and confirm that the solution is opened from the
+checkout containing `global.json`.
+
+## Start the stack
+
 Run `.\scripts\Start-LocalStack.ps1` from the repo root. The command expects
 PowerShell, a running Docker engine using Linux containers, the .NET 9 SDK from
 `global.json`, and a trusted ASP.NET Core development certificate for Identity
 (`dotnet dev-certs https --trust`). Docker needs space to download and unpack SQL
-Server 2022, RabbitMQ 4.2, and Redis 8.2. The dashboard listens on port 15888,
+Server 2022, RabbitMQ 4.2, Redis 8.2, and Qdrant for compliance policy retrieval. The dashboard listens on port 15888,
 Identity on 7100, and Aspire assigns the remaining application ports.
 
 The start script writes the SQL and RabbitMQ passwords under
@@ -41,7 +57,7 @@ scenario.
   `Logging__LogLevel__Microsoft.Extensions.Diagnostics.HealthChecks=Debug`
   in the project environment.
 - Check **Resources** in the Aspire dashboard for the SQL databases, RabbitMQ,
-  Redis, APIs, and TransactionMonitoring worker. `.\scripts\Verify-LocalStack.ps1`
+  Redis, policy-vectors, APIs, and TransactionMonitoring worker. `.\scripts\Verify-LocalStack.ps1`
   checks host readiness and existing Identity and authorization behavior on Windows.
 - In your SQL client, check the Aspire databases for 100 customers in
   `BankSphere_Customers.customers.Customers`, 150 accounts in

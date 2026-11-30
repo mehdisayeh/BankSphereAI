@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -9,12 +10,34 @@ var rabbit = builder.AddRabbitMQ("rabbitmq", userName: rabbitUser, password: rab
     .WithImageTag("4.2-management").WithDataVolume().WithManagementPlugin();
 var redis = builder.AddRedis("redis").WithImageTag("8.2");
 
+var agentState = sql.AddDatabase("ai-state", "BankSphere_AI_State");
+
+var qdrant = builder.AddQdrant("policy-vectors").WithImageTag("v1.19.2").WithDataVolume();
+
 var identity = AddApi<Projects.BankSphere_Identity_Api>("banksphere-identity-api", httpsPort: 7100)
     .WithBankingDatabase(sql.AddDatabase("identity-db", "BankSphere_Identity"))
     .WithHttpHealthCheck("/health/ready");
 
-AddApi<Projects.BankSphere_AI_Api>("banksphere-ai-api")
+var ai = AddApi<Projects.BankSphere_AI_Api>("banksphere-ai-api")
+    .WithEnvironment("Authentication__Authority", identity.GetEndpoint("https"))
+    .WithReference(identity)
+    .WithReference(qdrant).WaitFor(qdrant)
+    .WithReference(agentState).WaitFor(agentState)
+    .WithReference(redis, connectionName: "ai-execution-cache")
     .WithHttpHealthCheck("/health/ready");
+foreach (var setting in builder.Configuration.GetSection("BankingAi").AsEnumerable(makePathsRelative: true))
+{
+    if (setting.Value is { } value)
+        ai.WithEnvironment($"BankingAi__{setting.Key.Replace(":", "__", StringComparison.Ordinal)}", value);
+}
+
+foreach (var setting in builder.Configuration.GetSection("BankingState").AsEnumerable(makePathsRelative: true))
+{
+    if (setting.Value is { } value && !setting.Key.Equals("KeyCertificatePassword", StringComparison.OrdinalIgnoreCase))
+        ai.WithEnvironment($"BankingState__{setting.Key.Replace(":", "__", StringComparison.Ordinal)}", value);
+}
+if (!string.IsNullOrEmpty(builder.Configuration["Parameters:ai-state-key-password"]))
+    ai.WithEnvironment("BankingState__KeyCertificatePassword", builder.AddParameter("ai-state-key-password", secret: true));
 
 var customers = AddApi<Projects.BankSphere_Customers_Api>("banksphere-customers-api")
     .WithBankingDatabase(sql.AddDatabase("customers-db", "BankSphere_Customers"), seed: builder.Environment.IsDevelopment())
@@ -51,6 +74,8 @@ var fraud = AddApi<Projects.BankSphere_FraudInvestigation_Api>("banksphere-fraud
     .WithEnvironment("Services__Transactions", "http://banksphere-transactions-api")
     .WithHttpHealthCheck("/health/ready");
 
+ai.WithReference(customers).WithReference(transactions).WithReference(fraud);
+
 var compliance = AddApi<Projects.BankSphere_Compliance_Api>("banksphere-compliance-api")
     .WithBankingDatabase(sql.AddDatabase("compliance-db", "BankSphere_Compliance"))
     .WithHttpHealthCheck("/health/ready");
@@ -72,13 +97,68 @@ foreach (var service in new[] { customers, accounts, transactions, fraud, compli
 identity.WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
     .WithEnvironment("DOTNET_ENVIRONMENT", builder.Environment.EnvironmentName);
 
-builder.AddProject<Projects.BankSphere_McpServer>("banksphere-mcpserver", launchProfileName: null)
-    .WithHttpEndpoint()
+var mcp = AddApi<Projects.BankSphere_McpServer>("banksphere-mcpserver")
+    .WithEnvironment("Authentication__Authority", identity.GetEndpoint("https"))
+    .WithReference(identity).WaitFor(identity)
+    .WithReference(transactions).WithReference(customers).WithReference(fraud).WithReference(credit).WithReference(ai)
     .WithHttpHealthCheck("/health/ready");
 
-builder.AddProject<Projects.BankSphere_A2AHost>("banksphere-a2ahost", launchProfileName: null)
-    .WithHttpEndpoint()
-    .WithHttpHealthCheck("/health/ready");
+foreach (var setting in builder.Configuration.GetSection("BankingMcp:Grants").AsEnumerable(makePathsRelative: true))
+{
+    if (setting.Value is not { } value)
+        continue;
+    var key = $"BankingMcp__Grants__{setting.Key.Replace(":", "__", StringComparison.Ordinal)}";
+    mcp.WithEnvironment(key, value);
+    fraud.WithEnvironment(key, value);
+    credit.WithEnvironment(key, value);
+}
+
+if (builder.Environment.IsDevelopment())
+{
+    var proofKey = builder.AddParameter("mcp-proof-key",
+        value: Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+        secret: true, publishValueAsDefault: false);
+    mcp.WithEnvironment("BankingMcp__ProofKey", proofKey);
+    ai.WithEnvironment("BankingMcp__ProofKey", proofKey)
+        .WithEnvironment("BankingMcp__Endpoint", $"{mcp.GetEndpoint("http")}/mcp");
+    mcp.WithEnvironment("Services__Transactions", "http://banksphere-transactions-api")
+        .WithEnvironment("Services__Customers", "http://banksphere-customers-api")
+        .WithEnvironment("Services__Cases", "http://banksphere-fraudinvestigation-api")
+        .WithEnvironment("Services__Credit", "http://banksphere-creditassessment-api")
+        .WithEnvironment("Services__Knowledge", "http://banksphere-ai-api");
+}
+
+var a2a = AddApi<Projects.BankSphere_A2AHost>("banksphere-a2ahost",
+        httpsPort: builder.Environment.IsDevelopment() ? null : 7187, httpPort: 5087)
+    .WithHttpHealthCheck("/health/ready")
+    .WithReference(identity).WithReference(ai);
+if (builder.Configuration["BankingA2A:IdentityAuthority"] is { Length: > 0 } authority)
+    a2a.WithEnvironment("Authentication__Authority", authority);
+else
+    a2a.WithEnvironment("Authentication__Authority", identity.GetEndpoint("https"));
+var a2aProof = builder.Environment.IsDevelopment()
+    && string.IsNullOrWhiteSpace(builder.Configuration["Parameters:a2a-proof-key"])
+    ? builder.AddParameter("a2a-proof-key", value: Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+        secret: true, publishValueAsDefault: false)
+    : builder.AddParameter("a2a-proof-key", secret: true);
+a2a.WithEnvironment("BankingA2A__ProofKey", a2aProof);
+ai.WithEnvironment("BankingA2A__ProofKey", a2aProof);
+if (builder.Environment.IsDevelopment())
+{
+    a2a.WithEnvironment("BankingA2A__PublicEndpoint", $"{a2a.GetEndpoint("http")}/a2a")
+        .WithEnvironment("BankingA2A__KnowledgeOrigin", $"{ai.GetEndpoint("http")}/");
+    ai.WithEnvironment("BankingA2A__Endpoint", $"{a2a.GetEndpoint("http")}/a2a");
+}
+foreach (var setting in builder.Configuration.GetSection("BankingA2A").AsEnumerable(makePathsRelative: true))
+{
+    if (setting.Value is not { } value || setting.Key is "ProofKey" or "IdentityAuthority")
+        continue;
+    var name = "BankingA2A__" + setting.Key.Replace(":", "__", StringComparison.Ordinal);
+    if (!setting.Key.Equals("Endpoint", StringComparison.OrdinalIgnoreCase))
+        a2a.WithEnvironment(name, value);
+    if (setting.Key is "Timeout" || !builder.Environment.IsDevelopment() && setting.Key is "Endpoint")
+        ai.WithEnvironment(name, value);
+}
 
 builder.AddProject<Projects.BankSphere_Gateway>("banksphere-gateway", launchProfileName: null)
     .WithHttpEndpoint()
@@ -86,7 +166,7 @@ builder.AddProject<Projects.BankSphere_Gateway>("banksphere-gateway", launchProf
 
 await builder.Build().RunAsync();
 
-IResourceBuilder<ProjectResource> AddApi<TProject>(string name, int? httpsPort = null)
+IResourceBuilder<ProjectResource> AddApi<TProject>(string name, int? httpsPort = null, int? httpPort = null)
     where TProject : IProjectMetadata, new()
 {
     var project = builder.AddProject<TProject>(name, launchProfileName: null);
@@ -96,7 +176,7 @@ IResourceBuilder<ProjectResource> AddApi<TProject>(string name, int? httpsPort =
     }
     else
     {
-        project.WithHttpEndpoint();
+        project.WithHttpEndpoint(port: httpPort);
     }
 
     if (builder.Environment.IsDevelopment())
@@ -107,6 +187,21 @@ IResourceBuilder<ProjectResource> AddApi<TProject>(string name, int? httpsPort =
             .WithUrl($"{endpoint}/swagger", "Swagger");
     }
 
+    if (name != "banksphere-identity-api")
+    {
+        if (builder.Configuration["Authentication:Mode"] is { } mode)
+            project.WithEnvironment("Authentication__Mode", mode);
+        foreach (var setting in builder.Configuration.GetSection("Authentication:Entra").AsEnumerable(makePathsRelative: true))
+        {
+            if (setting.Value is { } value)
+                project.WithEnvironment($"Authentication__Entra__{setting.Key.Replace(":", "__", StringComparison.Ordinal)}", value);
+        }
+        foreach (var option in new[] { "KeyVaultUri", "ManagedIdentityClientId" })
+        {
+            if (builder.Configuration[$"Security:{option}"] is { } value)
+                project.WithEnvironment($"Security__{option}", value);
+        }
+    }
     return project;
 }
 

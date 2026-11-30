@@ -18,6 +18,7 @@ public static class DependencyInjection
         builder.Services.AddDbContext<TransactionsDbContext>(options => options.UseSqlServer(connection,
             sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "transactions")));
         builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
+        builder.Services.AddScoped<IFraudTransactionHistory, FraudTransactionHistoryReader>();
         builder.Services.AddScoped<IngestSimulationHandler>();
         builder.Services.AddScoped<GetTransactionsByAccountHandler>();
         builder.Services.AddHttpClient<ISimulatorAccountGateway, SimulatorAccountGateway>(client =>

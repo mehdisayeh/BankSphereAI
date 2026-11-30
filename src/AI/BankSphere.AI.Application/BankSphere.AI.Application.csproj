@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../BankSphere.AI.Domain/BankSphere.AI.Domain.csproj" />
+    <ProjectReference Include="../BankSphere.AI.Contracts/BankSphere.AI.Contracts.csproj" />
   </ItemGroup>
 </Project>

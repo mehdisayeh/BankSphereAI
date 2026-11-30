@@ -7,6 +7,10 @@
     <ProjectReference Include="../../src/BuildingBlocks/BankSphere.EventBus/BankSphere.EventBus.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/BankSphere.Observability/BankSphere.Observability.csproj" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
+    <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" />
+    <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" />

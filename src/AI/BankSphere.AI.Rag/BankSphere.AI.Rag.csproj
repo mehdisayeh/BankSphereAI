@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../BankSphere.AI.Contracts/BankSphere.AI.Contracts.csproj" />
+    <PackageReference Include="Qdrant.Client" />
+    <PackageReference Include="PdfPig" />
+    <PackageReference Include="Microsoft.Agents.AI" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
     <ProjectReference Include="../BankSphere.AI.Application/BankSphere.AI.Application.csproj" />
-    <ProjectReference Include="../BankSphere.AI.Domain/BankSphere.AI.Domain.csproj" />
+    <ProjectReference Include="../BankSphere.AI.Agents/BankSphere.AI.Agents.csproj" />
+    <ProjectReference Include="../BankSphere.AI.Orchestration/BankSphere.AI.Orchestration.csproj" />
+    <ProjectReference Include="../BankSphere.AI.Rag/BankSphere.AI.Rag.csproj" />
+    <PackageReference Include="Azure.AI.OpenAI" />
+    <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
   </ItemGroup>
 </Project>

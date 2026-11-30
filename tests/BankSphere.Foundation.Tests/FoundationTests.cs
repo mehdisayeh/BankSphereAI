@@ -54,16 +54,16 @@ public sealed class FoundationTests
             ["BankSphere.Security"] = ["BankSphere.SharedKernel"],
             ["BankSphere.Persistence"] = ["BankSphere.SharedKernel", "BankSphere.EventBus"],
             ["BankSphere.AI.Domain"] = ["BankSphere.SharedKernel"],
-            ["BankSphere.AI.Application"] = ["BankSphere.AI.Domain"],
-            ["BankSphere.AI.Infrastructure"] = ["BankSphere.AI.Application", "BankSphere.AI.Domain"],
+            ["BankSphere.AI.Application"] = ["BankSphere.AI.Domain", "BankSphere.AI.Contracts"],
+            ["BankSphere.AI.Infrastructure"] = ["BankSphere.AI.Application", "BankSphere.AI.Agents", "BankSphere.AI.Orchestration", "BankSphere.AI.Rag"],
             ["BankSphere.AI.Api"] = ["BankSphere.AI.Application", "BankSphere.AI.Infrastructure", "BankSphere.ServiceDefaults"],
             ["BankSphere.AI.Contracts"] = [],
-            ["BankSphere.AI.Agents"] = ["BankSphere.AI.Contracts"],
-            ["BankSphere.AI.Orchestration"] = ["BankSphere.AI.Contracts"],
+            ["BankSphere.AI.Agents"] = ["BankSphere.AI.Application"],
+            ["BankSphere.AI.Orchestration"] = ["BankSphere.AI.Application"],
             ["BankSphere.AI.Rag"] = ["BankSphere.AI.Contracts"],
             ["BankSphere.AI.Memory"] = ["BankSphere.AI.Contracts"],
-            ["BankSphere.McpServer"] = ["BankSphere.ServiceDefaults"],
-            ["BankSphere.A2AHost"] = ["BankSphere.ServiceDefaults"],
+            ["BankSphere.McpServer"] = ["BankSphere.AI.Application", "BankSphere.ServiceDefaults"],
+            ["BankSphere.A2AHost"] = ["BankSphere.AI.Contracts", "BankSphere.AI.Rag", "BankSphere.ServiceDefaults"],
             ["BankSphere.Gateway"] = ["BankSphere.ServiceDefaults"],
             ["BankSphere.ServiceDefaults"] = ["BankSphere.Observability", "BankSphere.Security", "BankSphere.EventBus"],
             ["BankSphere.TransactionMonitoring.Worker"] =
@@ -112,7 +112,7 @@ public sealed class FoundationTests
     }
 
     [Fact]
-    public void AllProjectsInheritTheNet9Target()
+    public void AllProjectsInheritTheNet10Target()
     {
         var root = FindRepositoryRoot();
         var properties = XDocument.Load(Path.Combine(root, "Directory.Build.props"));

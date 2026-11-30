@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -12,12 +13,12 @@ namespace BankSphere.Banking.Tests;
 public sealed class EndpointContractTests
 {
     [Theory]
-    [InlineData("Customers", "POST /customers banking-operator|GET /customers/{id:guid} banking-reader|PUT /customers/{id:guid}/contact banking-operator|GET /customers/{id:guid}/eligibility banking-reader")]
+    [InlineData("Customers", "POST /customers banking-operator|GET /customers/{id:guid} banking-reader|PUT /customers/{id:guid}/contact banking-operator|GET /customers/{id:guid}/eligibility banking-reader|GET /customers/{id:guid}/fraud-risk banking-reader+fraud-reviewer")]
     [InlineData("Accounts", "POST /accounts banking-operator|GET /accounts/{id:guid} banking-reader")]
-    [InlineData("Transactions", "POST /simulation/transactions simulator|GET /transactions/{id:guid} banking-reader|GET /accounts/{accountId:guid}/transactions banking-reader")]
-    [InlineData("FraudInvestigation", "POST /investigations banking-operator|GET /investigations/{id:guid} banking-reader|POST /investigations/{id:guid}/reviews banking-operator|POST /investigations/{id:guid}/evidence banking-operator|POST /investigations/{id:guid}/decisions fraud-reviewer")]
+    [InlineData("Transactions", "POST /simulation/transactions simulator|GET /transactions/{id:guid} banking-reader|GET /accounts/{accountId:guid}/transactions banking-reader|GET /transactions/{id:guid}/fraud-history banking-reader+fraud-reviewer")]
+    [InlineData("FraudInvestigation", "POST /investigations banking-operator|GET /investigations/{id:guid} banking-reader|POST /investigations/{id:guid}/reviews banking-operator|POST /investigations/{id:guid}/evidence banking-operator|POST /investigations/{id:guid}/decisions fraud-reviewer|GET /investigations/{id:guid}/analysis-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/mcp-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/analysis-status banking-reader+fraud-reviewer")]
     [InlineData("Compliance", "POST /compliance-cases compliance-officer|GET /compliance-cases/{id:guid} compliance-officer")]
-    [InlineData("CreditAssessment", "POST /credit-applications banking-operator|GET /credit-applications/{id:guid}/status banking-reader")]
+    [InlineData("CreditAssessment", "POST /credit-applications banking-operator|GET /credit-applications/{id:guid}/status banking-reader|GET /credit-applications/{id:guid}/mcp-summary banking-reader+credit-officer")]
     public async Task RoutesMethodsPoliciesAndHandlerRegistrationsRemainCompatible(string context, string expected)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
@@ -60,14 +61,23 @@ public sealed class EndpointContractTests
         map(app);
         var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).Cast<RouteEndpoint>().ToArray();
         var actual = endpoints.Select(endpoint =>
-            $"{Assert.Single(endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods)} {endpoint.RoutePattern.RawText} {Assert.Single(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()).Policy}");
+        {
+            var policies = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(data => data.Policy).Order(StringComparer.Ordinal);
+            return $"{Assert.Single(endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods)} {endpoint.RoutePattern.RawText} {string.Join("+", policies)}";
+        });
         Assert.Equal(expected.Split('|').Order(StringComparer.Ordinal), actual.Order(StringComparer.Ordinal));
 
         // Resolve every registered use-case handler, including its repository and HTTP gateway dependencies.
         using var scope = app.Services.CreateScope();
-        var handlers = builder.Services.Where(service => service.ServiceType.Namespace == $"BankSphere.{context}.Application"
-            && service.ServiceType.Name.EndsWith("Handler", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(endpoints.Length, handlers.Length);
-        foreach (var handler in handlers) Assert.NotNull(scope.ServiceProvider.GetRequiredService(handler.ServiceType));
+        var application = $"BankSphere.{context}.Application";
+        var parameters = endpoints.SelectMany(endpoint => endpoint.Metadata.GetRequiredMetadata<MethodInfo>().GetParameters())
+            .Select(parameter => parameter.ParameterType).Where(type => type.Namespace == application).Distinct().ToArray();
+        var registeredHandlers = builder.Services.Select(service => service.ServiceType)
+            .Where(type => type.Namespace == application && type.Name.EndsWith("Handler", StringComparison.Ordinal));
+        var usedHandlers = parameters.Where(type => type.Name.EndsWith("Handler", StringComparison.Ordinal));
+        Assert.Equal(registeredHandlers.OrderBy(type => type.Name, StringComparer.Ordinal),
+            usedHandlers.OrderBy(type => type.Name, StringComparer.Ordinal));
+        foreach (var dependency in parameters.Where(type => type.IsInterface || type.Name.EndsWith("Handler", StringComparison.Ordinal)))
+            Assert.NotNull(scope.ServiceProvider.GetRequiredService(dependency));
     }
 }
