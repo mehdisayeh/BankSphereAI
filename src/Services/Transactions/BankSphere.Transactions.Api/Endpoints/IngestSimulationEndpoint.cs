@@ -11,6 +11,9 @@ public static class IngestSimulationEndpoint
         {
             var result = await handler.Handle(command, http.User.BankingActor(), ct);
             return result.Replayed ? Results.Ok(result.Transaction) : Results.Created($"/transactions/{result.Transaction.Id}", result.Transaction);
-        }).RequireAuthorization("simulator");
+        }).RequireAuthorization("simulator")
+            .RequireBankingReferences<IngestSimulation>(command =>
+            [(BankingResource.Accounts, command.Record?.AccountId ?? Guid.Empty, true),
+             (BankingResource.Customers, command.Record?.CustomerId ?? Guid.Empty, false)]);
     }
 }

@@ -1,0 +1,50 @@
+# BankSphere AI frontend discovery
+
+The first release can support authenticated, known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An operations launch page with role-specific workspaces is feasible today. An enterprise launch depends on proving browser sign-in, approving deployed resource access and making fraud cases discoverable through an authorized queue. The Gateway currently lacks portfolio aggregation and most operational directories.
+
+| Measure | Count |
+| --- | ---: |
+| Gateway-backed service APIs | 8 |
+| Additional execution components assessed | 3 (monitoring worker, MCP host, A2A host) |
+| Solution projects | 57 |
+| Normal Gateway proxy operations | 54 |
+| Gateway-local health endpoints | 2 |
+| Additional development-only operations | 9 |
+| Functional capabilities | 30 |
+| Banking roles / named banking and Gateway policies | 6 / 15 |
+| Proposed workspace modules | 8, plus common session and routing pages |
+| Pages / form specifications | 24 / 22 |
+| Business workflows / AI capabilities | 12 / 9 |
+| Backend gaps | 2 P0, 7 P1, 4 P2, 2 P3 |
+
+## Documentation
+
+- [Backend capabilities](01-backend-capabilities.md)
+- [API contracts](02-api-contracts.md)
+- [Functional requirements](03-functional-requirements.md)
+- [Roles and permissions](04-roles-permissions.md)
+- [Application sitemap](05-application-sitemap.md)
+- [Page specifications](06-page-specifications.md)
+- [Forms and validation](07-forms-and-validation.md)
+- [Tables and actions](08-tables-and-actions.md)
+- [Business workflows](09-business-workflows.md)
+- [AI user experience](10-ai-user-experience.md)
+- [Dashboard analytics](11-dashboard-analytics.md)
+- [UI UX design system](12-ui-ux-design-system.md)
+- [Frontend architecture](13-frontend-architecture.md)
+- [Backend gap analysis](14-backend-gap-analysis.md)
+- [Requirements traceability](15-requirements-traceability.md)
+- [Implementation roadmap](16-implementation-roadmap.md)
+
+## Decisions for approval
+
+1. Approve the browser origin, app route prefix, Identity issuer, callbacks and token custody before wiring sign-in. A same-origin shell with in-memory tokens is the baseline proposal.
+2. Approve deployment grant provisioning and revocation, tenant storage boundaries, discovery, reviewer and approval scopes, and permitted projections. Existing known-ID banking and AI case paths enforce explicit grants. [Resource authorization](../resource-authorization.md)
+3. Agree whether credit/compliance intake, eventual monitoring and analytics ship with the first operational release. Define approved metric denominators and currency treatment before chart implementation.
+4. Confirm React and TypeScript with Vite, React Router, TanStack Query/Table and React Hook Form. Confirm AI rollout eligibility for synthetic-only investigation contracts and approve source policy retention and tenancy.
+
+## Evidence and verification
+
+The source and configured route declarations define current behavior. The checked-in Postman collection and environment were inspected for request patterns and workflow assertions. Historical results in [verification](../verification.md) are treated as historical. The resource authorization review ran `dotnet test BankSphereAI.slnx --no-restore -v minimal` on 30 November 2026 with **171 passing tests across nine test assemblies**, including 22 Gateway tests. Gateway tests exercise fixture services. SQL, Identity, AI, MCP and A2A tests verify their exercised paths under fixture configurations.
+
+The full Aspire stack, Postman/Newman, deployed browser login, Azure AI and embeddings, and production ingress were not exercised together. Validation still needed includes authenticated forwarding with the selected issuer topology, large multipart uploads, real-provider latency and streaming, effective case/tenant grants, and production data isolation. [Roadmap](16-implementation-roadmap.md)

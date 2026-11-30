@@ -1,0 +1,119 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BankSphere.Security;
+
+public enum BankingResource
+{
+    Customers,
+    Accounts,
+    Transactions,
+    FraudCases,
+    CreditApplications,
+    ComplianceCases,
+    FraudHistories
+}
+
+public static class BankingResourceEndpoints
+{
+    public static RouteGroupBuilder RequireBankingResources(this RouteGroupBuilder group)
+    {
+        group.AddEndpointFilter(async (invocation, next) =>
+        {
+            var http = invocation.HttpContext;
+            http.Response.Headers.CacheControl = "no-store";
+            var metadata = http.GetEndpoint()?.Metadata;
+            if (metadata is null || metadata.GetMetadata<IAllowAnonymous>() is not null
+                || !metadata.GetOrderedMetadata<IAuthorizeData>().Any(policy => !string.IsNullOrEmpty(policy.Policy))
+                || !TryResolveGrants(http, out var grants))
+                return Results.NotFound();
+
+            var rules = metadata.GetOrderedMetadata<ResourceRule>();
+            if (rules.Count == 0)
+                return Results.NotFound();
+            foreach (var rule in rules)
+            {
+                var targets = rule.Resolve(invocation);
+                if (targets.Length == 0 && !rule.IndependentCreation)
+                    return Results.NotFound();
+                if (targets.Any(target => target.Id == Guid.Empty || !grants.Allows(target.Resource, target.Id, target.Write)))
+                    return Results.NotFound();
+            }
+            return await next(invocation);
+        });
+        return group;
+    }
+
+    public static RouteHandlerBuilder RequireBankingResource(this RouteHandlerBuilder endpoint,
+        BankingResource resource, string routeKey = "id", bool write = false) =>
+        endpoint.WithMetadata(new ResourceRule(invocation =>
+        [
+            (resource, Guid.TryParse(invocation.HttpContext.Request.RouteValues[routeKey]?.ToString(), out var id)
+                ? id : Guid.Empty, write)
+        ]));
+
+    public static RouteHandlerBuilder RequireBankingReferences<T>(this RouteHandlerBuilder endpoint,
+        Func<T, (BankingResource Resource, Guid Id, bool Write)[]> references) where T : class =>
+        endpoint.WithMetadata(new ResourceRule(invocation =>
+            invocation.Arguments.OfType<T>().SingleOrDefault() is { } body
+                ? references(body) : throw new ArgumentException("Missing banking command.")));
+
+    // Reserved for operations that create an independent record with no existing resource reference.
+    public static RouteHandlerBuilder CreatesIndependentBankingResource(this RouteHandlerBuilder endpoint) =>
+        endpoint.WithMetadata(new ResourceRule(_ => [], IndependentCreation: true));
+
+    private static bool TryResolveGrants(HttpContext http, out GrantScope grants)
+    {
+        grants = default;
+        if (http.User.Identity is not ClaimsIdentity { IsAuthenticated: true } identity
+            || identity.FindFirst("sub")?.Value is not { } subject || string.IsNullOrWhiteSpace(subject))
+            return false;
+
+        if (http.RequestServices.GetService<EnterpriseAccess>() is { } enterprise)
+        {
+            if (identity.FindFirst(EnterpriseAccess.VerifiedIdentity)?.Value != "human"
+                || !Guid.TryParse(identity.FindFirst("tid")?.Value, out var tenant) || tenant != enterprise.TenantId
+                || !Guid.TryParse(subject, out var id))
+                return false;
+            enterprise.Resources.TryGetValue(id, out var resource);
+            // The existing Entra method-and-route allowlist still governs which operations can run.
+            grants = new(resource, resource);
+            return true;
+        }
+
+        // Local Identity has no trusted banking tenant claim. Never select grants by request headers or tid.
+        var configuration = http.RequestServices.GetRequiredService<IConfiguration>();
+        var section = configuration.GetSection("BankingResources:Subjects").GetChildren()
+            .SingleOrDefault(item => string.Equals(item.Key, subject, StringComparison.Ordinal));
+        grants = new(section?.GetSection("Read").Get<EnterpriseResourceGrant>(),
+            section?.GetSection("Write").Get<EnterpriseResourceGrant>());
+        return true;
+    }
+
+    private sealed record ResourceRule(
+        Func<EndpointFilterInvocationContext, (BankingResource Resource, Guid Id, bool Write)[]> Resolve, bool IndependentCreation = false);
+
+    private readonly record struct GrantScope(EnterpriseResourceGrant? Read, EnterpriseResourceGrant? Write)
+    {
+        public bool Allows(BankingResource resource, Guid id, bool write)
+        {
+            var grant = write ? Write : Read;
+            return (resource switch
+            {
+                BankingResource.Customers => grant?.Customers,
+                BankingResource.Accounts => grant?.Accounts,
+                BankingResource.Transactions => grant?.Transactions,
+                BankingResource.FraudCases => grant?.FraudCases,
+                BankingResource.CreditApplications => grant?.CreditApplications,
+                BankingResource.ComplianceCases => grant?.ComplianceCases,
+                BankingResource.FraudHistories => grant?.FraudHistories,
+                _ => null
+            })?.Contains(id) == true;
+        }
+    }
+}

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using BankSphere.ServiceDefaults;
+using BankSphere.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -37,6 +38,7 @@ public sealed partial class ChatTests
         var allowed = $"/customers/{customer:D}";
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(allowed, null));
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(allowed, Token()));
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync($"{allowed}/eligibility", Token()));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync($"/customers/{Guid.NewGuid():D}", Token()));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync($"/investigations/{customer:D}", Token()));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(allowed, Token(subject: Guid.NewGuid())));
@@ -67,8 +69,12 @@ public sealed partial class ChatTests
             });
             var host = builder.Build();
             host.UseBankingApi();
-            host.MapGet("/customers/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader");
-            host.MapGet("/investigations/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader", "fraud-reviewer");
+            var resources = host.MapGroup("").RequireBankingResources();
+            resources.MapGet("/customers/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader")
+                .RequireBankingResource(BankingResource.Customers);
+            resources.MapGet("/customers/{id:guid}/eligibility", (Guid id) => id).RequireAuthorization("banking-reader");
+            resources.MapGet("/investigations/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader", "fraud-reviewer")
+                .RequireBankingResource(BankingResource.FraudCases);
             return host;
         }
 

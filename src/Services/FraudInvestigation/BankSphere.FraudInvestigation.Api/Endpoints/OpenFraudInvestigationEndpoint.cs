@@ -10,6 +10,7 @@ public static class OpenFraudInvestigationEndpoint
         group.MapPost("/investigations", async (OpenFraudInvestigation command, OpenFraudInvestigationHandler handler, HttpContext http, CancellationToken ct) =>
         {
             var value = await handler.Handle(command, http.User.BankingActor(), ct); return Results.Created($"/investigations/{value.Id}", value);
-        }).RequireAuthorization("banking-operator");
+        }).RequireAuthorization("banking-operator")
+            .RequireBankingReferences<OpenFraudInvestigation>(command => [(BankingResource.Transactions, command.TransactionId, true)]);
     }
 }

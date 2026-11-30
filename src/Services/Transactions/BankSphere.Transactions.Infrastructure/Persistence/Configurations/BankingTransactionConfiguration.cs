@@ -13,7 +13,7 @@ public sealed class BankingTransactionConfiguration : IEntityTypeConfiguration<B
         builder.Property(value => value.Source).HasMaxLength(100);
         builder.Property(value => value.ExternalTransactionReference).HasMaxLength(100);
         builder.Property(value => value.PayloadFingerprint).HasMaxLength(64);
-        builder.HasIndex(value => new { value.Source, value.ExternalTransactionReference }).IsUnique();
+        builder.HasIndex(value => new { value.AccountId, value.CustomerId, value.Source, value.ExternalTransactionReference }).IsUnique();
         builder.HasIndex(value => new { value.AccountId, value.TransactionDateUtc, value.Id });
         builder.ToTable("Transactions", "transactions", table => table.HasCheckConstraint("CK_Transactions_Synthetic", "[IsSynthetic] = 1"));
         BankingMapping.Money(builder.OwnsOne(value => value.Amount));

@@ -10,6 +10,7 @@ public static class OpenComplianceCaseEndpoint
         group.MapPost("/compliance-cases", async (OpenComplianceCase command, OpenComplianceCaseHandler handler, HttpContext http, CancellationToken ct) =>
         {
             var value = await handler.Handle(command, http.User.BankingActor(), ct); return Results.Created($"/compliance-cases/{value.Id}", value);
-        }).RequireAuthorization("compliance-officer");
+        }).RequireAuthorization("compliance-officer")
+            .RequireBankingReferences<OpenComplianceCase>(command => [(BankingResource.Customers, command.CustomerId, true)]);
     }
 }

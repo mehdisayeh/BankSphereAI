@@ -1,0 +1,40 @@
+# Backend capabilities
+
+The solution contains 57 projects across the eight Gateway-backed APIs, a monitoring worker, two protocol hosts, Gateway, Aspire, shared libraries and tests. The six banking contexts own domain data. Identity owns credentials, grants and sessions. AI uses distinct workflow/session persistence and a policy catalog with vector storage. See the [solution](../../BankSphereAI.slnx), [AppHost](../../orchestration/BankSphere.AppHost/Program.cs), [model catalog](../domain-model-catalog.md), and each service's Infrastructure/Persistence directory for migrations. CustomerSeed, AccountSeed and TransactionSeed are synthetic fixtures, unsuitable as operational metrics. The top-level workers directory has no tracked source; TransactionMonitoring lives in src/Services.
+
+Maturity below reflects code and existing tests. A deployed workflow also needs its actual dependencies, role grants and configuration. Route, DTO and policy details are in the [catalog](02-api-contracts.md).
+
+| Capability | Owner | Requirements | Maturity | Dependencies, rules and effects |
+| --- | --- | --- | --- | --- |
+| Registration and confirmation | Identity | ID-01,03,05 | Implemented | SQL and notification delivery; generic acceptance, zero roles |
+| Login and token lifecycle | Identity | ID-02,04,08,11 | Implemented | Cookie, PKCE, refresh rotation, session revocation |
+| Password recovery | Identity | ID-06–07 | Implemented | Notification delivery and valid reset proof |
+| Profile and security settings | Identity | ID-09–12 | Partial | Password and session commands; profile is read-only |
+| Role provisioning | Identity | ID-13–15 | Internal only for grants | Deployment CLI, audit and session revocation; protocol metadata is public |
+| Customer onboarding and retrieval | Customers | CU-01–03 | Implemented | Customer profile rules; eligibility is a separate projection |
+| Contact maintenance | Customers | CU-04 | Implemented | Optimistic version; customer aggregate guards |
+| Fraud-risk facts | Customers | G07 | Implemented downstream | Reader and reviewer downstream; internal AI input |
+| Open and read an account | Accounts | AC-01–02 | Implemented | Customer existence check, aggregate rules, internal balance model; no balance fields in account response |
+| Account lifecycle and customer account discovery | Accounts | G02,G06 | Partial/internal | Aggregate ownership, status and restriction model; Gateway create/detail only |
+| Account-scoped transaction history and lookup | Transactions | TX-01–02 | Implemented | SQL paging, supported filters and sort |
+| Synthetic ingestion | Transactions | TX-03 | Implemented | Simulator policy, replay handling and TransactionCreated outbox |
+| Fraud transaction history | Transactions | G07 | Implemented downstream | Restricted data projection for fraud analysis |
+| Production payments and transfers | Transactions | G15 | Future | Payment initiation and ledger orchestration would be separate commands |
+| Suspicious transaction detection and handoff | Monitoring | G04 | Internal only | Redis policy fallback and RabbitMQ inbox/outbox |
+| Fraud case opening and read | Fraud | FR-01–02 | Implemented | Transaction facts; monitored case creation also works through event consumption |
+| Evidence, review, human decision | Fraud | FR-03–05 | Implemented | Versioned commands, assigned reviewer and existing evidence reference |
+| Fraud lifecycle and investigation queue | Fraud | G03,G08 | Partial | Terminal transitions are domain methods; browser contract limited |
+| Compliance case opening and lookup | Compliance | CO-01–02 | Partial | Case record, status and due date; review commands absent from allowlist |
+| Credit submission and status | Credit | CR-01–02 | Partial | Server financial checks and modeled review/decision concepts; no browser decision command |
+| Direct banking chat and SSE | AI | AI-02–03 | Implemented with provider configuration | Stateless; no workflow telemetry |
+| Saved agent sessions | AI | AI-04–06 | Partial | SQL-backed, owner/revision-bound; known-ID restore |
+| Fraud case analysis | AI | AW-01–02 | Implemented with scoped resources | Structured result; banking evidence via protected tools |
+| Multi-agent investigation and report | AI | AW-03–06 | Implemented with scoped resources | Case/version and checkpoint state; SQL or development legacy |
+| Human approval queue | AI | AW-07–11 | Implemented with SQL | Explicit grants, versioning, expiration, human decision |
+| Policy ingestion and known-ID status | AI/RAG | KB-01–02 | Partial | Approved file formats, catalog, embeddings and Qdrant |
+| Semantic retrieval and grounded answer | AI/RAG | KB-03–04 | Implemented with configuration | Tenant, ACL and effective version restrictions |
+| MCP banking tools | MCP host | G07 | Internal only | Signed service/delegated identity; brokered read tools |
+| A2A compliance delegation | A2A host | AW-03 | Internal only | Server-side authenticated workflow dependency |
+| Operational metrics and browser administration | Multiple | G05,G13 | Missing | Requires scoped read models and separately authorized management contracts |
+
+This inventory counts 30 capabilities. Banking domain collections, aggregate methods and schema tables are evidence of domain modeling. Browser exposure is defined by the allowlist and endpoint registrations. Existing tests include Banking DomainTests and EndpointContractTests, Identity SecurityTests, AI ChatTests/WorkflowTests/KnowledgeTests/SqlStateTests, Gateway forwarding tests, Persistence messaging tests, and MCP/A2A security or network fixtures. Historical verification in [docs/verification.md](../verification.md) covers different revisions and infrastructure configurations.

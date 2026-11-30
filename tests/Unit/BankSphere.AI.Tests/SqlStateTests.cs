@@ -189,7 +189,7 @@ public sealed partial class ChatTests
             services.AddSingleton<IFraudReadGateway>(Reads);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
-        }).WithWebHostBuilder(host =>
+        }, caseId: Reads.CaseId).WithWebHostBuilder(host =>
         {
             host.UseEnvironment("Development");
             host.UseSetting("ConnectionStrings:ai-state", Connection);

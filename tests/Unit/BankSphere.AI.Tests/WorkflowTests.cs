@@ -152,7 +152,7 @@ public sealed partial class ChatTests
                 services.RemoveAll<IFraudReadGateway>();
                 services.AddSingleton<IFraudReadGateway>(Reads);
                 services.AddSingleton(new InvestigationWorkflowLimits(timeout ?? TimeSpan.FromSeconds(15)));
-            });
+            }, caseId: Reads.CaseId);
         }
 
         public HttpClient CreateClient(string role = "investigator")

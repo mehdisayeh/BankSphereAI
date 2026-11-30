@@ -12,18 +12,20 @@ internal static class InvestigationWorkflowEndpoints
     internal static void MapInvestigationWorkflow(this WebApplication app)
     {
         var investigations = app.MapGroup("/api/investigations/{id:guid}")
-            .RequireAuthorization("banking-reader", "fraud-reviewer");
+            .RequireAuthorization("banking-reader", "fraud-reviewer").RequireBankingResources();
         investigations.MapPost("/start", (Guid id, FraudInvestigationWorkflow workflow, HttpContext http) =>
             PersistentStateEndpoints.ExecuteAsync(http, async () =>
             {
                 var state = await workflow.StartAsync(id, http.RequestAborted, http.User.FindFirstValue("sub"));
                 return state.State is WorkflowState.Running or WorkflowState.AwaitingApproval
                     ? Results.Accepted($"/api/investigations/{id:D}/status", state) : Results.Ok(state);
-            }));
+            })).RequireBankingResource(BankingResource.FraudCases, write: true);
         investigations.MapGet("/status", (Guid id, FraudInvestigationWorkflow workflow, HttpContext http) =>
-            PersistentStateEndpoints.ExecuteAsync(http, async () => Results.Ok(await workflow.GetStatusAsync(id, http.RequestAborted))));
+            PersistentStateEndpoints.ExecuteAsync(http, async () => Results.Ok(await workflow.GetStatusAsync(id, http.RequestAborted))))
+            .RequireBankingResource(BankingResource.FraudCases);
         investigations.MapGet("/report", (Guid id, FraudInvestigationWorkflow workflow, HttpContext http) =>
-            PersistentStateEndpoints.ExecuteAsync(http, async () => Results.Ok(await workflow.GetReportAsync(id, http.RequestAborted))));
+            PersistentStateEndpoints.ExecuteAsync(http, async () => Results.Ok(await workflow.GetReportAsync(id, http.RequestAborted))))
+            .RequireBankingResource(BankingResource.FraudCases);
         investigations.MapPost("/decision", (Guid id, WorkflowApprovalRequest request, FraudInvestigationWorkflow workflow,
             IAuthorizationService authorization, HttpContext http) => PersistentStateEndpoints.ExecuteAsync(http, async () =>
             {
@@ -39,6 +41,6 @@ internal static class InvestigationWorkflowEndpoints
                     throw new InvestigationWorkflowException(403, "approval.human_required");
                 var compliance = await authorization.AuthorizeAsync(http.User, null, "compliance-officer");
                 return Results.Ok(await workflow.DecideAsync(id, request, actor, compliance.Succeeded, http.RequestAborted));
-            }));
+            })).RequireBankingResource(BankingResource.FraudCases, write: true);
     }
 }

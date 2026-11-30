@@ -28,11 +28,13 @@ internal static class FraudAnalysisEndpoints
 
     internal static void MapFraudAnalysis(this WebApplication app)
     {
-        var cases = app.MapGroup("/api/fraud-cases/{id:guid}").RequireAuthorization("banking-reader", "fraud-reviewer");
+        var cases = app.MapGroup("/api/fraud-cases/{id:guid}").RequireAuthorization("banking-reader", "fraud-reviewer").RequireBankingResources();
         cases.MapPost("/analyze", (Guid id, FraudInvestigationService service, HttpContext context) =>
-            ExecuteAsync(context, async token => await service.AnalyzeAsync(id, token))).Produces<FraudAnalysisResult>();
+            ExecuteAsync(context, async token => await service.AnalyzeAsync(id, token)))
+            .RequireBankingResource(BankingResource.FraudCases, write: true).Produces<FraudAnalysisResult>();
         cases.MapGet("/analysis", (Guid id, FraudInvestigationService service, HttpContext context) =>
-            ExecuteAsync(context, token => service.GetAsync(id, token))).Produces<FraudAnalysisResult>();
+            ExecuteAsync(context, token => service.GetAsync(id, token)))
+            .RequireBankingResource(BankingResource.FraudCases).Produces<FraudAnalysisResult>();
     }
 
     private static async Task<IResult> ExecuteAsync(HttpContext http, Func<CancellationToken, Task<FraudAnalysisResult?>> run)

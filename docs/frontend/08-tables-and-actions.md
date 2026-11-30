@@ -1,0 +1,27 @@
+# Tables and actions
+
+| Grid / API | Default columns; optional where returned | Query and row behavior |
+| --- | --- | --- |
+| Customer contacts/documents / CU-02 | Contact type/value/verified; document type/country/expiry/verified; issue date | Local returned collections only; edit contact with R+O; no document write |
+| Account owners / AC-02 | Customer ID, ownership type, start/end UTC | Local returned collection; open customer with R |
+| Account transactions / TX-01 | Timestamp, type, direction, amount/currency, status; external reference | Date desc default, date/amount sort, status/time filters and server pagination. Open TX-02, no text search or account-wide metrics |
+| Investigation evidence / FR-02 | Type, source, collection time, description; reference and integrity hash | Local returned collection. Open evidence metadata, keep protected reference as text. No download contract |
+| Investigation reviews / FR-02 | Reviewer, reason, request time, decision; decision time | Local returned collection. Decision applies to latest pending review only |
+| Pending AI approvals / AW-07 | Case, status, due time, workflow reference; checkpoint version | Server-defined order, before cursor, ≤25. Open drawer, fetch current item |
+| Policy results / KB-03 | Source, version, snippet, location; effective date/classification | Server-ranked, bounded result set; no full document browsing. Open status for known document |
+
+No grid supports bulk actions. Keep loading distinct from empty, show active filters and reset controls, and use accessible horizontally scrollable tables on narrow viewports. Display status text with a consistent badge. Format money with its own currency, timestamps with timezone, dates without implying a timezone. Use overflow menus only when rows have multiple actions. Keep GUIDs and evidence hashes copyable where authorized.
+
+| Actions | Class | Enable and confirmation | Outcome and refresh |
+| --- | --- | --- | --- |
+| Module, breadcrumb, linked record, row details, lookup | Navigation/read | Destination permission and valid ID | Fetch target; retain origin filters on Back |
+| Register, sign in, recovery, change password, revoke, logout | Account security | Applicable ID contract; confirm revoke | Announce outcome, clear/reload session as applicable |
+| Create customer, account or fraud case, submit credit, open compliance | Create/business command | Policy, valid form and single active write; confirm credit/compliance | Use returned ID and data; refresh related detail queries |
+| Edit contact, attach evidence, request review | Update/business command | Policy, eligibility and current version | Replace projection, revalidate version-dependent actions |
+| Record human fraud decision | Business command | Assigned F, pending case review, current evidence, confirm | Return to Investigating, refresh case and reviews |
+| Ask, stream, stop, start/load saved session and send turn | AI/read | R and valid message/session; stop cancels client transport | Structured answer or stream outcome; update saved revision |
+| Analyze, start workflow, refresh status, view report | AI/read | I and scoped case access; prevent parallel start | Render server state and report; poll status boundedly |
+| Approve, reject, request evidence | AI/business command | I, permitted human, applicable C, still pending, confirm | Refresh item, workflow and pending queue |
+| Search policy, ask, read upload status, index document | AI/read/write | Tenant/ACL plus K for upload; confirm file and metadata | Show snippets/citations or server indexing receipt |
+
+All state-changing errors preserve the user's inputs where safe. Version mismatch requires reload and an explicit new submission. A timeout only confirms the response timed out, so check current record/approval state. No payment, transfer, destructive banking, administrator or bulk action is enabled. See [traceability](15-requirements-traceability.md) for endpoint-level mapping.

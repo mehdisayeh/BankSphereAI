@@ -1,0 +1,34 @@
+# Banking resource authorization
+
+Resource checks run in the resource-owning HTTP service before the handler, following the existing Gateway, authentication and named policies. BankSphere Identity validates signed access tokens and checks the live session and grants. Its six banking roles and permissions use the `banking` scope. The profile customer link does not imply record access. Entra validates one configured directory, issuer, audience and allowed client, maps the delegated scope and app roles, and uses the verified object ID as the subject. Its existing method-and-route allowlist still applies. Administrator and AI service identities acquire no banking record permissions through these grants.
+
+## Grant rules
+
+Each rule below is cumulative with the existing endpoint policy and domain checks. Resource denial on the new checks returns a generic 404, with the same response for any ungranted ID regardless of whether it exists. Authentication, named policies and the existing Entra allowlist retain their 401/403 behavior.
+
+| Resource | Reads | Writes and linked creation |
+| --- | --- | --- |
+| Customer | Exact customer read grant for details and eligibility. Fraud-risk projection also requires the existing reviewer policy. | Customer write grant for contact changes and for creating a linked account, credit application or compliance case. Independent customer registration keeps the existing operator policy. |
+| Account | Exact account read grant for details and that account?s paginated transaction projection, including its filtered total. | Synthetic ingestion requires an account write grant and a customer read grant. The existing downstream account lookup requires account read access and verifies the owner. |
+| Transaction | Exact transaction read grant for direct details. The customer-wide fraud history projection requires an explicit `FraudHistories` read grant keyed by anchor transaction and the existing reviewer policy. Entra additionally requires the anchor in `Transactions` under its existing allowlist. | Opening an investigation requires a transaction write grant and the downstream transaction read. That write scope includes the active-case duplicate check for the linked transaction and category. |
+| Fraud investigation | Exact case read grant for details, evidence, analysis, workflow status and reports. MCP evidence and status also require the existing MCP case grant. | Case write grant for attaching evidence, requesting review, recording a decision, running AI analysis and starting or deciding via the compatibility workflow. Existing reviewer assignment and workflow rules still apply. |
+| Credit application | Exact application read grant for status. MCP summary also requires the existing credit role and MCP grant. | Submission is linked to an authorized customer and retains the downstream customer eligibility check. |
+| Compliance case | Exact case read grant plus the compliance policy. | Opening a case requires the referenced customer?s write grant and the compliance policy. |
+
+An account transaction page grants the account-scoped summary projection. It does not grant direct transaction access. Fraud history intentionally includes permitted evidence from prior transactions across the anchor customer?s accounts. Its separate grant authorizes that specific projection. Granting access to a case, customer, account or transaction does not transitively grant access to other linked records. A successful create returns its usual response and creates no standing grant for the new ID. Account opening, credit submission and fraud intake still forward the caller?s bearer token for their dependent reads. Keep those permissions and grants in sync across services.
+
+AI approval endpoints retain their distinct per-investigator approval grants and the scoped downstream case evidence read. Approval lists query eligible case IDs before paging. Existing human identity, requester separation, enhanced compliance, version and case checks continue to apply. MCP/A2A delegation, chat session ownership and policy document tenant/ACL enforcement retain their existing checks. Background transaction monitoring consumes authenticated infrastructure events and does not expose a caller-driven resource API.
+
+## Provisioning and rollout
+
+- For BankSphere Identity, provision explicit IDs under `BankingResources:Subjects:<sub>:Read:<resource>:<index>` and `BankingResources:Subjects:<sub>:Write:<resource>:<index>`. For example, `BankingResources__Subjects__<sub>__Read__Accounts__0=<account-guid>`. An absent grant denies resource access. Aspire forwards settings to the banking APIs and AI; grant data belongs in trusted deployment configuration.
+- Entra uses its existing `Authentication:Entra:Resources:<oid>:<resource>:<index>` inside the configured directory. The allowlist continues to define permitted methods, including its existing restrictions on creation and mutation. Entra fraud history additionally needs `FraudHistories:<index>` for each approved anchor.
+- BankSphere Identity has no trusted banking tenant identifier. Deploy it with one banking data boundary per deployment. Entra rejects other directories, but banking records do not have tenant-aware storage or queries. A deployment that shares storage between tenants requires an approved model and separate verification.
+- Simulator replay is keyed by account, customer, source and external reference. Apply the transactions migration before serving ingestion and coordinate rollout so no older writer uses the global key. Existing rows stay in place. Restoring the global uniqueness constraint requires reconciling duplicate references across account/customer scopes first.
+- Register future banking operations in groups guarded by `RequireBankingResources`. Each needs a named policy and an explicit resource rule. For new discovery APIs, apply tenant and resource restrictions in the query before pagination, counts and projections. Add authorization tests for routes, body references, downstream calls and lists.
+
+## Decisions for approval
+
+1. Approve who issues, reviews and revokes grants, how new records receive grants, and how failures and revocation are coordinated across services. Keep automatic creator/owner grants, role-wide access and new Entra write routes outside the current rollout.
+2. Approve who can discover cases and linked records, which projections include related IDs or counts, and whether reviewers, branches, teams or customer ownership qualify for future grants. Approve any extension of the case decision or assignment model.
+3. Approve production tenant separation and prove the deployed issuer, ingress, downstream token forwarding and data boundaries. Decide whether synthetic-only AI evidence meets rollout requirements and approve case/history projections and retention before production use.

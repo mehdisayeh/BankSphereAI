@@ -155,12 +155,15 @@ public sealed class IdentityFixture : IAsyncLifetime
             { ["grant_type"] = "refresh_token", ["client_id"] = "integration-client", ["refresh_token"] = refreshToken }));
     }
 
-    public async Task<WebApplication> BankingAppAsync(string context, bool sessionUnavailable = false)
+    public async Task<WebApplication> BankingAppAsync(string context, bool sessionUnavailable = false,
+        Dictionary<string, string?>? resourceSettings = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.WebHost.UseTestServer(); builder.Logging.ClearProviders();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             { ["ConnectionStrings:Banking"] = Connection, ["Authentication:Authority"] = "https://identity.test/", ["AllowedHosts"] = "*" });
+        if (resourceSettings is not null)
+            builder.Configuration.AddInMemoryCollection(resourceSettings);
         Action<WebApplication> map;
         switch (context)
         {

@@ -75,7 +75,7 @@ public sealed class ReadHandlerTests
             Received = (id, cancellationToken);
             return Task.FromResult(result);
         }
-        public Task<BankingTransaction?> FindByExternalReferenceAsync(string source, string reference, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<BankingTransaction?> FindByExternalReferenceAsync(Guid accountId, Guid customerId, string source, string reference, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task AddAsync(BankingTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Page<TransactionDetails>> ByAccountAsync(TransactionFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
     }

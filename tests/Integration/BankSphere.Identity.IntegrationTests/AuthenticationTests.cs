@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Xunit;
 
 namespace BankSphere.Identity.IntegrationTests;
@@ -205,22 +206,102 @@ public sealed class AuthenticationTests(IdentityFixture fixture) : IClassFixture
     {
         var role = context == "Compliance" ? "compliance-officer" : "banking-reader";
         var token = (await fixture.TokensAsync(role)).GetProperty("access_token").GetString()!;
-        await using var app = await fixture.BankingAppAsync(context); using var client = app.GetTestClient();
-        client.BaseAddress = new Uri("https://banking.test/");
+        var subject = new JsonWebToken(token).Subject;
         var route = context switch
         {
             "Customers" => fixture.CustomerRoute, "Accounts" => fixture.AccountRoute, "Transactions" => fixture.TransactionsRoute,
             "FraudInvestigation" => fixture.FraudRoute, "Compliance" => fixture.ComplianceRoute, _ => fixture.CreditRoute
         };
-        using var anonymous = await client.GetAsync(route); Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        var resource = context switch
+        {
+            "Transactions" => "Accounts", "FraudInvestigation" => "FraudCases",
+            "Compliance" => "ComplianceCases", "CreditAssessment" => "CreditApplications", _ => context
+        };
+        var id = route.Split('/')[2];
+        await using var app = await fixture.BankingAppAsync(context, resourceSettings: new()
+        {
+            [$"BankingResources:Subjects:{subject}:Read:{resource}:0"] = id
+        });
+        using var client = app.GetTestClient();
+        client.BaseAddress = new Uri("https://banking.test/");
+        using var anonymous = await client.GetAsync(route);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var authorized = await client.GetAsync(route);
         Assert.True(authorized.StatusCode == HttpStatusCode.OK, $"{context}: {authorized.StatusCode} {await authorized.Content.ReadAsStringAsync()}");
+        using var otherResource = await client.GetAsync(route.Replace(id, Guid.NewGuid().ToString(), StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.NotFound, otherResource.StatusCode);
+        var otherSubject = (await fixture.TokensAsync(role)).GetProperty("access_token").GetString()!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", otherSubject);
+        using var otherActor = await client.GetAsync(route);
+        Assert.Equal(HttpStatusCode.NotFound, otherActor.StatusCode);
         var unprivileged = (await fixture.TokensAsync()).GetProperty("access_token").GetString()!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", unprivileged);
         using var forbidden = await client.GetAsync(route); Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token[..^8] + "tampered");
         using var tampered = await client.GetAsync(route); Assert.Equal(HttpStatusCode.Unauthorized, tampered.StatusCode);
+    }
+
+    [Fact]
+    public async Task CustomerWritesRequireSeparateGrantAndRejectCrossResourceTargets()
+    {
+        var token = (await fixture.TokensAsync("banking-reader", "banking-operator")).GetProperty("access_token").GetString()!;
+        var subject = new JsonWebToken(token).Subject;
+        var id = fixture.CustomerRoute.Split('/')[2];
+        var settings = new Dictionary<string, string?>
+        {
+            [$"BankingResources:Subjects:{subject}:Read:Customers:0"] = id,
+            [$"BankingResources:Subjects:{subject}:Write:Customers:0"] = Guid.NewGuid().ToString()
+        };
+        var command = new { Email = "authorized@example.invalid", Phone = (string?)null, ExpectedVersion = 0L };
+
+        await using (var readOnly = await fixture.BankingAppAsync("Customers", resourceSettings: settings))
+        {
+            using var client = Client(readOnly);
+            using var denied = await client.PutAsJsonAsync($"/customers/{id}/contact", command);
+            Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        }
+
+        settings[$"BankingResources:Subjects:{subject}:Write:Customers:0"] = id;
+        await using var writable = await fixture.BankingAppAsync("Customers", resourceSettings: settings);
+        using var authorized = Client(writable);
+        using var other = await authorized.PutAsJsonAsync($"/customers/{Guid.NewGuid()}/contact", command);
+        Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
+        var eligibility = await authorized.GetFromJsonAsync<JsonElement>(fixture.CustomerRoute);
+        using var updated = await authorized.PutAsJsonAsync($"/customers/{id}/contact",
+            command with { ExpectedVersion = eligibility.GetProperty("version").GetInt64() });
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+
+        HttpClient Client(WebApplication app)
+        {
+            var client = app.GetTestClient();
+            client.BaseAddress = new Uri("https://banking.test/");
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return client;
+        }
+    }
+
+    [Fact]
+    public async Task UnauthorizedCustomerReferenceIsRejectedBeforeOpeningComplianceCase()
+    {
+        var token = (await fixture.TokensAsync("compliance-officer")).GetProperty("access_token").GetString()!;
+        var subject = new JsonWebToken(token).Subject;
+        var customer = Guid.Parse(fixture.CustomerRoute.Split('/')[2]);
+        await using var app = await fixture.BankingAppAsync("Compliance", resourceSettings: new()
+        {
+            [$"BankingResources:Subjects:{subject}:Write:Customers:0"] = customer.ToString()
+        });
+        using var client = app.GetTestClient();
+        client.BaseAddress = new Uri("https://banking.test/");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var command = new { CustomerId = customer, Type = "Onboarding", Jurisdiction = "FR", Reason = "Test",
+            ScreeningSource = "Test", DueAtUtc = DateTimeOffset.UtcNow.AddDays(1) };
+        using var denied = await client.PostAsJsonAsync("/compliance-cases", command with { CustomerId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        using var created = await client.PostAsJsonAsync("/compliance-cases", command);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var read = await client.GetAsync(created.Headers.Location!);
+        Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
     }
 
     [Fact]

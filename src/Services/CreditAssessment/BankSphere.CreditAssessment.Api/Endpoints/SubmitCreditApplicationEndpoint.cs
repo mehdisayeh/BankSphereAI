@@ -10,6 +10,7 @@ public static class SubmitCreditApplicationEndpoint
         group.MapPost("/credit-applications", async (SubmitCreditApplication command, SubmitCreditApplicationHandler handler, HttpContext http, CancellationToken ct) =>
         {
             var value = await handler.Handle(command, http.User.BankingActor(), ct); return Results.Created($"/credit-applications/{value.Id}/status", value);
-        }).RequireAuthorization("banking-operator");
+        }).RequireAuthorization("banking-operator")
+            .RequireBankingReferences<SubmitCreditApplication>(command => [(BankingResource.Customers, command.CustomerId, true)]);
     }
 }

@@ -1,0 +1,45 @@
+# Page specifications
+
+| Page and route | Module / access | API | Layout, primary interaction and entry |
+| --- | --- | --- | --- |
+| P01 `/login` | Session / public | ID-01, ID-04, ID-02, ID-08 | Email, password, optional authenticator code; resume validated return route |
+| P02 `/auth/callback` | Session / public | ID-08, ID-12 | Validate state and finish PKCE; show sign-in failure and restart |
+| P03 `/register` | Session / public | ID-01, ID-03 | Display name, email, password; generic confirmation instruction |
+| P04 `/confirm-email` | Session / public | ID-05 | Confirm email and token; return to login |
+| P05 `/forgot-password` | Session / public | ID-06 | Email input and generic acceptance |
+| P06 `/reset-password` | Session / public | ID-07 | Email, token and new password; return to login |
+| P07 `/` | Operations / auth | ID-12 | Role-filtered shortcuts and permitted record lookups |
+| P08 `/profile` | Session / auth | ID-09–12 | Profile and Security tabs; change password, revoke sessions, sign out |
+| P09 `/customers` | Customers / R or O | CU-01–02 | Lookup by UUID or open create drawer |
+| P10 `/customers/:id` | Customers / R | CU-02–04 | Overview, Contact, Documents, Eligibility; edit contact for O |
+| P11 `/accounts` | Accounts / R or O | AC-01–02 | Lookup by UUID or open account drawer |
+| P12 `/accounts/:id` | Accounts / R | AC-02, TX-01 | Overview, Owners, Transactions; link owner and transaction by ID |
+| P13 `/transactions/:id` | Accounts / R | TX-02 | Transaction facts and linked account/customer where authorized |
+| P14 `/investigations` | Fraud / R or O or F | FR-01–02 | Manual opening and case lookup; reviewer-only lookup requires R |
+| P15 `/investigations/:id` | Fraud / R | FR-02–05, AW-01–06 | Summary, Evidence, Review and conditional AI tabs; link customer/account/transaction |
+| P16 `/credit-applications` | Credit / R or O | CR-01–02 | Lookup application status or open submission drawer |
+| P17 `/credit-applications/:id` | Credit / R | CR-02 | Submitted application status and returned request facts |
+| P18 `/compliance-cases` | Compliance / C | CO-01–02 | Lookup or open compliance case |
+| P19 `/compliance-cases/:id` | Compliance / C | CO-02 | Case facts, due date, returned review details; link customer for R |
+| P20 `/assistant` | AI Assistant / R | AI-02–06 | One-shot, streaming or saved conversation modes with explicit persistence choice |
+| P21 `/approvals` | Fraud / I | AW-07–11 | Pending approvals, cursor paging, detail drawer and review actions |
+| P22 `/knowledge` | Knowledge / R | KB-01–04 | Search, Ask and conditional Upload; inspect status by document ID |
+| P23 `/forbidden` | Session / auth | - | Explain access was denied and provide navigation to permitted workspace |
+| P24 `/*` | Session / public | - | Unknown application route with home or sign-in link |
+
+## Shared interaction contract
+
+Use the module breadcrumb, record title, returned status and a context action bar on each record page. Read the route UUID before rendering dependent fields. Show an initial skeleton, a field-level message for invalid input, a not-found view for absent or concealed records, a retry panel with correlation ID for load failures, a sign-in flow for expired authentication, and P23 for policy denials. Never reuse a cached record from a previous signed-in user. Detail pages display returned fields with meaningful labels and retain independent loading/error states for eligibility, transactions, AI analysis and policy sources. Preserve unsaved inputs on validation and version conflicts. Keep financial and fraud commands pending until confirmed by the API. On success announce completion, use the returned record, and invalidate touched reads. Visibility and read-only rules are in [permissions](04-roles-permissions.md).
+
+## Record layouts
+
+- **P09–10.** Open from sidebar, a returned create result, an account owner or a fraud case. Summary shows customer number, type, segment, status and KYC; Contact and Documents show returned projections; Eligibility reads separately and displays its own result/version. Contact drawer opens from Contact with existing email and phone. Customer Accounts and customer-wide transaction discovery await G02. Risk and contextual chat require approved resource and data-projection rules under G07.
+- **P11–13.** Account record shows product/type, status, currency, limits and ownership; balance data is absent from AccountDetails. Owners lists returned ownership links and periods. Transactions maintains filter state in the account route, paginates from TX-01 and opens P13. In P13 show amount/currency, direction, type, status, reference and date from TX-02. Use a detail panel for returned metadata. Keep stale account data visible when the transaction tab fails, with timestamp and retry.
+- **P14–15.** Known case lookup and manual opening. Overview shows case number, related record IDs, severity, priority/risk and due date where returned. Evidence lists immutable evidence references. Review lists reviewer, reason and disposition. AI tabs gate on I and resource authorization and have their own analysis/report loading and error states. Attach/request/decide buttons appear only for authorized operators/reviewers with eligible case state. After each command refresh case version and affected analysis status. Close, assign, notes and audit timeline await G08.
+- **P16–17.** Status view shows application number, requested product, purpose, amount/currency, term, submitted and reviewed dates and officer when present. After submission use the returned application ID; status remains Submitted until backend data changes. O-only users get the creation result without automatic navigation into a reader-only detail.
+- **P18–19.** Case type, case number, status, jurisdiction, related customer, risk, reason, due date, decision and rationale where returned. Open from create result or lookup. Preserve screening source on the creation form. Reserve review actions for G10.
+- **P20.** Composer, current transcript, mode control and Stop for a live stream. Restorable session is accessed by known ID. Preserve visible partial output when interrupted and label it accordingly. Show provider failure and retry with user initiation. Keep input and answers out of shared browser caches.
+- **P21–22.** Approval drawer shows server disposition and revision, case context, deadline and decision controls; cursor next page for pending results. Approvals disappear from pending on successful decision. Knowledge search renders snippets and location; policy answer renders verified citations; upload drawer previews metadata, displays indexing progress as a local request state, then links to returned document status. No fabricated backend progress.
+- **P07–08.** Home presents permitted workspace links, with optional explicit known-ID lookups. Profile derives identity from ID-12 and exposes security commands. Revocation or password change that invalidates this session clears local state and returns to login.
+
+Use [tables and actions](08-tables-and-actions.md) for paging and action outcomes and [forms](07-forms-and-validation.md) for all editors. P23 and P24 require no domain data. Registration, confirmation and recovery preserve generic outcomes where the service does so.

@@ -1,0 +1,398 @@
+# API contracts
+
+The [Gateway allowlist](../../src/Gateway/BankSphere.Gateway/GatewayRoutes.cs) is authoritative for method, service, route, policy, limits and timeouts. The downstream path equals the Gateway path except GET `/api/ai` → `/`. The `:guid` suffix is a router constraint, so send only the UUID. R = banking-reader, O = banking-operator, F = fraud-reviewer, C = compliance-officer, S = simulator, I = R and F, K = R and C. “auth” denotes the Gateway default authenticated bearer policy. Public OAuth and cookie endpoints still apply Identity protocol requirements.
+
+The listed policy is required for entry. Banking record routes and linked creates also check explicit grants on route IDs or body references. AI case endpoints retain case and downstream checks. Treat a resource-denied 404 the same as a missing record. TX-03 replay keys are scoped to account, customer, source and external reference. [Resource authorization](../resource-authorization.md)
+
+| ID | Service | Method | Gateway route | Policy | Request | Response | Success | Frontend usage |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ID-01 | identity | GET | `/identity/antiforgery` | public | - | requestToken, headerName | 200 | Load CSRF |
+| ID-02 | identity | GET | `/connect/authorize` | public | - | OAuth redirect or challenge | 302 | Authorize PKCE |
+| ID-03 | identity | POST | `/identity/register` | public | RegisterCommand | - | 202 | Register |
+| ID-04 | identity | POST | `/identity/login` | public | LoginCommand | - | 204 | Sign in |
+| ID-05 | identity | POST | `/identity/confirm-email` | public | ConfirmEmailCommand | - | 204 | Confirm email |
+| ID-06 | identity | POST | `/identity/forgot-password` | public | ForgotPasswordCommand | - | 202 | Request reset |
+| ID-07 | identity | POST | `/identity/reset-password` | public | ResetPasswordCommand | - | 204 | Reset password |
+| ID-08 | identity | POST | `/connect/token` | public | OAuth form | OAuth token response | 200 | Exchange or refresh |
+| ID-09 | identity | POST | `/identity/change-password` | auth | ChangePasswordRequest | - | 204 | Change password |
+| ID-10 | identity | POST | `/identity/revoke-sessions` | auth | RevokeSessionsRequest | - | 204 | Revoke sessions |
+| ID-11 | identity | POST | `/identity/logout` | auth | - | - | 204 | Sign out |
+| ID-12 | identity | GET | `/identity/me` | auth | - | UserProfile | 200 | Load profile |
+| ID-13 | identity | GET | `/identity/sessions/validate` | auth | - | - | 204 | Infrastructure validation |
+| ID-14 | identity | GET | `/.well-known/openid-configuration` | public | - | OIDC discovery | 200 | Protocol metadata |
+| ID-15 | identity | GET | `/.well-known/jwks` | public | - | JWK set | 200 | Protocol signing keys |
+| CU-01 | customers | POST | `/customers` | O | CreateCustomer | CustomerDetails | 201 | Create customer |
+| CU-02 | customers | GET | `/customers/{id:guid}` | R | - | CustomerDetails | 200 | Open customer |
+| CU-03 | customers | GET | `/customers/{id:guid}/eligibility` | R | - | CustomerEligibility | 200 | Read eligibility |
+| CU-04 | customers | PUT | `/customers/{id:guid}/contact` | O | UpdateCustomerContact | CustomerDetails | 200 | Update contact |
+| AC-01 | accounts | POST | `/accounts` | O | OpenAccount | AccountDetails | 201 | Open account |
+| AC-02 | accounts | GET | `/accounts/{id:guid}` | R | - | AccountDetails | 200 | Read account |
+| TX-01 | transactions | GET | `/accounts/{accountId:guid}/transactions` | R | - | Page<TransactionDetails> | 200 | Browse account transactions |
+| TX-02 | transactions | GET | `/transactions/{id:guid}` | R | - | TransactionDetails | 200 | Read transaction |
+| TX-03 | transactions | POST | `/simulation/transactions` | S | IngestSimulation | TransactionDetails | 200 / 201 | Simulation tooling only |
+| FR-01 | fraudinvestigation | POST | `/investigations` | O | OpenFraudInvestigation | FraudDetails | 201 | Open investigation |
+| FR-02 | fraudinvestigation | GET | `/investigations/{id:guid}` | R | - | FraudDetails | 200 | Read investigation |
+| FR-03 | fraudinvestigation | POST | `/investigations/{id:guid}/evidence` | O | AttachFraudEvidence | FraudDetails | 200 | Attach evidence |
+| FR-04 | fraudinvestigation | POST | `/investigations/{id:guid}/reviews` | O | RequestFraudReview | FraudDetails | 200 | Request review |
+| FR-05 | fraudinvestigation | POST | `/investigations/{id:guid}/decisions` | F | RecordFraudDecision | FraudDetails | 200 | Record human decision |
+| CO-01 | compliance | POST | `/compliance-cases` | C | OpenComplianceCase | ComplianceDetails | 201 | Open compliance case |
+| CO-02 | compliance | GET | `/compliance-cases/{id:guid}` | C | - | ComplianceDetails | 200 | Read compliance case |
+| CR-01 | creditassessment | POST | `/credit-applications` | O | SubmitCreditApplication | CreditStatus | 201 | Submit credit application |
+| CR-02 | creditassessment | GET | `/credit-applications/{id:guid}/status` | R | - | CreditStatus | 200 | Read credit status |
+| AI-01 | ai | GET | `/api/ai` | public | - | service, status | 200 | Readiness diagnostic |
+| AI-02 | ai | POST | `/api/ai/chat` | R | ChatRequest | BankingSupportAnswer | 200 | Send one-shot question |
+| AI-03 | ai | POST | `/api/ai/chat/stream` | R | ChatRequest | SSE delta / done / error | 200 | Stream answer |
+| AI-04 | ai | POST | `/api/ai/sessions` | R | - | AgentSession | 201 | Start saved session |
+| AI-05 | ai | GET | `/api/ai/sessions/{id:guid}` | R | - | AgentSession | 200 | Restore known session |
+| AI-06 | ai | POST | `/api/ai/sessions/{id:guid}/chat` | R | SessionChatRequest | SessionChatResponse | 200 | Send saved turn |
+| AW-01 | ai | POST | `/api/fraud-cases/{id:guid}/analyze` | I | - | FraudAnalysisResult | 200 | Run analysis |
+| AW-02 | ai | GET | `/api/fraud-cases/{id:guid}/analysis` | I | - | FraudAnalysisResult | 200 | Read analysis |
+| AW-03 | ai | POST | `/api/investigations/{id:guid}/start` | I | - | WorkflowStatus | 200 / 202 | Start workflow |
+| AW-04 | ai | POST | `/api/investigations/{id:guid}/decision` | I | WorkflowApprovalRequest | WorkflowStatus | 200 | Compatibility decision |
+| AW-05 | ai | GET | `/api/investigations/{id:guid}/status` | I | - | WorkflowStatus | 200 | Read workflow status |
+| AW-06 | ai | GET | `/api/investigations/{id:guid}/report` | I | - | WorkflowReport | 200 | Read report |
+| AW-07 | ai | GET | `/api/approvals/pending` | I | - | ApprovalRequestView array | 200 | Browse pending approvals |
+| AW-08 | ai | GET | `/api/approvals/{id:guid}` | I | - | ApprovalRequestView | 200 | Read approval |
+| AW-09 | ai | POST | `/api/approvals/{id:guid}/approve` | I | ApprovalDecisionRequest | WorkflowStatus | 200 | Approve AI report |
+| AW-10 | ai | POST | `/api/approvals/{id:guid}/reject` | I | ApprovalDecisionRequest | WorkflowStatus | 200 | Reject AI report |
+| AW-11 | ai | POST | `/api/approvals/{id:guid}/request-evidence` | I | ApprovalDecisionRequest | WorkflowStatus | 200 | Request more evidence |
+| KB-01 | ai | POST | `/api/knowledge/documents` | K | multipart policy upload | KnowledgeUploadResult | 200 / 201 | Index policy |
+| KB-02 | ai | GET | `/api/knowledge/documents/{id:guid}/status` | R | - | KnowledgeDocumentStatus | 200 | Read indexing result |
+| KB-03 | ai | POST | `/api/knowledge/search` | R | KnowledgeQuery | KnowledgeSearchHit array | 200 | Search policy excerpts |
+| KB-04 | ai | POST | `/api/knowledge/ask` | R | KnowledgeQuery | KnowledgeAnswer | 200 | Ask policy question |
+
+## Request and response rules
+
+- IDs denote the record named in the route. Account transactions accept `pageNumber` (1–100000, default 1), `pageSize` (1–100, default 25), `sort` (date or amount, default date), `descending` (default true), `status`, and UTC `fromUtc` and `toUtc`; the response has items, pageNumber, pageSize and totalCount. Other bank reads are singleton lookups. Pending approvals accept optional UUID `before`, up to 25 permitted entries.
+- Authorization request supplies client_id, response_type=code, redirect_uri, scope, state, code_challenge and code_challenge_method=S256. Send token requests as application/x-www-form-urlencoded with grant_type, client_id, code, code_verifier, redirect_uri or refresh_token as appropriate. ID-01, ID-03 and ID-04 require cookie-aware handling. See [security](13-frontend-architecture.md).
+- Banking JSON uses camel case and string enum serialization. Use [forms](07-forms-and-validation.md) for constraints and [domain workflows](09-business-workflows.md) for side effects. CU-04 and FR-03–05 require expectedVersion. AW-09–11 require checkpointVersion. Saved chat requires revision. Simulator replay uses the existing source record identity and payload equality. Most other creates have no general idempotency key. Knowledge upload can return changed=false.
+- Treat 401 as a failed authentication challenge and 403 as denial. Handle 400 binding/validation, 404 absent or concealed records, 409 state/version conflicts, 413 body limits, 415 unsupported media, 429 throttling and 5xx upstream failures. AI chat additionally maps invalid input to 400, budget to 422, invalid provider output to 502, unavailable to 503 and timeout to 504. Approval expiration can return 410. Gateway-origin errors carry correlationId. Use stable service codes where present and preserve the response status when a body is empty. A malformed route UUID can fail routing before service validation.
+- Defaults in [GatewayExtensions](../../src/Gateway/BankSphere.Gateway/GatewayExtensions.cs) are 30 authentication, 120 banking, 30 writes and 20 AI calls per 60 seconds. Logout, change password and revoke use the authentication limiter. Limits and timeouts are configurable. AI stream request timeout is 600s with a 120s downstream activity timeout. Default request caps are 32 KiB Identity, 64 KiB other routes and 2,162,688 bytes for knowledge multipart. Verify effective Kestrel and ingress limits with an actual upload.
+- Two local Gateway health endpoints, `/health/live` and `/health/ready`, are operational probes. Development plus EnableApiDescriptions adds GET `/openapi` and eight GET `/openapi/{service}.json` entries forwarded to downstream `/swagger/v1/swagger.json`; all require R. The Gateway index is a route manifest. Availability of each forwarded JSON also depends on downstream Swagger registration and environment.
+
+## Internal endpoints and documentation drift
+
+Keep customer fraud-risk, transaction fraud-history, credit mcp-summary, fraud analysis-evidence, mcp-evidence and analysis-status downstream. Keep MCP, A2A, worker, queue and individual service Swagger URLs out of browser navigation. The Postman direct mode and direct AI URLs in policy examples are diagnostic paths. Policy documentation names compliance-officer for upload; the endpoint group and Gateway also require banking-reader. The compatibility decision uses an execution ID in legacy mode and passes that field to an approval-ID lookup in persistent mode. Use the explicit approval-resource routes for the persistent UI. Both return WorkflowStatus. A BankTransfer transaction type describes a transaction record; production payment initiation is absent from the allowlist.
+
+## Representative wire examples
+
+These shapes are transcribed from DTOs with synthetic values. The [Postman collection](../../postman/BankSphereAI.postman_collection.json) contains parameterized requests and workflow tests. Deployed values and actual response capture depend on local configuration.
+
+```http
+GET /accounts/11111111-1111-4111-8111-111111111111/transactions?pageNumber=1&pageSize=25&sort=date&descending=true&status=Booked
+```
+```json
+{"items":[],"pageNumber":1,"pageSize":25,"totalCount":0}
+```
+```json
+{"message":"What can the banking support assistant help with?"}
+```
+```json
+{"answer":"I can help with banking support questions.","requiresHumanSupport":false}
+```
+```text
+event: delta
+data: {"text":"I can help"}
+
+event: done
+data: {}
+```
+```json
+{"query":"What should an investigator do when source-of-funds evidence is missing?"}
+```
+```json
+{"supported":false,"answer":"The available approved policy evidence does not support an answer.","citations":[]}
+```
+```json
+{"checkpointVersion":2}
+```
+
+## Source DTO field reference
+
+Declarations below retain CLR types and names from the source. Use camel case for JSON keys. Nullable types and defaulted values appear as in the declarations.
+
+- [AccountDetails](../../src/Services/Accounts/BankSphere.Accounts.Application/DTOs/AccountDetails.cs) - `Guid Id, string AccountNumber, string? Iban, string? Bic, AccountType Type, AccountStatus Status, string ProductCode, string ProductName, string Currency, Guid PrimaryOwnerId, string BranchId, string Purpose, decimal DailyTransactionLimit, decimal MonthlyTransactionLimit, DateTimeOffset OpenedAtUtc, DateTimeOffset? ActivatedAtUtc, DateTimeOffset? ClosedAtUtc, long Version, IReadOnlyList<OwnerDetails> Owners`
+- [Address](../../src/BuildingBlocks/BankSphere.SharedKernel/ValueObjects/Address.cs) - `string Street, string City, string? Region, string PostalCode, string Country`
+- [AddressDetails](../../src/Services/Customers/BankSphere.Customers.Application/DTOs/AddressDetails.cs) - `string Type, string Street, string City, string? Region, string PostalCode, string Country, DateTimeOffset FromUtc, DateTimeOffset? ToUtc`
+- [AgentSession](../../src/AI/BankSphere.AI.Contracts/PersistentStateContracts.cs) - `Guid Id, string AuthorizedUserId, long Revision, DateTimeOffset CreatedAtUtc, DateTimeOffset ExpiresAtUtc, IReadOnlyList<AgentSessionMessage> Messages`
+- [AgentSessionMessage](../../src/AI/BankSphere.AI.Contracts/PersistentStateContracts.cs) - `string Role, string Text`
+- [ApprovalDecisionRequest](../../src/AI/BankSphere.AI.Contracts/PersistentStateContracts.cs) - `long CheckpointVersion`
+- [ApprovalRequestView](../../src/AI/BankSphere.AI.Contracts/PersistentStateContracts.cs) - `Guid Id, Guid InvestigationId, Guid WorkflowId, long CheckpointVersion, InvestigationRoute Route, InvestigationNextStep Recommendation, HumanApprovalStatus Status, DateTimeOffset CreatedAtUtc, DateTimeOffset ExpiresAtUtc, string? DecidedBy, DateTimeOffset? DecidedAtUtc, string? DecisionCorrelationId`
+- [AttachFraudEvidence](../../src/Services/FraudInvestigation/BankSphere.FraudInvestigation.Application/Features/AttachFraudEvidence/AttachFraudEvidence.cs) - `string Type, string Source, string Description, string Reference, string Sha256, long ExpectedVersion`
+- [BankingSupportAnswer](../../src/AI/BankSphere.AI.Contracts/ChatContracts.cs) - `[property: JsonRequired] string Answer, [property: JsonRequired] bool RequiresHumanSupport`
+- [ChangePasswordRequest](../../src/Services/Identity/BankSphere.Identity.Api/Contracts/Requests/ChangePasswordRequest.cs) - `string CurrentPassword, string NewPassword`
+- [ChatError](../../src/AI/BankSphere.AI.Contracts/ChatContracts.cs) - `string Code, string CorrelationId`
+- [ChatRequest](../../src/AI/BankSphere.AI.Contracts/ChatContracts.cs) - `string? Message`
+- [ChatStreamDelta](../../src/AI/BankSphere.AI.Contracts/ChatContracts.cs) - `string Text`
+- [ComplianceDetails](../../src/Services/Compliance/BankSphere.Compliance.Application/DTOs/ComplianceDetails.cs) - `Guid Id, string CaseNumber, Guid CustomerId, ComplianceCaseType Type, ComplianceStatus Status, RiskClassification Risk, string Jurisdiction, string Reason, DateTimeOffset DueAtUtc, string? Decision, string? Rationale, long Version`
+- [ConfirmEmailCommand](../../src/Services/Identity/BankSphere.Identity.Application/Features/ConfirmEmail/ConfirmEmailCommand.cs) - `string Email, string Token`
+- [ContactDetails](../../src/Services/Customers/BankSphere.Customers.Application/DTOs/ContactDetails.cs) - `string Type, string Value, bool Verified`
+- [CorporateProfile](../../src/Services/Customers/BankSphere.Customers.Domain/Aggregates/Customer/CorporateProfile.cs) - `string RegisteredBusinessName, string RegistrationNumber, DateOnly IncorporationDate, string Industry, string LegalForm, string RegistrationCountry`
+- [CreateCustomer](../../src/Services/Customers/BankSphere.Customers.Application/Features/CreateCustomer/CreateCustomer.cs) - `CustomerType Type, CustomerSegment Segment, IndividualProfile? Individual, CorporateProfile? Corporate, FinancialProfile Financial, Address Residence, string Email, string? Phone, string OnboardingChannel, string PreferredLanguage, string PreferredCommunicationChannel, IReadOnlyList<string> TaxResidencyCountries, IReadOnlyList<string>? AdditionalNationalities`
+- [CreditStatus](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/DTOs/CreditStatus.cs) - `Guid Id, string ApplicationNumber, Guid CustomerId, CreditApplicationStatus Status, string ProductId, string Purpose, decimal RequestedAmount, string Currency, int TermMonths, DateTimeOffset? SubmittedAtUtc, DateTimeOffset? ReviewedAtUtc, string? AssignedOfficer, long Version`
+- [CustomerDetails](../../src/Services/Customers/BankSphere.Customers.Application/DTOs/CustomerDetails.cs) - `Guid Id, string CustomerNumber, CustomerType Type, CustomerStatus Status, CustomerSegment Segment, IndividualProfile? Individual, CorporateProfile? Corporate, FinancialProfile Financial, KycStatus KycStatus, string OnboardingChannel, string Language, string CommunicationChannel, DateTimeOffset CreatedAtUtc, long Version, IReadOnlyList<ContactDetails> Contacts, IReadOnlyList<AddressDetails> Addresses, IReadOnlyList<DocumentDetails> Documents, IReadOnlyList<string> TaxResidencyCountries, IReadOnlyList<string> AdditionalNationalities`
+- [CustomerEligibility](../../src/Services/Customers/BankSphere.Customers.Application/Features/GetCustomerEligibility/CustomerEligibility.cs) - `Guid Id, bool Exists, bool Eligible, long Version`
+- [DebtInput](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/Features/SubmitCreditApplication/DebtInput.cs) - `string LenderReference, decimal OutstandingAmount, decimal MonthlyPayment`
+- [DocumentDetails](../../src/Services/Customers/BankSphere.Customers.Application/DTOs/DocumentDetails.cs) - `Guid Id, string Type, string Country, DateOnly IssueDate, DateOnly ExpiryDate, bool Verified`
+- [DocumentInput](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/Features/SubmitCreditApplication/DocumentInput.cs) - `string Type, string ProtectedReference`
+- [EvidenceDetails](../../src/Services/FraudInvestigation/BankSphere.FraudInvestigation.Application/DTOs/EvidenceDetails.cs) - `Guid Id, string Type, string Source, string Description, string Reference, string IntegrityHash, DateTimeOffset CollectedAtUtc`
+- [FinancialProfile](../../src/Services/Customers/BankSphere.Customers.Domain/Aggregates/Customer/FinancialProfile.cs) - `string Occupation, EmploymentStatus EmploymentStatus, string? EmployerName, string? Industry, string AnnualIncomeRange, string SourceOfFunds, string SourceOfWealth, string ExpectedAccountActivity`
+- [ForgotPasswordCommand](../../src/Services/Identity/BankSphere.Identity.Application/Features/ForgotPassword/ForgotPasswordCommand.cs) - `string Email`
+- [FraudAnalysisResult](../../src/AI/BankSphere.AI.Contracts/FraudAnalysisResult.cs) - `Guid CaseId, FraudRiskLevel RiskLevel, IReadOnlyList<FraudFinding> Findings, IReadOnlyList<Guid> EvidenceIds, FraudRecommendation Recommendation, bool RequiresHumanApproval, string ModelVersion, DateTimeOffset AnalyzedAtUtc, string PolicyVersion, long CaseVersion, IReadOnlyList<FraudEvidenceReference> Evidence`
+- [FraudDetails](../../src/Services/FraudInvestigation/BankSphere.FraudInvestigation.Application/DTOs/FraudDetails.cs) - `Guid Id, string CaseNumber, Guid CustomerId, Guid AccountId, Guid TransactionId, string CaseType, string Category, InvestigationStatus Status, bool IsActive, FraudSeverity Severity, int Priority, decimal RiskScore, string RiskLevel, string Description, decimal SuspectedAmount, decimal Exposure, string Currency, string ReportedBy, DateTimeOffset ReviewDueAtUtc, DateTimeOffset CreatedAtUtc, long Version, IReadOnlyList<ReviewDetails> HumanReviews, IReadOnlyList<EvidenceDetails> Evidence`
+- [FraudEvidenceReference](../../src/AI/BankSphere.AI.Contracts/FraudEvidenceReference.cs) - `Guid Id, FraudEvidenceKind Kind`
+- [IncomeInput](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/Features/SubmitCreditApplication/IncomeInput.cs) - `string Type, decimal MonthlyAmount, string EvidenceReference`
+- [IndividualProfile](../../src/Services/Customers/BankSphere.Customers.Domain/Aggregates/Customer/IndividualProfile.cs) - `string LegalFirstName, string LegalLastName, string? PreferredName, DateOnly DateOfBirth, string PlaceOfBirth, string CountryOfBirth, string Nationality`
+- [IngestSimulation](../../src/Services/Transactions/BankSphere.Transactions.Application/Features/IngestSimulation/IngestSimulation.cs) - `SimulatorRecord Record, IReadOnlyList<TransactionRiskSignal> RiskSignals, IReadOnlyList<TransactionMetadata> Metadata, IReadOnlyList<TransactionEnrichment> Enrichments`
+- [InvestigationStageResult](../../src/AI/BankSphere.AI.Contracts/WorkflowResult.cs) - `InvestigationStage Stage, InvestigationConclusion Conclusion, IReadOnlyList<Guid> EvidenceIds, string ModelVersion, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ComplianceAssessment? RemoteCompliance = null`
+- [KnowledgeAnswer](../../src/AI/BankSphere.AI.Contracts/KnowledgeContracts.cs) - `bool Supported, string Answer, IReadOnlyList<KnowledgeCitation> Citations`
+- [KnowledgeCitation](../../src/AI/BankSphere.AI.Contracts/KnowledgeContracts.cs) - `Guid ChunkId, Guid DocumentId, string Source, string Version, string Location, string Quote`
+- [KnowledgeDocumentStatus](../../src/AI/BankSphere.AI.Contracts/KnowledgeContracts.cs) - `KnowledgeMetadata Metadata, string ContentHash, int ChunkCount, DateTimeOffset IndexedAtUtc`
+- [KnowledgeMetadata](../../src/AI/BankSphere.AI.Contracts/KnowledgeContracts.cs) - `Guid DocumentId, string Source, string Version, DateOnly EffectiveDate, KnowledgeClassification Classification, IReadOnlyList<string> AccessPolicies`
+- [KnowledgeQuery](../../src/AI/BankSphere.AI.Contracts/KnowledgeContracts.cs) - `string? Query, Guid? DocumentId = null, KnowledgeClassification? Classification = null`
+- [KnowledgeSearchHit](../../src/AI/BankSphere.AI.Contracts/KnowledgeContracts.cs) - `Guid ChunkId, KnowledgeMetadata Metadata, string Location, string Text`
+- [KnowledgeUploadResult](../../src/AI/BankSphere.AI.Contracts/KnowledgeContracts.cs) - `KnowledgeDocumentStatus Document, bool Changed`
+- [LoginCommand](../../src/Services/Identity/BankSphere.Identity.Application/Features/Login/LoginCommand.cs) - `string Email, string Password, string? AuthenticatorCode = null`
+- [ObligationInput](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/Features/SubmitCreditApplication/ObligationInput.cs) - `string Type, decimal MonthlyAmount`
+- [OpenAccount](../../src/Services/Accounts/BankSphere.Accounts.Application/Features/OpenAccount/OpenAccount.cs) - `Guid CustomerId, AccountType Type, string ProductCode, string ProductName, string Currency, string BranchId, string Purpose, decimal DailyTransactionLimit, decimal MonthlyTransactionLimit`
+- [OpenComplianceCase](../../src/Services/Compliance/BankSphere.Compliance.Application/Features/OpenComplianceCase/OpenComplianceCase.cs) - `Guid CustomerId, ComplianceCaseType Type, string Jurisdiction, string Reason, string ScreeningSource, DateTimeOffset DueAtUtc`
+- [OpenFraudInvestigation](../../src/Services/FraudInvestigation/BankSphere.FraudInvestigation.Application/Features/OpenFraudInvestigation/OpenFraudInvestigation.cs) - `Guid TransactionId, string CaseType, string Category, FraudSeverity Severity, int Priority, string DetectionSource, DateTimeOffset DetectedAtUtc, decimal RiskScore, string RiskLevel, string Description, decimal SuspectedFraudAmount, decimal EstimatedFinancialExposure, DateTimeOffset ReviewDueAtUtc`
+- [OwnerDetails](../../src/Services/Accounts/BankSphere.Accounts.Application/DTOs/OwnerDetails.cs) - `Guid CustomerId, OwnershipType Type, DateTimeOffset FromUtc, DateTimeOffset? ToUtc`
+- [Page](../../src/BuildingBlocks/BankSphere.SharedKernel/Pagination/Page.cs) - `IReadOnlyList<T> Items, int PageNumber, int PageSize, int TotalCount`
+- [RecordFraudDecision](../../src/Services/FraudInvestigation/BankSphere.FraudInvestigation.Application/Features/RecordFraudDecision/RecordFraudDecision.cs) - `FraudDecisionClassification Classification, string Rationale, string EvidenceReference, long ExpectedVersion`
+- [RegisterCommand](../../src/Services/Identity/BankSphere.Identity.Application/Features/Register/RegisterCommand.cs) - `string Email, string Password, string DisplayName`
+- [RequestFraudReview](../../src/Services/FraudInvestigation/BankSphere.FraudInvestigation.Application/Features/RequestFraudReview/RequestFraudReview.cs) - `string Reviewer, string Reason, long ExpectedVersion`
+- [ResetPasswordCommand](../../src/Services/Identity/BankSphere.Identity.Application/Features/ResetPassword/ResetPasswordCommand.cs) - `string Email, string Token, string NewPassword`
+- [ReviewDetails](../../src/Services/FraudInvestigation/BankSphere.FraudInvestigation.Application/DTOs/ReviewDetails.cs) - `Guid Id, string Reviewer, string Reason, DateTimeOffset RequestedAtUtc, string? Decision, DateTimeOffset? DecidedAtUtc`
+- [RevokeSessionsRequest](../../src/Services/Identity/BankSphere.Identity.Api/Contracts/Requests/RevokeSessionsRequest.cs) - `string? SessionId = null`
+- [SessionChatRequest](../../src/AI/BankSphere.AI.Contracts/PersistentStateContracts.cs) - `string? Message, long Revision`
+- [SessionChatResponse](../../src/AI/BankSphere.AI.Contracts/PersistentStateContracts.cs) - `BankingSupportAnswer Answer, long Revision`
+- [SimulatorRecord](../../src/Services/Transactions/BankSphere.Transactions.Domain/Aggregates/BankingTransaction/SimulatorRecord.cs) - `string Source, string ExternalReference, Guid AccountId, Guid CustomerId, TransactionType Type, TransactionStatus Status, TransactionDirection Direction, Money Amount, Money OriginalAmount, string? ExchangeRateReference, DateTimeOffset TransactionDateUtc, DateTimeOffset? BookingDateUtc, DateOnly ValueDate, MerchantDetails? Merchant, CounterpartyDetails? Counterparty, PaymentInstrumentReference Instrument, string PaymentChannel, string PaymentMethod, string PaymentScheme, string Description, string? RemittanceInformation, string? TerminalId, string? DeviceReference, string? IpAddressReference, string? GeoLocationReference, string InitiationChannel, string SimulatorBatchId, string SimulationScenarioId`
+- [SubmitCreditApplication](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/Features/SubmitCreditApplication/SubmitCreditApplication.cs) - `Guid CustomerId, string LoanProductId, string LoanPurpose, decimal RequestedAmount, string Currency, int TermMonths, string EmploymentType, decimal MonthlyIncome, decimal MonthlyExpenses, decimal MonthlyDebtPayments, decimal HousingExpenses, string SubmissionChannel, IReadOnlyList<IncomeInput> IncomeSources, IReadOnlyList<DebtInput> ExistingDebts, IReadOnlyList<ObligationInput> Obligations, IReadOnlyList<DocumentInput> Documents`
+- [TransactionDetails](../../src/Services/Transactions/BankSphere.Transactions.Application/DTOs/TransactionDetails.cs) - `Guid Id, Guid AccountId, Guid CustomerId, string ExternalReference, TransactionType Type, TransactionStatus Status, TransactionDirection Direction, decimal Amount, string Currency, DateTimeOffset TransactionDateUtc, string Source, string SimulatorBatchId, string SimulationScenarioId, bool IsSynthetic`
+- [TransactionRiskSignal](../../src/Services/Transactions/BankSphere.Transactions.Domain/Aggregates/BankingTransaction/TransactionRiskSignal.cs) - `Guid Id, string Code, string Severity, string EvidenceReference, DateTimeOffset DetectedAtUtc`
+- [UpdateCustomerContact](../../src/Services/Customers/BankSphere.Customers.Application/Features/UpdateCustomerContact/UpdateCustomerContact.cs) - `string Email, string? Phone, long ExpectedVersion`
+- [UserProfile](../../src/Services/Identity/BankSphere.Identity.Application/DTOs/UserProfile.cs) - `Guid Id, string Email, string DisplayName, Guid? CustomerId, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions`
+- [WorkflowApprovalRequest](../../src/AI/BankSphere.AI.Contracts/WorkflowResult.cs) - `Guid ExecutionId, long Revision, bool? Approve`
+- [WorkflowReport](../../src/AI/BankSphere.AI.Contracts/WorkflowResult.cs) - `WorkflowState State, WorkflowResult Report`
+- [WorkflowResult](../../src/AI/BankSphere.AI.Contracts/WorkflowResult.cs) - `Guid ExecutionId, Guid CaseId, long CaseVersion, InvestigationRoute Route, InvestigationNextStep NextStep, string PolicyVersion, FraudAnalysisDraft? PolicyAssessment, IReadOnlyList<EvidenceBranch> UnavailableSources, IReadOnlyList<InvestigationStageResult> Stages, DateTimeOffset DraftedAtUtc`
+- [WorkflowStatus](../../src/AI/BankSphere.AI.Contracts/WorkflowResult.cs) - `Guid ExecutionId, Guid CaseId, WorkflowState State, long Revision, InvestigationRoute? Route, string? Failure, DateTimeOffset UpdatedAtUtc, string? CurrentStep = null`
+
+## Postman request coverage
+
+The index identifies checked-in examples, including negative requests. Collection assertions are supplementary; Newman was not executed in this analysis.
+
+| API | Collection request examples |
+| --- | --- |
+| ID-01 | Get antiforgery token; Authentication limit rejects further requests |
+| ID-02 | Reject authorization without a client; Authorize with PKCE S256; Authorize with a reduced scope |
+| ID-03 | Reject registration without antiforgery header; Register a disposable user |
+| ID-04 | Reject sign-in without antiforgery header; Sign in with the Identity cookie |
+| ID-05 | Reject malformed email confirmation; Confirm email with the delivered token |
+| ID-06 | Forgot-password response for an unknown address; Request a password reset for the disposable user |
+| ID-07 | Reject malformed password reset; Reset password with the delivered token |
+| ID-08 | Reject password grant; Exchange authorization code; Rotate refresh token |
+| ID-09 | Change password without a token; Change the authenticated test password |
+| ID-10 | Revoke sessions without a token; Revoke authenticated test sessions |
+| ID-11 | Logout without a token; Log out the current test session |
+| ID-12 | Profile without a bearer token; Get authenticated profile; Protected read challenges anonymous clients |
+| ID-13 | Session validation without a bearer token; Validate current bearer session |
+| ID-14 | OpenID discovery |
+| ID-15 | Public signing keys |
+| CU-01 | Create customer without a token; Create a synthetic customer; Reject empty tax residency |
+| CU-02 | Read customer without a token; Reject authenticated caller without banking scope; Read captured customer |
+| CU-03 | Customer eligibility without a token; Read customer eligibility |
+| CU-04 | Update contact without a token; Update generated customer contact; Reject stale contact update |
+| AC-01 | Open account without a token; Open a synthetic current account; Reject unknown customer when opening an account |
+| AC-02 | Account without a token; Read captured account; Read seeded account |
+| TX-01 | Account history without a token; Filter and sort account transactions; Reject an oversized transaction page |
+| TX-02 | Transaction without a token; Read captured transaction; Read seeded transaction |
+| TX-03 | Ingest transaction without a token; Ingest a booked synthetic transaction; Replay identical ingestion |
+| FR-01 | Open investigation without a token; Open manual investigation; Reject duplicate active investigation |
+| FR-02 | Investigation without a token; Read captured investigation; Poll known monitored investigation |
+| FR-03 | Attach evidence without a token; Attach synthetic evidence |
+| FR-04 | Request a review without a token; Request human review; Assign review to a different subject |
+| FR-05 | Record a decision without a token; Record human decision; Reject a decision by the unassigned reviewer |
+| CO-01 | Open compliance case without a token; Open synthetic compliance review |
+| CO-02 | Compliance case without a token; Read captured compliance review |
+| CR-01 | Submit credit application without a token; Submit synthetic credit application; Reject inconsistent declared income |
+| CR-02 | Credit application without a token; Read captured credit application status |
+| AI-01 | AI service status; AI diagnostic rewrite |
+| AI-02 | Banking chat |
+| AI-03 | Banking chat SSE |
+| AI-04 | Create chat session |
+| AI-05 | Read chat session |
+| AI-06 | Chat in session |
+| AW-01 | No matching template located |
+| AW-02 | No matching template located |
+| AW-03 | No matching template located |
+| AW-04 | No matching template located |
+| AW-05 | Read investigation workflow status |
+| AW-06 | No matching template located |
+| AW-07 | List pending approvals |
+| AW-08 | No matching template located |
+| AW-09 | No matching template located |
+| AW-10 | No matching template located |
+| AW-11 | No matching template located |
+| KB-01 | No matching template located |
+| KB-02 | No matching template located |
+| KB-03 | Search policy knowledge |
+| KB-04 | No matching template located |
+
+### Selected checked-in JSON templates
+
+Double-braced values below are Postman substitutions. The collection contains additional requests, variables and response assertions.
+
+**Create a synthetic customer**
+
+```json
+{
+  "type": "Individual",
+  "segment": "Retail",
+  "individual": {
+    "legalFirstName": "Camille",
+    "legalLastName": "Martin",
+    "preferredName": "Camille",
+    "dateOfBirth": "1988-06-14",
+    "placeOfBirth": "Lyon",
+    "countryOfBirth": "FR",
+    "nationality": "FR"
+  },
+  "financial": {
+    "occupation": "Project coordinator",
+    "employmentStatus": "Employed",
+    "employerName": "Example Services",
+    "industry": "Professional services",
+    "annualIncomeRange": "EUR 45000–60000",
+    "sourceOfFunds": "Salary",
+    "sourceOfWealth": "Employment income",
+    "expectedAccountActivity": "Monthly salary and household payments"
+  },
+  "residence": {
+    "street": "10 rue Exemple",
+    "city": "Lyon",
+    "region": "Auvergne-Rhône-Alpes",
+    "postalCode": "69002",
+    "country": "FR"
+  },
+  "email": "banksphere+{{runId}}@example.test",
+  "onboardingChannel": "Online",
+  "preferredLanguage": "fr",
+  "preferredCommunicationChannel": "email",
+  "taxResidencyCountries": [
+    "FR"
+  ],
+  "additionalNationalities": []
+}
+```
+
+**Open a synthetic current account**
+
+```json
+{
+  "customerId": "{{customerId}}",
+  "type": "Current",
+  "productCode": "DEMO-CURRENT",
+  "productName": "Synthetic Current",
+  "currency": "EUR",
+  "branchId": "DEMO",
+  "purpose": "Household payments",
+  "dailyTransactionLimit": 15000,
+  "monthlyTransactionLimit": 50000
+}
+```
+
+**Open manual investigation**
+
+```json
+{
+  "transactionId": "{{transactionId}}",
+  "caseType": "Manual review",
+  "category": "{{fraudCategory}}",
+  "severity": "High",
+  "priority": 2,
+  "detectionSource": "Postman fixture",
+  "detectedAtUtc": "{{fraudDetectedAt}}",
+  "riskScore": 82,
+  "riskLevel": "High",
+  "description": "Investigate evidence for a synthetic banking anomaly.",
+  "suspectedFraudAmount": 200,
+  "estimatedFinancialExposure": 200,
+  "reviewDueAtUtc": "{{fraudReviewDueAt}}"
+}
+```
+
+**Submit synthetic credit application**
+
+```json
+{
+  "customerId": "{{customerId}}",
+  "loanProductId": "DEMO-PERSONAL-LOAN",
+  "loanPurpose": "Home improvement",
+  "requestedAmount": 8000,
+  "currency": "EUR",
+  "termMonths": 36,
+  "employmentType": "Employed",
+  "monthlyIncome": 4200,
+  "monthlyExpenses": 1250,
+  "monthlyDebtPayments": 160,
+  "housingExpenses": 850,
+  "submissionChannel": "Online",
+  "incomeSources": [
+    {
+      "type": "Employment",
+      "monthlyAmount": 4200,
+      "evidenceReference": "synthetic:payslip-01"
+    }
+  ],
+  "existingDebts": [
+    {
+      "lenderReference": "synthetic:lender-01",
+      "outstandingAmount": 3200,
+      "monthlyPayment": 160
+    }
+  ],
+  "obligations": [
+    {
+      "type": "Utilities",
+      "monthlyAmount": 140
+    }
+  ],
+  "documents": [
+    {
+      "type": "Payslip",
+      "protectedReference": "synthetic:payslip-01"
+    }
+  ]
+}
+```
+
+**Banking chat**
+
+```json
+{"message": "{{aiMessage}}"}
+```
+
+
+## Endpoint-specific failure and effect reference
+
+| Operation | Decisions that affect the client | Primary source |
+| --- | --- | --- |
+| ID-02, ID-08 | OAuth errors use protocol representations. A missing cookie can yield login_required. Invalid or reused grants cannot be retried with the same proof. Successful refresh rotates credentials. | AuthorizeEndpoint, TokenEndpoint, TokenRedemptionLockMiddleware |
+| ID-03?07 | Register/login reject invalid CSRF; invalid confirmation/reset proof and invalid credentials are service outcomes. Registration and forgot-password acceptance are asynchronous from the user's perspective. | IdentityEndpointHelpers and Identity Application feature handlers |
+| ID-09?13 | Password change/revocation may invalidate the current session. Logout revokes session and signs out the application cookie. Session validation returns no body. | ChangePasswordCommandHandler, RevokeSessionsCommandHandler, LogoutEndpoint, ValidateSessionEndpoint |
+| CU-01 | Requires at least one tax residence and a valid customer profile; use returned customer ID. CustomerCreated is a domain event. | CreateCustomerHandler, Customer |
+| CU-02?04 | Detail 404 on missing customer; eligibility can report exists=false. Contact changes can fail with optimistic conflict. | GetCustomerByIdHandler, GetCustomerEligibilityHandler, UpdateCustomerContactHandler |
+| AC-01?02 | Unknown customer/account can produce 404, customer dependency failure 503 and invalid limits 400. Open stores an account and returns its ID. | OpenAccountHandler, GetAccountByIdHandler, BankAccount |
+| TX-01?03 | Invalid page, sort, dates or input produce validation failure; missing transaction can produce 404. Identical simulation replay returns 200 and conflicting content returns 409; accepted new ingest emits TransactionCreated.v1. | GetTransactionsByAccountHandler, GetTransactionByIdHandler, IngestSimulationHandler |
+| FR-01?02 | Transaction facts supply customer, account and currency; missing facts or case can produce 404. Invalid amount, duplicate active investigation and dependency failures have distinct recovery. | OpenFraudInvestigationHandler, GetFraudInvestigationHandler |
+| FR-03?05 | Invalid hash/evidence is validation failure, stale or inactive state can produce 409 and an unassigned decision returns 403. Review request raises HumanReviewRequested. | FraudEvidenceHandler, RequestFraudReviewHandler, RecordFraudDecisionHandler, FraudCase |
+| CO-01?02 | Case creation validates jurisdiction and due date; unknown case returns 404. | OpenComplianceCaseHandler, GetComplianceCaseHandler, ComplianceCase |
+| CR-01?02 | Submission requires customer existence, matching totals and required supporting lines. Unknown application returns 404. Submission raises CreditApplicationSubmitted. | SubmitCreditApplicationHandler, GetCreditApplicationStatusHandler, CreditApplication |
+| AI-02?06 | A streaming response switches from HTTP problem before start to SSE error after start. Saved mode can return concealed missing/expired session, stale revision or storage unavailable. | ChatEndpoints, PersistentStateEndpoints, AgentSessionService |
+| AW-01?02 | Bad or unavailable source evidence is an analysis failure; missing saved analysis returns 404. | FraudAnalysisEndpoints, FraudInvestigationService |
+| AW-03?06 | Invalid case or unavailable report can fail before presentation; a 200 workflow status can carry Failed. Status and report use case authorization independently. | InvestigationWorkflowEndpoints, FraudInvestigationWorkflow |
+| AW-07?11 | Approval access requires interactive subject and case rights. On decision, expire with 410 or compete with 409. Same actor/same decision can replay an already committed transition. | PersistentStateEndpoints, HumanApprovalService |
+| KB-01?04 | Upload can return 413 or 415; tenant/ACL can deny access or conceal a document. Retrieval can return an empty array and grounded ask can return supported=false. | KnowledgeEndpoints, PolicyIngestion, PolicyRetrieval, GroundedPolicyAnswer |
+
+The shared banking middleware maps BusinessException validation, not found, conflict and forbidden to 400/404/409/403. HTTP dependencies map to 503 and unexpected failures to 500. [BankingApi](../../orchestration/BankSphere.ServiceDefaults/BankingApi.cs)

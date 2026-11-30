@@ -177,6 +177,15 @@ foreach (var resource in new[] { gateway, customers, accounts, transactions, fra
     }
 }
 
+foreach (var setting in builder.Configuration.GetSection("BankingResources").AsEnumerable(makePathsRelative: true))
+{
+    if (setting.Value is not { } value)
+        continue;
+    var name = $"BankingResources__{setting.Key.Replace(":", "__", StringComparison.Ordinal)}";
+    foreach (var resource in new[] { customers, accounts, transactions, fraud, compliance, credit, ai })
+        resource.WithEnvironment(name, value);
+}
+
 foreach (var setting in builder.Configuration.GetSection("Gateway").AsEnumerable(makePathsRelative: true))
     if (setting.Value is { } value)
         gateway.WithEnvironment($"Gateway__{setting.Key.Replace(":", "__", StringComparison.Ordinal)}", value);

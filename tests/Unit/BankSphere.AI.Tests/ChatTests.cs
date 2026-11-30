@@ -39,7 +39,7 @@ public sealed partial class ChatTests
         var provider = new FakeChatClient { Fraud = true, CallsFraudTools = scenario == "normal" };
         var evidence = new FraudEvidenceFixture(scenario);
         var store = new TrackingFraudStore();
-        using var app = CreateApp(provider, services: services => AddFraudFixture(services, evidence, store));
+        using var app = CreateApp(provider, services: services => AddFraudFixture(services, evidence, store), caseId: evidence.CaseId);
         using var client = Investigator(app);
         using var analyzed = await client.PostAsync($"/api/fraud-cases/{evidence.CaseId}/analyze", null);
         Assert.Equal(HttpStatusCode.OK, analyzed.StatusCode);
@@ -83,7 +83,7 @@ public sealed partial class ChatTests
             Hallucinate = scenario == "hallucinated evidence",
             Failure = scenario == "provider unavailable" ? new InvalidOperationException("private provider payload") : null
         };
-        using var app = CreateApp(provider, services: services => AddFraudFixture(services, evidence, store));
+        using var app = CreateApp(provider, services: services => AddFraudFixture(services, evidence, store), caseId: evidence.CaseId);
         using var client = Investigator(app);
         using var response = await client.PostAsync($"/api/fraud-cases/{evidence.CaseId}/analyze", null);
         Assert.Equal(status, response.StatusCode);
@@ -101,13 +101,13 @@ public sealed partial class ChatTests
     public async Task DenialFromFraudServiceUsesForwardedBearerAndPreventsModelCall()
     {
         using var source = new DeniedEvidenceTransport();
+        var caseId = Guid.NewGuid();
         var provider = new FakeChatClient { Fraud = true };
         using var app = CreateApp(provider, services: services =>
             services.AddHttpClient(FraudReadGateway.CasesClient, client => client.BaseAddress = new Uri("https://evidence.example.test"))
-                .ConfigurePrimaryHttpMessageHandler(() => source));
+                .ConfigurePrimaryHttpMessageHandler(() => source), caseId: caseId);
         using var client = Investigator(app);
         client.DefaultRequestHeaders.Authorization = new("Bearer", "synthetic-evidence-test");
-        var caseId = Guid.NewGuid();
         using var response = await client.PostAsync($"/api/fraud-cases/{caseId}/analyze", null);
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Contains("fraud.evidence_forbidden", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
@@ -139,7 +139,7 @@ public sealed partial class ChatTests
         {
             services.RemoveAll<IFraudReadGateway>();
             services.AddSingleton<IFraudReadGateway>(evidence);
-        });
+        }, caseId: evidence.CaseId);
         void SetDirectory(IWebHostBuilder host) => host.ConfigureAppConfiguration((_, config) =>
             config.AddInMemoryCollection(new Dictionary<string, string?> { ["BankingAi:FraudAnalysisDirectory"] = directory }));
         try
@@ -171,6 +171,23 @@ public sealed partial class ChatTests
         using var client = Reader(app);
         using var response = await client.GetAsync($"/api/fraud-cases/{Guid.NewGuid()}/analysis");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task InvestigatorCannotRunOrReadAnalysisOnAnotherCase()
+    {
+        var provider = new FakeChatClient { Fraud = true };
+        var evidence = new FraudEvidenceFixture("normal");
+        var store = new TrackingFraudStore();
+        using var app = CreateApp(provider, services: services => AddFraudFixture(services, evidence, store), caseId: evidence.CaseId);
+        using var client = Investigator(app);
+        var otherCase = Guid.NewGuid();
+        using var run = await client.PostAsync($"/api/fraud-cases/{otherCase:D}/analyze", null);
+        using var read = await client.GetAsync($"/api/fraud-cases/{otherCase:D}/analysis");
+        Assert.Equal(HttpStatusCode.NotFound, run.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
+        Assert.Equal(0, provider.Calls);
+        Assert.Equal(0, store.Writes);
     }
 
     private static void AddFraudFixture(IServiceCollection services, FraudEvidenceFixture evidence, TrackingFraudStore store)
@@ -377,17 +394,31 @@ public sealed partial class ChatTests
         return client;
     }
 
+    private static readonly string[] FraudFixtureSubjects = ["test-investigator", "test-requester"];
+
     private static WebApplicationFactory<Program> CreateApp(IChatClient provider, Action<BankingAiOptions>? configure = null,
-        Action<IServiceCollection>? services = null) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.ConfigureTestServices(registrations =>
+        Action<IServiceCollection>? services = null, Guid? caseId = null) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {
-            registrations.RemoveAll<IChatClient>();
-            registrations.AddSingleton(provider);
-            registrations.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, TestAuthentication>("test", _ => { });
-            if (configure is not null)
-                registrations.PostConfigure(configure);
-            services?.Invoke(registrations);
-        }));
+            if (caseId is Guid id)
+            {
+                foreach (var subject in FraudFixtureSubjects)
+                {
+                    host.UseSetting($"BankingResources:Subjects:{subject}:Read:FraudCases:0", id.ToString("D"));
+                    host.UseSetting($"BankingResources:Subjects:{subject}:Write:FraudCases:0", id.ToString("D"));
+                }
+            }
+
+            host.ConfigureTestServices(registrations =>
+            {
+                registrations.RemoveAll<IChatClient>();
+                registrations.AddSingleton(provider);
+                registrations.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, TestAuthentication>("test", _ => { });
+                if (configure is not null)
+                    registrations.PostConfigure(configure);
+                services?.Invoke(registrations);
+            });
+        });
 
     private sealed class TestAuthentication(IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger, UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)

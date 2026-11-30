@@ -12,8 +12,9 @@ public sealed class TransactionRepository(TransactionsDbContext context) : ITran
         context.Transactions.Add(transaction);
         await context.SaveChangesAsync(cancellationToken);
     }
-    public Task<BankingTransaction?> FindByExternalReferenceAsync(string source, string reference, CancellationToken cancellationToken) =>
-        context.Transactions.AsNoTracking().AsSplitQuery().SingleOrDefaultAsync(value => value.Source == source && value.ExternalTransactionReference == reference, cancellationToken);
+    public Task<BankingTransaction?> FindByExternalReferenceAsync(Guid accountId, Guid customerId, string source, string reference, CancellationToken cancellationToken) =>
+        context.Transactions.AsNoTracking().AsSplitQuery().SingleOrDefaultAsync(value => value.AccountId == accountId && value.CustomerId == customerId
+            && value.Source == source && value.ExternalTransactionReference == reference, cancellationToken);
     public Task<TransactionDetails?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         Details(context.Transactions.Where(value => value.Id == id)).SingleOrDefaultAsync(cancellationToken);
     private static IQueryable<TransactionDetails> Details(IQueryable<BankingTransaction> query) => query.AsNoTracking().Select(value =>

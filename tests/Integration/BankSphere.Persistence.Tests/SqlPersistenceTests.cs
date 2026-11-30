@@ -125,6 +125,14 @@ public sealed class SqlPersistenceTests(SqlDatabase database) : IClassFixture<Sq
         Assert.Single(await context.Set<OutboxMessage>().Where(message => message.Type == "TransactionCreated.v1").ToListAsync());
         var page = await new GetTransactionsByAccountHandler(new TransactionRepository(context)).Handle(new(record.AccountId, new(1, 1, "amount")), CancellationToken.None);
         Assert.Equal(1, page.TotalCount); Assert.Single(page.Items);
+        await using var otherContext = database.Transactions();
+        var otherHandler = new IngestSimulationHandler(new TransactionRepository(otherContext), new TestAccountGateway(), new FixedClock());
+        var separateAccount = await otherHandler.Handle(command with
+        {
+            Record = record with { AccountId = Guid.NewGuid(), CustomerId = Guid.NewGuid() }
+        }, actor, CancellationToken.None);
+        Assert.False(separateAccount.Replayed);
+        Assert.NotEqual(first.Transaction.Id, separateAccount.Transaction.Id);
     }
 
     [Fact]

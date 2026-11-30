@@ -10,6 +10,7 @@ public static class OpenAccountEndpoint
         group.MapPost("/accounts", async (OpenAccount command, OpenAccountHandler handler, HttpContext http, CancellationToken ct) =>
         {
             var value = await handler.Handle(command, http.User.BankingActor(), ct); return Results.Created($"/accounts/{value.Id}", value);
-        }).RequireAuthorization("banking-operator");
+        }).RequireAuthorization("banking-operator")
+            .RequireBankingReferences<OpenAccount>(command => [(BankingResource.Customers, command.CustomerId, true)]);
     }
 }

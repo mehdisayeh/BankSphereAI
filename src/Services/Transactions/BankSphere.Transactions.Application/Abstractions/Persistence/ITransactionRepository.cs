@@ -5,7 +5,7 @@ namespace BankSphere.Transactions.Application;
 
 public interface ITransactionRepository
 {
-    Task<BankingTransaction?> FindByExternalReferenceAsync(string source, string reference, CancellationToken cancellationToken);
+    Task<BankingTransaction?> FindByExternalReferenceAsync(Guid accountId, Guid customerId, string source, string reference, CancellationToken cancellationToken);
     Task AddAsync(BankingTransaction transaction, CancellationToken cancellationToken);
     Task<TransactionDetails?> FindAsync(Guid id, CancellationToken cancellationToken);
     Task<Page<TransactionDetails>> ByAccountAsync(TransactionFilter filter, CancellationToken cancellationToken);

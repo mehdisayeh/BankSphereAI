@@ -153,6 +153,7 @@ public sealed class EnterpriseResourceGrant
     public Guid[] Customers { get; set; } = [];
     public Guid[] Accounts { get; set; } = [];
     public Guid[] Transactions { get; set; } = [];
+    public Guid[] FraudHistories { get; set; } = [];
     public Guid[] FraudCases { get; set; } = [];
     public Guid[] ComplianceCases { get; set; } = [];
     public Guid[] CreditApplications { get; set; } = [];
