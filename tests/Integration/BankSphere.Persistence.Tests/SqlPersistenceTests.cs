@@ -123,7 +123,7 @@ public sealed class SqlPersistenceTests(SqlDatabase database) : IClassFixture<Sq
         Assert.Equal("simulation.idempotency_conflict", exception.Code);
         Assert.Equal(1, await context.Transactions.CountAsync(value => value.ExternalTransactionReference == record.ExternalReference));
         Assert.Single(await context.Set<OutboxMessage>().Where(message => message.Type == "TransactionCreated.v1").ToListAsync());
-        var page = await new GetTransactionsByAccountHandler(new TransactionRepository(context)).Handle(new(record.AccountId, new(1, 1, "amount")), CancellationToken.None);
+        var page = await new ListTransactionsHandler(new TransactionRepository(context)).ByAccountAsync(new(PageSize: 1, Sort: "amount"), [first.Transaction.Id], record.AccountId, CancellationToken.None);
         Assert.Equal(1, page.TotalCount); Assert.Single(page.Items);
         await using var otherContext = database.Transactions();
         var otherHandler = new IngestSimulationHandler(new TransactionRepository(otherContext), new TestAccountGateway(), new FixedClock());

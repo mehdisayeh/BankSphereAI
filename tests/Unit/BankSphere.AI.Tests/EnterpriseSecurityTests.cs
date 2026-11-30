@@ -7,6 +7,7 @@ using BankSphere.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,8 @@ public sealed partial class ChatTests
         var serviceClient = Guid.NewGuid();
         var actor = Guid.NewGuid();
         var customer = Guid.NewGuid();
+        var account = Guid.NewGuid();
+        var transaction = Guid.NewGuid();
         var issuer = $"https://login.microsoftonline.com/{tenant:D}/v2.0";
         var key = new RsaSecurityKey(signing) { KeyId = "signed-development-fixture" };
         await using var app = Build();
@@ -54,6 +57,21 @@ public sealed partial class ChatTests
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync("/customers", Token(directory: Guid.NewGuid())));
         Assert.Equal(customer, Assert.Single(await CollectionAsync(Token())));
         Assert.Empty(await CollectionAsync(Token(subject: Guid.NewGuid())));
+        Assert.Equal(account, Assert.Single(await CollectionAsync(Token(), "/accounts")));
+        var scopedAccounts = $"/customers/{customer:D}/accounts";
+        Assert.Equal(account, Assert.Single(await CollectionAsync(Token(), scopedAccounts)));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scopedAccounts, Token(subject: Guid.NewGuid())));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync($"/customers/{Guid.NewGuid():D}/accounts", Token()));
+
+        var scopedTransactions = $"/customers/{customer:D}/transactions";
+        var accountTransactions = $"/accounts/{account:D}/transactions";
+        Assert.Equal(transaction, Assert.Single(await CollectionAsync(Token(), "/transactions")));
+        Assert.Equal(transaction, Assert.Single(await CollectionAsync(Token(), scopedTransactions)));
+        Assert.Equal(transaction, Assert.Single(await CollectionAsync(Token(), accountTransactions)));
+        Assert.Empty(await CollectionAsync(Token(subject: Guid.NewGuid()), "/transactions"));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync("/transactions", Token(appOnly: true)));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scopedTransactions, Token(subject: Guid.NewGuid())));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync($"/accounts/{Guid.NewGuid():D}/transactions", Token()));
 
         WebApplication Build()
         {
@@ -65,6 +83,8 @@ public sealed partial class ChatTests
             builder.Configuration["Authentication:Entra:UserClients:0"] = userClient.ToString("D");
             builder.Configuration["Authentication:Entra:ServiceClients:0"] = serviceClient.ToString("D");
             builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:Customers:0"] = customer.ToString("D");
+            builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:Accounts:0"] = account.ToString("D");
+            builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:Transactions:0"] = transaction.ToString("D");
             builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:FraudCases:0"] = customer.ToString("D");
             builder.AddBankingApi();
             builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
@@ -76,9 +96,22 @@ public sealed partial class ChatTests
             var host = builder.Build();
             host.UseBankingApi();
             var resources = host.MapGroup("").RequireBankingResources();
-            resources.MapGet("/customers", (Microsoft.AspNetCore.Http.HttpContext http) =>
+            resources.MapGet("/customers", (HttpContext http) =>
                     http.BankingCollectionReadIds(BankingResource.Customers))
                 .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.Customers);
+            resources.MapGet("/accounts", (HttpContext http) => http.BankingCollectionReadIds(BankingResource.Accounts))
+                .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.Accounts);
+            resources.MapGet("/customers/{customerId:guid}/accounts", (HttpContext http) => http.BankingCollectionReadIds(BankingResource.Accounts))
+                .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.Accounts)
+                .RequireBankingResource(BankingResource.Customers, "customerId");
+            resources.MapGet("/transactions", (HttpContext http) => http.BankingCollectionReadIds(BankingResource.Transactions))
+                .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.Transactions);
+            resources.MapGet("/customers/{customerId:guid}/transactions", (HttpContext http) => http.BankingCollectionReadIds(BankingResource.Transactions))
+                .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.Transactions)
+                .RequireBankingResource(BankingResource.Customers, "customerId");
+            resources.MapGet("/accounts/{accountId:guid}/transactions", (HttpContext http) => http.BankingCollectionReadIds(BankingResource.Transactions))
+                .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.Transactions)
+                .RequireBankingResource(BankingResource.Accounts, "accountId");
             resources.MapGet("/customers/{id:guid}", (Guid id) => id).RequireAuthorization("banking-reader")
                 .RequireBankingResource(BankingResource.Customers);
             resources.MapGet("/customers/{id:guid}/eligibility", (Guid id) => id).RequireAuthorization("banking-reader");
@@ -96,9 +129,9 @@ public sealed partial class ChatTests
             return response.StatusCode;
         }
 
-        async Task<Guid[]> CollectionAsync(string token)
+        async Task<Guid[]> CollectionAsync(string token, string path = "/customers")
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, "/customers");
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             using var response = await client.SendAsync(request);
             response.EnsureSuccessStatusCode();

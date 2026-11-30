@@ -22,7 +22,7 @@ using Xunit;
 
 namespace BankSphere.Identity.IntegrationTests;
 
-public sealed class AuthenticationTests(IdentityFixture fixture) : IClassFixture<IdentityFixture>
+public sealed partial class AuthenticationTests(IdentityFixture fixture) : IClassFixture<IdentityFixture>
 {
     private static readonly string[] EscalatedRoles = ["banking-operator"];
     private static readonly string[] CustomerSummaryProperties = ["customerNumber", "displayName", "id", "kycStatus", "segment", "status", "type"];

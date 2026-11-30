@@ -20,7 +20,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
         builder.Services.AddScoped<IFraudTransactionHistory, FraudTransactionHistoryReader>();
         builder.Services.AddScoped<IngestSimulationHandler>();
-        builder.Services.AddScoped<GetTransactionsByAccountHandler>();
+        builder.Services.AddScoped<ListTransactionsHandler>();
         builder.Services.AddHttpClient<ISimulatorAccountGateway, SimulatorAccountGateway>(client =>
         {
             client.BaseAddress = new Uri(builder.Configuration["Services:Accounts"] ?? "http://localhost:5102");

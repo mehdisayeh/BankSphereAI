@@ -89,8 +89,8 @@ namespace BankSphere.Accounts.Infrastructure.Migrations
 
                     b.Property<string>("ProductCode")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("ProductName")
                         .IsRequired()
@@ -135,6 +135,16 @@ namespace BankSphere.Accounts.Infrastructure.Migrations
                         .HasFilter("[Iban] IS NOT NULL");
 
                     b.HasIndex("PrimaryOwnerId");
+
+                    b.HasIndex("Currency", "Id");
+
+                    b.HasIndex("OpeningDateUtc", "Id");
+
+                    b.HasIndex("ProductCode", "Id");
+
+                    b.HasIndex("Status", "Id");
+
+                    b.HasIndex("Type", "Id");
 
                     b.ToTable("Accounts", "accounts", t =>
                         {
@@ -382,6 +392,10 @@ namespace BankSphere.Accounts.Infrastructure.Migrations
                             b1.HasKey("Id");
 
                             b1.HasIndex("ParentId");
+
+                            b1.HasIndex("CustomerId", "ParentId", "StartDateUtc");
+
+                            SqlServerIndexBuilderExtensions.IncludeProperties(b1.HasIndex("CustomerId", "ParentId", "StartDateUtc"), new[] { "EndDateUtc", "Type" });
 
                             b1.ToTable("BankAccountOwnerships", "accounts");
 

@@ -35,24 +35,20 @@ public static class BankingResourceEndpoints
 
             var rules = metadata.GetOrderedMetadata<ResourceRule>();
             var collection = metadata.GetMetadata<CollectionReadRule>();
-            if (collection is not null)
-            {
-                if (!HttpMethods.IsGet(http.Request.Method) || rules.Count != 0)
-                    return Results.NotFound();
-                http.Features.Set(new CollectionReadScope(collection.Resource,
-                    grants.Ids(collection.Resource, write: false).Where(id => id != Guid.Empty).Distinct().ToArray()));
-                return await next(invocation);
-            }
-            if (rules.Count == 0)
+            if (collection is null ? rules.Count == 0 : !HttpMethods.IsGet(http.Request.Method))
                 return Results.NotFound();
             foreach (var rule in rules)
             {
                 var targets = rule.Resolve(invocation);
-                if (targets.Length == 0 && !rule.IndependentCreation)
+                if (targets.Length == 0 && (!rule.IndependentCreation || collection is not null))
                     return Results.NotFound();
-                if (targets.Any(target => target.Id == Guid.Empty || !grants.Allows(target.Resource, target.Id, target.Write)))
+                if (targets.Any(target => target.Id == Guid.Empty || (collection is not null && target.Write)
+                    || !grants.Allows(target.Resource, target.Id, target.Write)))
                     return Results.NotFound();
             }
+            if (collection is not null)
+                http.Features.Set(new CollectionReadScope(collection.Resource,
+                    grants.Ids(collection.Resource, write: false).Where(id => id != Guid.Empty).Distinct().ToArray()));
             return await next(invocation);
         });
         return group;

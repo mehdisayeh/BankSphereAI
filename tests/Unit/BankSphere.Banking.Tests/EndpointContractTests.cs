@@ -14,8 +14,8 @@ public sealed class EndpointContractTests
 {
     [Theory]
     [InlineData("Customers", "POST /customers banking-operator|GET /customers banking-reader|GET /customers/{id:guid} banking-reader|PUT /customers/{id:guid}/contact banking-operator|GET /customers/{id:guid}/eligibility banking-reader|GET /customers/{id:guid}/fraud-risk banking-reader+fraud-reviewer")]
-    [InlineData("Accounts", "POST /accounts banking-operator|GET /accounts/{id:guid} banking-reader")]
-    [InlineData("Transactions", "POST /simulation/transactions simulator|GET /transactions/{id:guid} banking-reader|GET /accounts/{accountId:guid}/transactions banking-reader|GET /transactions/{id:guid}/fraud-history banking-reader+fraud-reviewer")]
+    [InlineData("Accounts", "POST /accounts banking-operator|GET /accounts banking-reader|GET /accounts/{id:guid} banking-reader|GET /customers/{customerId:guid}/accounts banking-reader")]
+    [InlineData("Transactions", "POST /simulation/transactions simulator|GET /transactions banking-reader|GET /customers/{customerId:guid}/transactions banking-reader|GET /transactions/{id:guid} banking-reader|GET /accounts/{accountId:guid}/transactions banking-reader|GET /transactions/{id:guid}/fraud-history banking-reader+fraud-reviewer")]
     [InlineData("FraudInvestigation", "POST /investigations banking-operator|GET /investigations/{id:guid} banking-reader|POST /investigations/{id:guid}/reviews banking-operator|POST /investigations/{id:guid}/evidence banking-operator|POST /investigations/{id:guid}/decisions fraud-reviewer|GET /investigations/{id:guid}/analysis-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/mcp-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/analysis-status banking-reader+fraud-reviewer")]
     [InlineData("Compliance", "POST /compliance-cases compliance-officer|GET /compliance-cases/{id:guid} compliance-officer")]
     [InlineData("CreditAssessment", "POST /credit-applications banking-operator|GET /credit-applications/{id:guid}/status banking-reader|GET /credit-applications/{id:guid}/mcp-summary banking-reader+credit-officer")]

@@ -11,8 +11,8 @@
 | P07 `/` | Operations / auth | ID-12 | Role-filtered shortcuts and permitted record lookups |
 | P08 `/profile` | Session / auth | ID-09–12 | Profile and Security tabs; change password, revoke sessions, sign out |
 | P09 `/customers` | Customers / R or O | CU-01–02, CU-05 | Search, filter and page readable customers with R. Open the create drawer with O. |
-| P10 `/customers/:id` | Customers / R | CU-02–04 | Overview, Contact, Documents, Eligibility; edit contact for O |
-| P11 `/accounts` | Accounts / R or O | AC-01–02 | Lookup by UUID or open account drawer |
+| P10 `/customers/:id` | Customers / R | CU-02–04, AC-04 | Overview, Contact, Documents, Eligibility and readable Accounts. Edit contact with O. |
+| P11 `/accounts` | Accounts / R or O | AC-01–03 | Search, filter and page readable accounts with R. Open the account drawer with O. |
 | P12 `/accounts/:id` | Accounts / R | AC-02, TX-01 | Overview, Owners, Transactions; link owner and transaction by ID |
 | P13 `/transactions/:id` | Accounts / R | TX-02 | Transaction facts and linked account/customer where authorized |
 | P14 `/investigations` | Fraud / R or O or F | FR-01–02 | Manual opening and case lookup; reviewer-only lookup requires R |
@@ -33,7 +33,7 @@ Use the module breadcrumb, record title, returned status and a context action ba
 
 ## Record layouts
 
-- **P09–10.** Open from sidebar, a returned create result, an account owner or a fraud case. Summary shows customer number, type, segment, status and KYC; Contact and Documents show returned projections; Eligibility reads separately and displays its own result/version. Contact drawer opens from Contact with existing email and phone. Customer Accounts and customer-wide transaction discovery await G02. Risk and contextual chat require approved resource and data-projection rules under G07.
+- **P09–10.** Open from sidebar, a returned create result, an account owner or a fraud case. Summary shows customer number, type, segment, status and KYC. Contact, Documents and Eligibility display their authorized projections. The Accounts tab uses AC-04 and shows the current ownership type for this customer. A Transactions tab can use TX-05 to page readable transactions recorded for this customer. Risk and contextual chat require approved resource and data-projection rules under G07.
 - **P11–13.** Account record shows product/type, status, currency, limits and ownership; balance data is absent from AccountDetails. Owners lists returned ownership links and periods. Transactions maintains filter state in the account route, paginates from TX-01 and opens P13. In P13 show amount/currency, direction, type, status, reference and date from TX-02. Use a detail panel for returned metadata. Keep stale account data visible when the transaction tab fails, with timestamp and retry.
 - **P14–15.** Known case lookup and manual opening. Overview shows case number, related record IDs, severity, priority/risk and due date where returned. Evidence lists immutable evidence references. Review lists reviewer, reason and disposition. AI tabs gate on I and resource authorization and have their own analysis/report loading and error states. Attach/request/decide buttons appear only for authorized operators/reviewers with eligible case state. After each command refresh case version and affected analysis status. Close, assign, notes and audit timeline await G08.
 - **P16–17.** Status view shows application number, requested product, purpose, amount/currency, term, submitted and reviewed dates and officer when present. After submission use the returned application ID; status remains Submitted until backend data changes. O-only users get the creation result without automatic navigation into a reader-only detail.

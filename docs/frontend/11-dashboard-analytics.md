@@ -5,8 +5,8 @@ P07 is a permission-filtered launch page with profile and task shortcuts. For I,
 | Metric or chart | Meaning and source | Current availability | Required proposed aggregation |
 | --- | --- | --- | --- |
 | Customer count | Customer records in scope | No count/list | Customer read model with status and as-of |
-| Account status breakdown | Accounts by returned lifecycle state | Detail only | Account counts grouped by status and currency where applicable |
-| Transaction count | TX-01 totalCount for account and status/date filter | Account scoped, R, refresh with active grid | Global authorized counts by date/status |
+| Account status breakdown | Accounts by returned lifecycle state | AC-03 provides read-scoped totals per filter | Approved aggregate counts grouped by status and currency where applicable |
+| Transaction count | TX-01 and TX-04–05 totalCount for active filters | Exact transaction grant scope, R, refresh with active grid | Portfolio aggregation and time-series metrics |
 | Volume and trends | Aggregate transaction amounts by currency and date | No volume or series | Count and amount grouped by date/currency/status; no cross-currency sum |
 | Suspicious activity | Detection rule matches | Event only | Monitoring read model with event time, rule and dedupe key |
 | Open fraud and severity | Active cases by severity | Detail only | Case read model and as-of active counts |

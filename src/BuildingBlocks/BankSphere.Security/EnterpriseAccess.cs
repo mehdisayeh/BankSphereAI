@@ -108,8 +108,8 @@ public sealed class EnterpriseAccess
         var raw = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
         var route = raw is null ? null : "/" + raw.Trim('/');
         var read = HttpMethods.IsGet(context.Request.Method);
-        if (route == "/customers")
-            return read; // Customers independently restricts the collection to the verified subject's customer IDs.
+        if (route is "/customers" or "/accounts" or "/transactions")
+            return read; // The owning service independently restricts its directory to the verified subject's resource IDs.
         if (route is "/api/ai/chat" or "/api/ai/chat/stream" or "/api/ai/sessions" or "/api/ai/sessions/{id:guid}"
             or "/api/ai/sessions/{id:guid}/chat")
             return true; // Session repository enforces ownership before retrieving history.
@@ -122,12 +122,18 @@ public sealed class EnterpriseAccess
 
         if (!Resources.TryGetValue(subject, out var grant))
             return false;
-        var key = route == "/accounts/{accountId:guid}/transactions" ? "accountId" : "id";
+        var key = route switch
+        {
+            "/accounts/{accountId:guid}/transactions" => "accountId",
+            "/customers/{customerId:guid}/accounts" or "/customers/{customerId:guid}/transactions" => "customerId",
+            _ => "id"
+        };
         if (!Guid.TryParse(context.Request.RouteValues[key]?.ToString(), out var id) || id == Guid.Empty)
             return false;
         return route switch
         {
             "/customers/{id:guid}" or "/customers/{id:guid}/eligibility" => read && grant.Customers.Contains(id),
+            "/customers/{customerId:guid}/accounts" or "/customers/{customerId:guid}/transactions" => read && grant.Customers.Contains(id),
             "/customers/{id:guid}/fraud-risk" => read && Staff(context.User) && grant.Customers.Contains(id),
             "/customers/{id:guid}/contact" => HttpMethods.IsPut(context.Request.Method) && grant.Customers.Contains(id),
             "/accounts/{id:guid}" or "/accounts/{accountId:guid}/transactions" => read && grant.Accounts.Contains(id),

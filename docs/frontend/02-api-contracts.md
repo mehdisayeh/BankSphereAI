@@ -18,6 +18,20 @@ The listed policy is required for entry. Banking record routes and linked create
 
 `Page<CustomerSummary>` returns `items`, `pageNumber`, `pageSize` and `totalCount`. Counts include only matches visible under the caller’s customer read grants. A page beyond the last returns empty items and the filtered total. A caller with no read grants receives zero matches. Invalid parameters return 400, unauthenticated callers receive 401, and callers missing the reader policy receive 403. The response is private to the authenticated call and uses `Cache-Control: no-store`.
 
+### AC-03 and AC-04 account directory queries
+
+| Parameter | Contract |
+| --- | --- |
+| `search` | Optional trimmed text up to 64 characters. Matches an account number prefix or exact account UUID, IBAN or BIC. IBAN accepts spaces and lowercase letters. BIC lookup accepts lowercase letters. |
+| `type` | `Current`, `Savings` or `Business`. All filters are optional and combine with AND. |
+| `productCode` | Exact product code, up to 250 characters. SQL collation controls account number and product code comparisons. |
+| `currency` | Supported three-letter currency code. Normalized to uppercase. |
+| `status` | `Pending`, `Active`, `Suspended`, `Frozen` or `Closed`. |
+| `pageNumber`, `pageSize` | Default 1 and 25. Supported ranges are 1–100000 and 1–100. |
+| `sort`, `descending` | Sort by `accountNumber` (default), `productCode`, `type`, `currency`, `status` or `openedAt`. Default direction and ID tie-breaker are ascending. Enum sorting uses the declared enum order. |
+
+`Page<AccountSummary>` has the same pagination shape and empty-page behavior as CU-05. Totals include only matching, readable accounts. AC-04 also requires access to the named customer and returns only currently linked accounts. Its `customerOwnershipType` is the requested customer's `Primary`, `Joint` or `Authorized` relationship. AC-03 returns null for that field. Both routes omit balances, transaction limits and other owner IDs. AC-04 uses the existing 404 behavior for a missing or resource-denied customer and Entra's existing 403 allowlist behavior. Failure to contact Customers can return 503. Successful directory responses use `Cache-Control: no-store`.
+
 | ID | Service | Method | Gateway route | Policy | Request | Response | Success | Frontend usage |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | ID-01 | identity | GET | `/identity/antiforgery` | public | - | requestToken, headerName | 200 | Load CSRF |
@@ -42,9 +56,13 @@ The listed policy is required for entry. Banking record routes and linked create
 | CU-05 | customers | GET | `/customers` | R | Query parameters | Page<CustomerSummary> | 200 | List and search readable customers |
 | AC-01 | accounts | POST | `/accounts` | O | OpenAccount | AccountDetails | 201 | Open account |
 | AC-02 | accounts | GET | `/accounts/{id:guid}` | R | - | AccountDetails | 200 | Read account |
+| AC-03 | accounts | GET | `/accounts` | R | Query parameters | Page<AccountSummary> | 200 | List and search readable accounts |
+| AC-04 | accounts | GET | `/customers/{customerId:guid}/accounts` | R | Query parameters | Page<AccountSummary> | 200 | Browse readable accounts linked to a readable customer |
 | TX-01 | transactions | GET | `/accounts/{accountId:guid}/transactions` | R | - | Page<TransactionDetails> | 200 | Browse account transactions |
 | TX-02 | transactions | GET | `/transactions/{id:guid}` | R | - | TransactionDetails | 200 | Read transaction |
 | TX-03 | transactions | POST | `/simulation/transactions` | S | IngestSimulation | TransactionDetails | 200 / 201 | Simulation tooling only |
+| TX-04 | transactions | GET | `/transactions` | R | Transaction directory query | Page<TransactionSummary> | 200 | Browse readable transactions |
+| TX-05 | transactions | GET | `/customers/{customerId:guid}/transactions` | R | Transaction directory query | Page<TransactionSummary> | 200 | Browse readable transactions recorded for this customer |
 | FR-01 | fraudinvestigation | POST | `/investigations` | O | OpenFraudInvestigation | FraudDetails | 201 | Open investigation |
 | FR-02 | fraudinvestigation | GET | `/investigations/{id:guid}` | R | - | FraudDetails | 200 | Read investigation |
 | FR-03 | fraudinvestigation | POST | `/investigations/{id:guid}/evidence` | O | AttachFraudEvidence | FraudDetails | 200 | Attach evidence |
@@ -78,7 +96,10 @@ The listed policy is required for entry. Banking record routes and linked create
 
 ## Request and response rules
 
-- IDs denote the record named in the route. Account transactions accept `pageNumber` (1–100000, default 1), `pageSize` (1–100, default 25), `sort` (date or amount, default date), `descending` (default true), `status`, and UTC `fromUtc` and `toUtc`; the response has items, pageNumber, pageSize and totalCount. CU-05 uses the customer directory query above. Pending approvals accept optional UUID `before`, up to 25 permitted entries.
+- Transaction directory queries accept `search` (trimmed, up to 100 characters), `accountId`, `customerId`, `type`, `direction`, `status`, `currency`, inclusive `minAmount` and `maxAmount`, and inclusive UTC `fromUtc` and `toUtc`. Search matches the exact UUID (the stored internal transaction reference) or an external reference prefix under the database collation. Amount bounds are nonnegative, ordered, fit SQL decimal(19,4), and apply to stored amounts. Use a currency filter for a single-currency range.
+- `pageNumber` defaults to 1 (1–100000) and `pageSize` defaults to 25 (1–100). `sort` supports `date` (default), `amount`, `type`, `direction`, `status`, `currency` and `externalReference`. `descending` defaults to true. Equal sort keys use ascending transaction UUID order in SQL Server. Pages contain `items`, `pageNumber`, `pageSize` and `totalCount`.
+- All three routes require exact transaction read grants. TX-01 and TX-05 also require the named parent read grant and intersect any query filters with the route scope. TX-05 uses the customer ID recorded on the transaction. A granted scope with no matching readable rows returns an empty page. Resource-denied parents return 404 in local Identity mode and 403 under the existing Entra allowlist. Successful responses use `Cache-Control: no-store`.
+- IDs denote the record named in the route. TX-01 and TX-04–05 use the transaction directory query above. CU-05 and AC-03–04 use the corresponding directory queries above. Pending approvals accept optional UUID `before`, up to 25 permitted entries.
 - Authorization request supplies client_id, response_type=code, redirect_uri, scope, state, code_challenge and code_challenge_method=S256. Send token requests as application/x-www-form-urlencoded with grant_type, client_id, code, code_verifier, redirect_uri or refresh_token as appropriate. ID-01, ID-03 and ID-04 require cookie-aware handling. See [security](13-frontend-architecture.md).
 - Banking JSON uses camel case and string enum serialization. Use [forms](07-forms-and-validation.md) for constraints and [domain workflows](09-business-workflows.md) for side effects. CU-04 and FR-03–05 require expectedVersion. AW-09–11 require checkpointVersion. Saved chat requires revision. Simulator replay uses the existing source record identity and payload equality. Most other creates have no general idempotency key. Knowledge upload can return changed=false.
 - Treat 401 as a failed authentication challenge and 403 as denial. Handle 400 binding/validation, 404 absent or concealed records, 409 state/version conflicts, 413 body limits, 415 unsupported media, 429 throttling and 5xx upstream failures. AI chat additionally maps invalid input to 400, budget to 422, invalid provider output to 502, unavailable to 503 and timeout to 504. Approval expiration can return 410. Gateway-origin errors carry correlationId. Use stable service codes where present and preserve the response status when a body is empty. A malformed route UUID can fail routing before service validation.
@@ -127,6 +148,7 @@ data: {}
 Declarations below retain CLR types and names from the source. Use camel case for JSON keys. Nullable types and defaulted values appear as in the declarations.
 
 - [AccountDetails](../../src/Services/Accounts/BankSphere.Accounts.Application/DTOs/AccountDetails.cs) - `Guid Id, string AccountNumber, string? Iban, string? Bic, AccountType Type, AccountStatus Status, string ProductCode, string ProductName, string Currency, Guid PrimaryOwnerId, string BranchId, string Purpose, decimal DailyTransactionLimit, decimal MonthlyTransactionLimit, DateTimeOffset OpenedAtUtc, DateTimeOffset? ActivatedAtUtc, DateTimeOffset? ClosedAtUtc, long Version, IReadOnlyList<OwnerDetails> Owners`
+- [AccountSummary](../../src/Services/Accounts/BankSphere.Accounts.Application/DTOs/AccountSummary.cs) - `Guid Id, string AccountNumber, string? Iban, string? Bic, string ProductCode, string ProductName, AccountType Type, string Currency, AccountStatus Status, OwnershipType? CustomerOwnershipType`
 - [Address](../../src/BuildingBlocks/BankSphere.SharedKernel/ValueObjects/Address.cs) - `string Street, string City, string? Region, string PostalCode, string Country`
 - [AddressDetails](../../src/Services/Customers/BankSphere.Customers.Application/DTOs/AddressDetails.cs) - `string Type, string Street, string City, string? Region, string PostalCode, string Country, DateTimeOffset FromUtc, DateTimeOffset? ToUtc`
 - [AgentSession](../../src/AI/BankSphere.AI.Contracts/PersistentStateContracts.cs) - `Guid Id, string AuthorizedUserId, long Revision, DateTimeOffset CreatedAtUtc, DateTimeOffset ExpiresAtUtc, IReadOnlyList<AgentSessionMessage> Messages`
@@ -185,6 +207,7 @@ Declarations below retain CLR types and names from the source. Use camel case fo
 - [SessionChatResponse](../../src/AI/BankSphere.AI.Contracts/PersistentStateContracts.cs) - `BankingSupportAnswer Answer, long Revision`
 - [SimulatorRecord](../../src/Services/Transactions/BankSphere.Transactions.Domain/Aggregates/BankingTransaction/SimulatorRecord.cs) - `string Source, string ExternalReference, Guid AccountId, Guid CustomerId, TransactionType Type, TransactionStatus Status, TransactionDirection Direction, Money Amount, Money OriginalAmount, string? ExchangeRateReference, DateTimeOffset TransactionDateUtc, DateTimeOffset? BookingDateUtc, DateOnly ValueDate, MerchantDetails? Merchant, CounterpartyDetails? Counterparty, PaymentInstrumentReference Instrument, string PaymentChannel, string PaymentMethod, string PaymentScheme, string Description, string? RemittanceInformation, string? TerminalId, string? DeviceReference, string? IpAddressReference, string? GeoLocationReference, string InitiationChannel, string SimulatorBatchId, string SimulationScenarioId`
 - [SubmitCreditApplication](../../src/Services/CreditAssessment/BankSphere.CreditAssessment.Application/Features/SubmitCreditApplication/SubmitCreditApplication.cs) - `Guid CustomerId, string LoanProductId, string LoanPurpose, decimal RequestedAmount, string Currency, int TermMonths, string EmploymentType, decimal MonthlyIncome, decimal MonthlyExpenses, decimal MonthlyDebtPayments, decimal HousingExpenses, string SubmissionChannel, IReadOnlyList<IncomeInput> IncomeSources, IReadOnlyList<DebtInput> ExistingDebts, IReadOnlyList<ObligationInput> Obligations, IReadOnlyList<DocumentInput> Documents`
+- [TransactionSummary](../../src/Services/Transactions/BankSphere.Transactions.Application/DTOs/TransactionSummary.cs) - `Guid Id, Guid AccountId, Guid CustomerId, string ExternalReference, TransactionType Type, TransactionDirection Direction, decimal Amount, string Currency, TransactionStatus Status, DateTimeOffset TransactionDateUtc`
 - [TransactionDetails](../../src/Services/Transactions/BankSphere.Transactions.Application/DTOs/TransactionDetails.cs) - `Guid Id, Guid AccountId, Guid CustomerId, string ExternalReference, TransactionType Type, TransactionStatus Status, TransactionDirection Direction, decimal Amount, string Currency, DateTimeOffset TransactionDateUtc, string Source, string SimulatorBatchId, string SimulationScenarioId, bool IsSynthetic`
 - [TransactionRiskSignal](../../src/Services/Transactions/BankSphere.Transactions.Domain/Aggregates/BankingTransaction/TransactionRiskSignal.cs) - `Guid Id, string Code, string Severity, string EvidenceReference, DateTimeOffset DetectedAtUtc`
 - [UpdateCustomerContact](../../src/Services/Customers/BankSphere.Customers.Application/Features/UpdateCustomerContact/UpdateCustomerContact.cs) - `string Email, string? Phone, long ExpectedVersion`
@@ -222,9 +245,12 @@ The index identifies checked-in examples, including negative requests. Collectio
 | CU-05 | Browse readable customers; Search and filter readable customers |
 | AC-01 | Open account without a token; Open a synthetic current account; Reject unknown customer when opening an account |
 | AC-02 | Account without a token; Read captured account; Read seeded account |
+| AC-03 | Browse readable accounts |
+| AC-04 | Browse readable accounts for the seeded customer |
 | TX-01 | Account history without a token; Filter and sort account transactions; Reject an oversized transaction page |
 | TX-02 | Transaction without a token; Read captured transaction; Read seeded transaction |
 | TX-03 | Ingest transaction without a token; Ingest a booked synthetic transaction; Replay identical ingestion |
+| TX-04–05 | Search readable transactions by ID; List readable transactions for the seeded customer |
 | FR-01 | Open investigation without a token; Open manual investigation; Reject duplicate active investigation |
 | FR-02 | Investigation without a token; Read captured investigation; Poll known monitored investigation |
 | FR-03 | Attach evidence without a token; Attach synthetic evidence |
@@ -401,7 +427,7 @@ Double-braced values below are Postman substitutions. The collection contains ad
 | CU-01 | Requires at least one tax residence and a valid customer profile; use returned customer ID. CustomerCreated is a domain event. | CreateCustomerHandler, Customer |
 | CU-02?04 | Detail 404 on missing customer; eligibility can report exists=false. Contact changes can fail with optimistic conflict. | GetCustomerByIdHandler, GetCustomerEligibilityHandler, UpdateCustomerContactHandler |
 | AC-01?02 | Unknown customer/account can produce 404, customer dependency failure 503 and invalid limits 400. Open stores an account and returns its ID. | OpenAccountHandler, GetAccountByIdHandler, BankAccount |
-| TX-01?03 | Invalid page, sort, dates or input produce validation failure; missing transaction can produce 404. Identical simulation replay returns 200 and conflicting content returns 409; accepted new ingest emits TransactionCreated.v1. | GetTransactionsByAccountHandler, GetTransactionByIdHandler, IngestSimulationHandler |
+| TX-01–05 | Invalid page, sort, dates or input produce validation failure; missing transaction can produce 404. Identical simulation replay returns 200 and conflicting content returns 409; accepted new ingest emits TransactionCreated.v1. | ListTransactionsHandler, GetTransactionByIdHandler, IngestSimulationHandler |
 | FR-01?02 | Transaction facts supply customer, account and currency; missing facts or case can produce 404. Invalid amount, duplicate active investigation and dependency failures have distinct recovery. | OpenFraudInvestigationHandler, GetFraudInvestigationHandler |
 | FR-03?05 | Invalid hash/evidence is validation failure, stale or inactive state can produce 409 and an unassigned decision returns 403. Review request raises HumanReviewRequested. | FraudEvidenceHandler, RequestFraudReviewHandler, RecordFraudDecisionHandler, FraudCase |
 | CO-01?02 | Case creation validates jurisdiction and due date; unknown case returns 404. | OpenComplianceCaseHandler, GetComplianceCaseHandler, ComplianceCase |

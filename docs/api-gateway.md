@@ -31,8 +31,8 @@ GUID.
 | banksphere-customers-api | GET | `/customers`, `/customers/{id}`, `/customers/{id}/eligibility` | banking-reader |
 | banksphere-customers-api | PUT | `/customers/{id}/contact` | banking-operator |
 | banksphere-accounts-api | POST | `/accounts` | banking-operator |
-| banksphere-accounts-api | GET | `/accounts/{id}` | banking-reader |
-| banksphere-transactions-api | GET | `/transactions/{id}`, `/accounts/{accountId}/transactions` | banking-reader |
+| banksphere-accounts-api | GET | `/accounts`, `/accounts/{id}`, `/customers/{customerId}/accounts` | banking-reader |
+| banksphere-transactions-api | GET | `/transactions`, `/transactions/{id}`, `/customers/{customerId}/transactions`, `/accounts/{accountId}/transactions` | banking-reader |
 | banksphere-transactions-api | POST | `/simulation/transactions` | simulator |
 | banksphere-fraudinvestigation-api | POST | `/investigations`, `/investigations/{id}/evidence`, `/investigations/{id}/reviews` | banking-operator |
 | banksphere-fraudinvestigation-api | GET | `/investigations/{id}` | banking-reader |

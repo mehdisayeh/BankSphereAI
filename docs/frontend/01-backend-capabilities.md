@@ -16,8 +16,9 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Authorized customer directory | Customers | CU-05 | Implemented | Search, filters, stable ordering and totals apply to exact customer read grants |
 | Fraud-risk facts | Customers | G07 | Implemented downstream | Reader and reviewer downstream; internal AI input |
 | Open and read an account | Accounts | AC-01–02 | Implemented | Customer existence check, aggregate rules, internal balance model; no balance fields in account response |
-| Account lifecycle and customer account discovery | Accounts | G02,G06 | Partial/internal | Aggregate ownership, status and restriction model; Gateway create/detail only |
-| Account-scoped transaction history and lookup | Transactions | TX-01–02 | Implemented | SQL paging, supported filters and sort |
+| Authorized account directory | Accounts | AC-03–04 | Implemented | Search readable accounts globally or by a readable customer's current ownership |
+| Account lifecycle | Accounts | G06 | Partial/internal | Aggregate ownership, status and restriction model |
+| Transaction directory, scoped history and lookup | Transactions | TX-01–02, TX-04–05 | Implemented | Exact transaction read grants, SQL search, filters and stable paging |
 | Synthetic ingestion | Transactions | TX-03 | Implemented | Simulator policy, replay handling and TransactionCreated outbox |
 | Fraud transaction history | Transactions | G07 | Implemented downstream | Restricted data projection for fraud analysis |
 | Production payments and transfers | Transactions | G15 | Future | Payment initiation and ledger orchestration would be separate commands |

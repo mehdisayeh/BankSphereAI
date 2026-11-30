@@ -16,3 +16,7 @@ Each authenticated role can open P07 and P08. Use the catalog policy predicate f
 The banking APIs require an explicit resource grant in addition to the applicable policies. Use role claims to decide which entry points to show. Use the service response to decide whether a known record can be opened or changed. A customer link in the Identity profile, a relationship in a response, and an assigned reviewer field each have their own meaning and confer no general record access. See the [resource authorization rules](../resource-authorization.md).
 
 Show the customer directory to R. Its list and selection controls contain only customers with a read grant. A customer write grant alone does not make the record discoverable. New records appear after the approved read grant is provisioned.
+
+Show the transaction directory to R. Each row requires an exact transaction read grant. Customer and account transaction tabs also require a read grant for the named parent.
+
+Show the account directory to R. A customer's Accounts tab requires a customer read grant and lists only current ownership links to accounts that the caller can read. A new account appears after an account read grant is provisioned.

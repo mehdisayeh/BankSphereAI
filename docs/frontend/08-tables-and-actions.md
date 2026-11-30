@@ -5,7 +5,9 @@
 | Customer directory and pickers / CU-05 | Customer number, display name, type, segment, lifecycle status and KYC status | Server search, sort, filter and page. Reset to page 1 when criteria change. Open records with R and keep contact terms out of shareable URLs. |
 | Customer contacts/documents / CU-02 | Contact type/value/verified; document type/country/expiry/verified; issue date | Local returned collections only; edit contact with R+O; no document write |
 | Account owners / AC-02 | Customer ID, ownership type, start/end UTC | Local returned collection; open customer with R |
-| Account transactions / TX-01 | Timestamp, type, direction, amount/currency, status; external reference | Date desc default, date/amount sort, status/time filters and server pagination. Open TX-02, no text search or account-wide metrics |
+| Account directory and customer Accounts tab / AC-03–04 | Account number, product, type, currency and status. Show the requested customer's ownership type on AC-04. | Server search, filters, sorting and pagination. Reset page when criteria change. Keep identifier search terms out of shareable URLs. |
+| Account transactions / TX-01 | Timestamp, type, direction, amount/currency, status; external reference | Date desc default, identifier search, shared transaction filters and server pagination. Open TX-02. |
+| Transaction directories / TX-04–05 | Timestamp, type, direction, amount/currency, status, external reference, account and customer links | Use the shared query and exact-grant totals. Customer route fixes the recorded customer. |
 | Investigation evidence / FR-02 | Type, source, collection time, description; reference and integrity hash | Local returned collection. Open evidence metadata, keep protected reference as text. No download contract |
 | Investigation reviews / FR-02 | Reviewer, reason, request time, decision; decision time | Local returned collection. Decision applies to latest pending review only |
 | Pending AI approvals / AW-07 | Case, status, due time, workflow reference; checkpoint version | Server-defined order, before cursor, ≤25. Open drawer, fetch current item |

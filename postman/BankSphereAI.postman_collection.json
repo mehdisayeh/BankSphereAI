@@ -11120,6 +11120,76 @@
           "name": "Accounts",
           "item": [
             {
+              "id": "d9182811-106b-4830-b367-2a10c33359ab",
+              "name": "Browse readable accounts",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) {",
+                      "  const page = pm.response.json();",
+                      "  pm.test(\"Readable summary page\", function () {",
+                      "    pm.expect(page.pageNumber).to.eql(1);",
+                      "    pm.expect(page.pageSize).to.eql(5);",
+                      "    pm.expect(page.totalCount).to.be.at.least(page.items.length);",
+                      "    pm.expect(page.items.length).to.be.at.most(5);",
+                      "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+                      "    page.items.forEach(function (item) {",
+                      "      pm.expect(item).to.have.all.keys(\"id\", \"accountNumber\", \"iban\", \"bic\", \"productCode\", \"productName\", \"type\", \"currency\", \"status\", \"customerOwnershipType\");",
+                      "      pm.expect(item.customerOwnershipType).to.eql(null);",
+                      "    });",
+                      "  });",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{accountsClientUrl}}/accounts?search=ACC-&currency=EUR&pageNumber=1&pageSize=5&sort=accountNumber",
+                "description": "Uses the active banking-reader bearer. Requires exact account read grants for populated results. Search also supports exact UUID, IBAN and BIC."
+              }
+            },
+            {
+              "id": "d9061a93-a41f-4733-8900-c3f077d83345",
+              "name": "Browse readable accounts for the seeded customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) {",
+                      "  const page = pm.response.json();",
+                      "  pm.test(\"Readable summary page\", function () {",
+                      "    pm.expect(page.pageNumber).to.eql(1);",
+                      "    pm.expect(page.pageSize).to.eql(5);",
+                      "    pm.expect(page.totalCount).to.be.at.least(page.items.length);",
+                      "    pm.expect(page.items.length).to.be.at.most(5);",
+                      "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+                      "    page.items.forEach(function (item) {",
+                      "      pm.expect(item).to.have.all.keys(\"id\", \"accountNumber\", \"iban\", \"bic\", \"productCode\", \"productName\", \"type\", \"currency\", \"status\", \"customerOwnershipType\");",
+                      "      pm.expect(item.customerOwnershipType).to.be.oneOf([\"Primary\", \"Joint\", \"Authorized\"]);",
+                      "    });",
+                      "  });",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{accountsClientUrl}}/customers/{{seedCustomerId}}/accounts?pageNumber=1&pageSize=5&sort=openedAt&descending=true",
+                "description": "Provision a read grant for seedCustomerId in Accounts and Customers. A populated page also requires read grants on the linked accounts."
+              }
+            },
+            {
               "id": "ae2f6f1f-0e12-42f2-8200-000000000200",
               "name": "Read seeded account",
               "event": [
@@ -11540,6 +11610,123 @@
                     "url": "{{transactionsClientUrl}}/simulation/transactions",
                     "description": ""
                   }
+                }
+              ]
+            },
+            {
+              "name": "Transaction directory",
+              "item": [
+                {
+                  "id": "d53c4184-a98a-4058-889d-09d8b3d70274",
+                  "name": "Search readable transactions by ID",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const page = pm.response.json();",
+                          "  pm.test(\"Transaction summary page\", function () {",
+                          "    pm.expect(page).to.include.keys([\"items\", \"pageNumber\", \"pageSize\", \"totalCount\"]);",
+                          "    pm.expect(page.items.length).to.be.at.most(page.pageSize);",
+                          "    pm.expect(page.totalCount).to.be.at.least(page.items.length);",
+                          "    page.items.forEach(function (item) {",
+                          "      pm.expect(item).to.have.all.keys([\"id\", \"accountId\", \"customerId\", \"externalReference\", \"type\", \"direction\", \"amount\", \"currency\", \"status\", \"transactionDateUtc\"]);",
+                          "      pm.expect(item.id).to.eql(pm.environment.get(\"seedTransactionId\"));",
+                          "    });",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{transactionsClientUrl}}/transactions?search={{seedTransactionId}}&pageSize=5",
+                      "host": [
+                        "{{transactionsClientUrl}}"
+                      ],
+                      "path": [
+                        "transactions"
+                      ],
+                      "query": [
+                        {
+                          "key": "search",
+                          "value": "{{seedTransactionId}}"
+                        },
+                        {
+                          "key": "pageSize",
+                          "value": "5"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "id": "83befe45-cd48-47d5-bcd4-151cc1f7e2f0",
+                  "name": "List readable transactions for the seeded customer",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const page = pm.response.json();",
+                          "  pm.test(\"Transaction summary page\", function () {",
+                          "    pm.expect(page).to.include.keys([\"items\", \"pageNumber\", \"pageSize\", \"totalCount\"]);",
+                          "    pm.expect(page.items.length).to.be.at.most(page.pageSize);",
+                          "    pm.expect(page.totalCount).to.be.at.least(page.items.length);",
+                          "    page.items.forEach(function (item) {",
+                          "      pm.expect(item).to.have.all.keys([\"id\", \"accountId\", \"customerId\", \"externalReference\", \"type\", \"direction\", \"amount\", \"currency\", \"status\", \"transactionDateUtc\"]);",
+                          "      pm.expect(item.customerId).to.eql(pm.environment.get(\"seedCustomerId\")); pm.expect(item.accountId).to.eql(pm.environment.get(\"seedAccountId\")); pm.expect(item.status).to.eql(\"Booked\");",
+                          "    });",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{transactionsClientUrl}}/customers/{{seedCustomerId}}/transactions?accountId={{seedAccountId}}&status=Booked&sort=amount&pageSize=5",
+                      "host": [
+                        "{{transactionsClientUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{seedCustomerId}}",
+                        "transactions"
+                      ],
+                      "query": [
+                        {
+                          "key": "accountId",
+                          "value": "{{seedAccountId}}"
+                        },
+                        {
+                          "key": "status",
+                          "value": "Booked"
+                        },
+                        {
+                          "key": "sort",
+                          "value": "amount"
+                        },
+                        {
+                          "key": "pageSize",
+                          "value": "5"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
                 }
               ]
             },

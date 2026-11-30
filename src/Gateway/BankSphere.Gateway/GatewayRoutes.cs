@@ -87,7 +87,11 @@ internal static class GatewayRoutes
         Map("customers", "GET", "/customers/{id:guid}/eligibility", reader);
         Map("customers", "PUT", "/customers/{id:guid}/contact", writer);
         Map("accounts", "POST", "/accounts", writer);
+        Map("accounts", "GET", "/accounts", reader);
         Map("accounts", "GET", "/accounts/{id:guid}", reader);
+        Map("accounts", "GET", "/customers/{customerId:guid}/accounts", reader);
+        Map("transactions", "GET", "/transactions", reader);
+        Map("transactions", "GET", "/customers/{customerId:guid}/transactions", reader);
         Map("transactions", "GET", "/accounts/{accountId:guid}/transactions", reader);
         Map("transactions", "GET", "/transactions/{id:guid}", reader);
         Map("transactions", "POST", "/simulation/transactions", "simulator");

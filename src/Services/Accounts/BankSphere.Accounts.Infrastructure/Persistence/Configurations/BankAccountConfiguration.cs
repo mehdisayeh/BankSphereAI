@@ -17,6 +17,12 @@ public sealed class BankAccountConfiguration : IEntityTypeConfiguration<BankAcco
         builder.Property(value => value.Iban).HasConversion(value => value == null ? null : value.Value, value => value == null ? null : new Iban(value)).HasMaxLength(34);
         builder.HasIndex(value => value.Iban).IsUnique().HasFilter("[Iban] IS NOT NULL");
         builder.HasIndex(value => value.PrimaryOwnerId);
+        builder.Property(value => value.ProductCode).HasMaxLength(250);
+        builder.HasIndex(value => new { value.ProductCode, value.Id });
+        builder.HasIndex(value => new { value.Type, value.Id });
+        builder.HasIndex(value => new { value.Currency, value.Id });
+        builder.HasIndex(value => new { value.Status, value.Id });
+        builder.HasIndex(value => new { value.OpeningDateUtc, value.Id });
         BankingMapping.Money(builder.OwnsOne(value => value.DailyTransactionLimit));
         builder.Navigation(value => value.DailyTransactionLimit).IsRequired();
         BankingMapping.Money(builder.OwnsOne(value => value.MonthlyTransactionLimit));
@@ -24,6 +30,8 @@ public sealed class BankAccountConfiguration : IEntityTypeConfiguration<BankAcco
         builder.OwnsMany(value => value.Ownerships, owned =>
         {
             BankingMapping.Child(owned, "accounts", "BankAccountOwnerships");
+            owned.HasIndex(nameof(AccountOwnership.CustomerId), "ParentId", nameof(AccountOwnership.StartDateUtc))
+                .IncludeProperties(nameof(AccountOwnership.EndDateUtc), nameof(AccountOwnership.Type));
         });
         builder.OwnsMany(value => value.Mandates, owned =>
         {

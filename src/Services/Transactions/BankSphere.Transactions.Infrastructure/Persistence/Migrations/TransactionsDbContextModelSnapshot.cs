@@ -184,7 +184,13 @@ namespace BankSphere.Transactions.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ExternalTransactionReference");
+
+                    b.HasIndex("TransactionDateUtc", "Id");
+
                     b.HasIndex("AccountId", "TransactionDateUtc", "Id");
+
+                    b.HasIndex("CustomerId", "TransactionDateUtc", "Id");
 
                     b.HasIndex("AccountId", "CustomerId", "Source", "ExternalTransactionReference")
                         .IsUnique();

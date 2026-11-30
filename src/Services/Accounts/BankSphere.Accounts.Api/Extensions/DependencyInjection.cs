@@ -19,6 +19,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IAccountRepository, AccountRepository>();
         builder.Services.AddScoped<OpenAccountHandler>();
         builder.Services.AddScoped<GetAccountByIdHandler>();
+        builder.Services.AddScoped<ListAccountsHandler>();
         builder.Services.AddHttpClient<ICustomerEligibilityGateway, CustomerEligibilityGateway>(client =>
         {
             client.BaseAddress = new Uri(builder.Configuration["Services:Customers"] ?? "http://localhost:5101");

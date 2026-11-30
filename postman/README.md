@@ -148,12 +148,16 @@ route bindings.
   primary login. Other folders cover onboarding, authorization, idempotency,
   monitoring, fraud and compliance and credit. Requests automatically capture
   IDs and concurrency versions for subsequent requests. For transaction
-  pagination examples, run **Transactions / Account history and pagination**.
+  pagination examples, run **Transactions / Account history and pagination**. Run **Transactions / Transaction directory** for global UUID search and customer-scoped filtering. Provision exact read grants for the seeded transaction IDs and the customer or account named in a scoped route.
 - In **API reference and individual requests / Customers / Customer profiles**,
   run **Browse readable customers** or **Search and filter readable customers**
   with a reader token. An empty page is valid without customer read grants.
   Provision a synthetic customer's ID to verify populated results. Registration
   by itself does not add the new customer to the directory.
+- In **API reference and individual requests / Accounts**, run **Browse readable
+  accounts** with the same reader token. For **Browse readable accounts for the
+  seeded customer**, provision the customer read grant in both services and
+  provision exact account read grants for the linked accounts you expect to see.
 - Set `allowBankingWrites=true` on a disposable local stack to create synthetic
   records. References and contact emails are unique per run. Standalone update
   requests use the captured ID and version. The collection has no delete
