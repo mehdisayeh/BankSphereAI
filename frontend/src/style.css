@@ -72,3 +72,10 @@ th { font-size: 13px; color: var(--muted); }
 .timeline li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .timeline time { color: var(--muted); }
 @media (max-width: 740px) { .split { grid-template-columns: 1fr; } .panel { padding: 14px; } .identity span { display: none; } }
+
+.policy-form { display: grid; gap: 10px; margin: 12px 0; }
+.policy-form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.policy-form label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
+.policy-form button { justify-self: start; }
+.policy-form input, .policy-form select { min-width: 0; }
+nav { flex-wrap: wrap; }

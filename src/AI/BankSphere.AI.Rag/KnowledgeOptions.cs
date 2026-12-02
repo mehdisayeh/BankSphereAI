@@ -11,6 +11,7 @@ public sealed class KnowledgeOptions
     public int Dimensions { get; set; } = 1536;
     public double MinimumSemanticScore { get; set; } = 0.35;
     public int MaxDocumentsPerTenant { get; set; } = 200;
+    public int? ArchiveRetentionDays { get; set; }
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(45);
     public Dictionary<string, string> TenantBySubject { get; set; } = new(StringComparer.Ordinal);
 
@@ -19,6 +20,7 @@ public sealed class KnowledgeOptions
     public bool IsValid() => !string.IsNullOrWhiteSpace(Collection) && Collection.Length <= 100
         && Dimensions is >= 1 and <= 4096 && MinimumSemanticScore is >= 0 and <= 1
         && MaxDocumentsPerTenant is >= 1 and <= 1000 && Timeout > TimeSpan.Zero && Timeout <= TimeSpan.FromMinutes(5)
+        && (ArchiveRetentionDays is null or >= 1 and <= 36500)
         && TenantBySubject.All(entry => !string.IsNullOrWhiteSpace(entry.Key) && KnowledgeAccess.ValidTenant(entry.Value));
 }
 

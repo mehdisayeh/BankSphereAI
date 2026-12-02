@@ -55,7 +55,7 @@ internal static class ChatEndpoints
         }
     }
 
-    private static async Task SendAsync<T>(HttpContext context, string eventName, T data, CancellationToken token)
+    internal static async Task SendAsync<T>(HttpContext context, string eventName, T data, CancellationToken token)
     {
         var json = JsonSerializer.Serialize(data, JsonSerializerOptions.Web);
         await context.Response.WriteAsync($"event: {eventName}\ndata: {json}\n\n", token);

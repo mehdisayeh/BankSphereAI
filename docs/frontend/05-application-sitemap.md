@@ -21,7 +21,7 @@
 - P19 `/compliance-cases/:id` — Compliance (C)
 - P20 `/assistant` — AI Assistant (R)
 - P21 `/approvals` — Fraud (I)
-- P22 `/knowledge` — Knowledge (R)
+- P22 `/app?view=knowledge` ? Knowledge Base (R)
 - P23 `/forbidden` — Session (auth)
 - P24 `/*` — Session (public)
 

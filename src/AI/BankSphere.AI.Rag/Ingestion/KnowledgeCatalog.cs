@@ -65,6 +65,29 @@ public sealed class KnowledgeCatalog(KnowledgeOptions options) : IDisposable
         }
     }
 
+    internal async Task<FileStream> AcquireWriteLeaseAsync(string tenant, CancellationToken token)
+    {
+        var directory = TenantDirectory(tenant);
+        try { Directory.CreateDirectory(directory); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { throw Unavailable(); }
+        while (true)
+        {
+            token.ThrowIfCancellationRequested();
+            try { return new FileStream(Path.Combine(directory, "writer.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException error) when ((error.HResult & 0xFFFF) is 32 or 33 or 11)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(50), token);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { throw Unavailable(); }
+        }
+    }
+
+    internal void Delete(string tenant, Guid id)
+    {
+        try { File.Delete(PathFor(tenant, id)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { throw Unavailable(); }
+    }
+
     private string PathFor(string tenant, Guid id) => Path.Combine(TenantDirectory(tenant), $"{id:N}.json");
     private string TenantDirectory(string tenant) => KnowledgeAccess.ValidTenant(tenant) ? Path.Combine(root, tenant)
         : throw new KnowledgeException(403, "knowledge.tenant_required");

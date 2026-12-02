@@ -65,11 +65,90 @@ public sealed class KnowledgeTests : IDisposable
     public async Task ReindexReplacesOldGeneration()
     {
         var original = await UploadAsync("Due diligence must be completed monthly.");
-        var replacement = await UploadAsync("Due diligence must be completed weekly.", Metadata with { Version = "2" });
+        var current = await ingestion.DetailsAsync(Officer, original.Document.Metadata.DocumentId, default);
+        var replacement = await UploadAsync("Due diligence must be completed weekly.", Metadata with { Version = "2" },
+            current.Document.Revision);
         Assert.NotEqual(original.Document.ContentHash, replacement.Document.ContentHash);
         Assert.Equal(original.Document.Metadata.DocumentId, replacement.Document.Metadata.DocumentId);
         Assert.Equal(1, vectors.Deletes);
         Assert.Contains("weekly", Assert.Single(await FindAsync(Officer)).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task FailedReplacementKeepsCurrentEvidenceAndRetriesTheStagedRevision()
+    {
+        var original = (await UploadAsync("Due diligence must be completed monthly.")).Document;
+        var id = original.Metadata.DocumentId;
+        var current = (await ingestion.DetailsAsync(Officer, id, default)).Document;
+        var next = Metadata with { Version = "2", DocumentId = id };
+        var conflict = await Assert.ThrowsAsync<KnowledgeException>(() =>
+            UploadAsync("Due diligence must be completed weekly.", next, Guid.NewGuid()));
+        Assert.Equal(409, conflict.Status);
+
+        vectors.FailAfterUpsert = true;
+        await Assert.ThrowsAsync<KnowledgeException>(() =>
+            UploadAsync("Due diligence must be completed weekly.", next, current.Revision));
+        var failed = await ingestion.DetailsAsync(Officer, id, default);
+        Assert.Equal(KnowledgeIndexState.Failed, failed.Document.IndexState);
+        Assert.Equal("2", failed.PendingMetadata?.Version);
+        Assert.Contains("monthly", Assert.Single(await FindAsync(Officer)).Text, StringComparison.Ordinal);
+
+        vectors.FailAfterUpsert = false;
+        await ingestion.ReindexAsync(Officer, id, failed.Document.Revision, default);
+        Assert.Contains("weekly", Assert.Single(await FindAsync(Officer)).Text, StringComparison.Ordinal);
+        var recovered = await ingestion.DetailsAsync(Officer, id, default);
+        Assert.Equal(KnowledgeIndexState.Indexed, recovered.Document.IndexState);
+        Assert.Equal("1", Assert.Single(recovered.History).Metadata.Version);
+        Assert.Equal(2, vectors.Deletes);
+    }
+
+    [Fact]
+    public async Task ArchivalAndRetentionGateDeletionAndRetrieval()
+    {
+        options.ArchiveRetentionDays = 30;
+        var id = (await UploadAsync("Due diligence requires review.")).Document.Metadata.DocumentId;
+        var current = (await ingestion.DetailsAsync(Officer, id, default)).Document;
+        var inactive = await ingestion.SetLifecycleAsync(Officer, id,
+            new KnowledgeLifecycleRequest(current.Revision, KnowledgeLifecycle.Inactive), default);
+        Assert.Empty(await FindAsync(Officer));
+        var active = await ingestion.SetLifecycleAsync(Officer, id,
+            new KnowledgeLifecycleRequest(inactive.Revision, KnowledgeLifecycle.Active), default);
+        Assert.Single(await FindAsync(Officer));
+        var archived = await ingestion.SetLifecycleAsync(Officer, id,
+            new KnowledgeLifecycleRequest(active.Revision, KnowledgeLifecycle.Archived), default);
+        Assert.Empty(await FindAsync(Officer));
+        var error = await Assert.ThrowsAsync<KnowledgeException>(() => ingestion.DeleteAsync(Officer, id, archived.Revision, default));
+        Assert.Equal("knowledge.retention", error.Code);
+        var later = new PolicyIngestion(catalog, vectors, embeddings, options, new FixedClock(archived.DeleteEligibleAtUtc!.Value));
+        await later.DeleteAsync(Officer, id, archived.Revision, default);
+        Assert.Null(await catalog.FindAsync(Officer.Tenant, id, default));
+        Assert.Equal(1, vectors.Deletes);
+    }
+
+    private sealed class FixedClock(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
+    [Fact]
+    public async Task ClassificationChangeRemovesOldAclAndFiltersRevisionHistory()
+    {
+        var original = (await UploadAsync("Due diligence requires review.", Metadata with
+        {
+            Classification = KnowledgeClassification.Internal, AccessPolicies = ["banking-reader", "compliance-officer"]
+        })).Document;
+        var id = original.Metadata.DocumentId;
+        var current = (await ingestion.DetailsAsync(Officer, id, default)).Document;
+        var reader = new KnowledgeAccess(Officer.Tenant, new HashSet<string> { "banking-reader" });
+        Assert.Single(await FindAsync(reader));
+
+        await ingestion.UpdateMetadataAsync(Officer, id,
+            new KnowledgeMetadataRequest(current.Revision, "2", Metadata.EffectiveDate,
+                KnowledgeClassification.Restricted, Metadata.AccessPolicies), default);
+        Assert.Empty(await FindAsync(reader));
+        Assert.Empty((await ingestion.ListAsync(reader, null, null, null, null, 0, 1, null, default)).Items);
+        Assert.Equal(KnowledgeClassification.Restricted, Assert.Single(await FindAsync(Officer)).Metadata.Classification);
+        Assert.Equal("1", Assert.Single((await ingestion.DetailsAsync(Officer, id, default)).History).Metadata.Version);
     }
 
     [Theory]
@@ -119,8 +198,8 @@ public sealed class KnowledgeTests : IDisposable
         new GroundedPolicyAnswer(retrieval, () => throw new InvalidOperationException("Unexpected model call."), options)
             .AskAsync(Officer, new KnowledgeQuery("due diligence"), default);
 
-    private Task<KnowledgeUploadResult> UploadAsync(string text, KnowledgeMetadata? metadata = null) =>
-        ingestion.IngestAsync(Officer, metadata ?? Metadata, "policy.md", Encoding.UTF8.GetBytes(text), default);
+    private Task<KnowledgeUploadResult> UploadAsync(string text, KnowledgeMetadata? metadata = null, Guid? revision = null) =>
+        ingestion.IngestAsync(Officer, metadata ?? Metadata, "policy.md", Encoding.UTF8.GetBytes(text), revision, default);
 
     private Task<IReadOnlyList<KnowledgeSearchHit>> FindAsync(KnowledgeAccess access) =>
         retrieval.SearchAsync(access, KnowledgeQueryPlanner.Plan(new KnowledgeQuery("due diligence")), default);
@@ -148,10 +227,12 @@ public sealed class KnowledgeTests : IDisposable
     {
         private readonly List<(string Tenant, KnowledgeMetadata Metadata, PolicyChunk Chunk)> points = [];
         public int Deletes { get; private set; }
+        public bool FailAfterUpsert { get; set; }
 
         public Task UpsertAsync(string tenant, KnowledgeMetadata metadata, IReadOnlyList<VectorPoint> chunks, CancellationToken token)
         {
             points.AddRange(chunks.Select(point => (tenant, metadata, point.Chunk)));
+            if (FailAfterUpsert) throw new KnowledgeException(503, "knowledge.index_unavailable");
             return Task.CompletedTask;
         }
 
@@ -235,6 +316,22 @@ public sealed partial class ChatTests
             Assert.Equal(HttpStatusCode.NotFound, forbiddenStatus.StatusCode);
             using var withheld = await investigator.PostAsJsonAsync("/api/knowledge/ask", query);
             Assert.False((await withheld.Content.ReadFromJsonAsync<KnowledgeAnswer>())!.Supported);
+            const string pageUrl = "/api/knowledge/documents?search=diligence&classification=Restricted&limit=1";
+            var page = await officer.GetFromJsonAsync<KnowledgeDocumentPage>(pageUrl);
+            Assert.Null(page!.NextOffset);
+            Assert.Equal(document.Metadata.DocumentId, Assert.Single(page.Items).Metadata.DocumentId);
+            var hiddenPage = await investigator.GetFromJsonAsync<KnowledgeDocumentPage>(pageUrl);
+            Assert.Empty(hiddenPage!.Items);
+            Assert.Null(hiddenPage.NextOffset);
+            var documentUrl = $"/api/knowledge/documents/{document.Metadata.DocumentId:D}";
+            var detail = (await officer.GetFromJsonAsync<KnowledgeDocumentDetails>(documentUrl))!;
+            var deactivate = new KnowledgeLifecycleRequest(detail.Document.Revision, KnowledgeLifecycle.Inactive);
+            using var deniedWrite = await investigator.PatchAsJsonAsync(documentUrl + "/lifecycle", deactivate);
+            Assert.Equal(HttpStatusCode.Forbidden, deniedWrite.StatusCode);
+            using var deactivated = await officer.PatchAsJsonAsync(documentUrl + "/lifecycle", deactivate);
+            Assert.Equal(HttpStatusCode.OK, deactivated.StatusCode);
+            using var inactiveSearch = await officer.PostAsJsonAsync("/api/knowledge/search", query);
+            Assert.Empty((await inactiveSearch.Content.ReadFromJsonAsync<KnowledgeSearchHit[]>())!);
             using var unmapped = Reader(app);
             using var forbidden = await unmapped.PostAsJsonAsync("/api/knowledge/search", query);
             Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);

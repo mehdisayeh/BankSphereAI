@@ -270,6 +270,26 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
         await fixture.StreamCancelled.WaitAsync(timeout.Token);
     }
     [Fact]
+    public async Task GatewayFlushesCopilotBeforeCompletionAndPropagatesDisconnect()
+    {
+        using var client = fixture.Client();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ai/copilot/stream")
+        {
+            Content = JsonContent.Create(new { entityType = "Transaction", entityId = Guid.NewGuid(), question = "What evidence is required?" })
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fixture.Token("banking-reader"));
+        using (var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(timeout.Token));
+            Assert.Equal("event: status", await reader.ReadLineAsync(timeout.Token));
+            Assert.False(fixture.CopilotStreamCancelled.IsCompleted);
+        }
+        await fixture.CopilotStreamCancelled.WaitAsync(timeout.Token);
+    }
+
+    [Fact]
     public async Task GatewayForwardsWorkflowEventCursorAndFlushesBeforeDisconnect()
     {
         using var client = fixture.Client();

@@ -9,6 +9,14 @@ namespace BankSphere.AI.Rag.Retrieval;
 public sealed class PolicyRetrieval(KnowledgeCatalog catalog, IKnowledgeVectorStore vectors,
     IPolicyEmbeddingProvider embeddings, KnowledgeOptions options, TimeProvider clock)
 {
+    internal async Task<bool> IsCurrentAsync(KnowledgeAccess access, KnowledgeSearchHit hit, CancellationToken token)
+    {
+        var current = await catalog.FindAsync(access.Tenant, hit.Metadata.DocumentId, token);
+        return current is not null && current.Generation == hit.Generation && current.Lifecycle == KnowledgeLifecycle.Active
+            && current.Profile == options.Profile && access.Allows(current.Status.Metadata)
+            && current.Status.Metadata.EffectiveDate <= DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    }
+
     public async Task<IReadOnlyList<KnowledgeSearchHit>> SearchAsync(KnowledgeAccess access, KnowledgeQueryPlan plan, CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -35,7 +43,10 @@ public sealed class PolicyRetrieval(KnowledgeCatalog catalog, IKnowledgeVectorSt
             var active = await catalog.FindAsync(access.Tenant, found.Status.Metadata.DocumentId, work);
             if (active is null || active.Generation != candidate.Generation || !IsAllowed(active))
                 continue;
-            hits.Add(new KnowledgeSearchHit(candidate.Id, active.Status.Metadata, candidate.Location, candidate.Text));
+            hits.Add(new KnowledgeSearchHit(candidate.Id, active.Status.Metadata, candidate.Location, candidate.Text)
+            {
+                Generation = candidate.Generation
+            });
             if (hits.Count == 6)
                 break;
         }
@@ -44,7 +55,8 @@ public sealed class PolicyRetrieval(KnowledgeCatalog catalog, IKnowledgeVectorSt
         bool IsAllowed(IndexedDocument document)
         {
             var metadata = document.Status.Metadata;
-            return document.Profile == options.Profile && metadata.EffectiveDate <= today && access.Allows(metadata)
+            return document.Generation != Guid.Empty && document.Lifecycle == KnowledgeLifecycle.Active
+                && document.Profile == options.Profile && metadata.EffectiveDate <= today && access.Allows(metadata)
                 && (plan.DocumentId is null || metadata.DocumentId == plan.DocumentId)
                 && (plan.Classification is null || metadata.Classification == plan.Classification);
         }

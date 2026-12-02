@@ -1,8 +1,20 @@
+using System.Text.Json.Serialization;
 using BankSphere.AI.Contracts;
 
 namespace BankSphere.AI.Rag.VectorStores;
 
-public sealed record IndexedDocument(KnowledgeDocumentStatus Status, Guid Generation, string Profile, IReadOnlyList<Guid> StaleGenerations);
+// Optional fields keep existing catalog files readable without rewriting them.
+public sealed record IndexedDocument(KnowledgeDocumentStatus Status, Guid Generation, string Profile, IReadOnlyList<Guid> StaleGenerations,
+    Guid Revision = default, KnowledgeLifecycle Lifecycle = KnowledgeLifecycle.Active, DateTimeOffset? ArchivedAtUtc = null,
+    IReadOnlyList<KnowledgeDocumentStatus>? History = null, IReadOnlyList<PolicyChunk>? Chunks = null,
+    PendingKnowledgeIndex? Pending = null)
+{
+    [JsonIgnore]
+    public Guid CurrentRevision => Revision == Guid.Empty ? Generation : Revision;
+}
+
+public sealed record PendingKnowledgeIndex(KnowledgeMetadata Metadata, string ContentHash,
+    IReadOnlyList<PolicyChunk> Chunks, Guid Generation, bool Failed = false);
 public sealed record PolicyChunk(Guid Id, Guid Generation, string Location, string Text);
 public sealed record VectorPoint(PolicyChunk Chunk, float[] Vector);
 public sealed record VectorHit(PolicyChunk Chunk, double Score);

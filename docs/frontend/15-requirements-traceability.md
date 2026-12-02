@@ -78,6 +78,9 @@ For CU?CR and AW, the role or policy column governs entry. Resource grants gover
 | KB-02 | ai | R | P22 | Read indexing result | GET `/api/knowledge/documents/{id:guid}/status` | - | KnowledgeDocumentStatus | 200; Respect tenant/ACL and render only returned metadata or citations | Existing API | G12 |
 | KB-03 | ai | R | P22 | Search policy excerpts | POST `/api/knowledge/search` | KnowledgeQuery | KnowledgeSearchHit array | 200; Respect tenant/ACL and render only returned metadata or citations | Existing API | G12 |
 | KB-04 | ai | R | P22 | Ask policy question | POST `/api/knowledge/ask` | KnowledgeQuery | KnowledgeAnswer | 200; Respect tenant/ACL and render only returned metadata or citations | Existing API | G12 |
+| KB-05 through KB-06 | ai | R | P22 | Browse catalog and history | GET `/api/knowledge/documents` and `/api/knowledge/documents/{id:guid}` | Search, filters and paging | KnowledgeDocumentPage and KnowledgeDocumentDetails | 200; Tenant and ACL scoped | Implemented | G12 |
+| KB-07 through KB-10 | ai | K | P22 | Manage catalog lifecycle | PATCH metadata and lifecycle, POST reindex, DELETE document | Current revision and command fields | Updated document, upload result or no content | 200 / 204; Officer and document ACL required | Implemented | G12 |
+| AI-10 | ai | R plus entity role and grant | Assistant | Contextual guidance | POST `/api/ai/copilot/stream` | CopilotRequest | Structured SSE | 200; Exact entity read grant | Implemented for policy and approved synthetic evidence | G07 |
 
 P23/P24, shell navigation, cancel, theme, dialog controls and reset-filter affordances are client interactions. Their acceptance is keyboard access, safe routing, focus restoration and no unintended API mutation. For G01–G15, the [gap register](14-backend-gap-analysis.md) provides owners, authorization boundaries and prerequisites. Proposed actions remain gated until scoped contract and workflow tests pass.
 

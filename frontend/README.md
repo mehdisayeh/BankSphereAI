@@ -1,6 +1,6 @@
 # BankSphere AI workspace
 
-This is the G11 frontend for the saved Assistant and Investigation workspaces. It uses the existing BankSphere Identity authorization-code flow and same-origin Gateway API contracts. The execution view observes workflows and presents approval history and advisory reports. Workflow start and review decisions remain the existing authorized API operations.
+This frontend hosts the Assistant, Investigation and Knowledge Base workspaces. Contextual Copilot is available inside the Assistant. It uses the existing BankSphere Identity authorization-code flow and same-origin Gateway API contracts. The execution view observes workflows and presents approval history and advisory reports. Workflow start and review decisions remain the existing authorized API operations.
 
 ## Build and checks
 
@@ -33,3 +33,7 @@ Build using `npm ci` and `npm run build`. Mount the resulting `dist` directory a
 Open all authorized executions at `/app?view=investigations`. Append `&case=<case-id>` for a case-scoped history link. Start the execution through the existing Gateway operation with the appropriate grant, refresh history, select the execution, and choose **Watch progress**.
 
 The shell implements BankSphere Identity sign-in. Production issuer, ingress, tenant grants and Entra browser onboarding remain deployment acceptance items. The [API contracts](../docs/frontend/02-api-contracts.md) document replay, legacy checkpoints and saved-session limits.
+
+Open `/app?view=knowledge` for the policy directory, upload form, lifecycle controls, semantic search and grounded answers. The backend requires a configured subject-to-tenant assignment and a document ACL match. Policy writes also require compliance-officer. Permanent deletion becomes available after the configured archive retention period.
+
+The Copilot accepts customer, bank account, transaction, fraud investigation, credit application and compliance case references. A future entity detail page can pass `context={{ entityType, entityId }}` with the existing `send` prop to fix the context. The panel streams policy guidance and authorized synthetic evidence, and cancels on request or unmount. Operational entity evidence requires an approved projection. [Policy configuration](../docs/policy-knowledge.md) ? [AI workspace behavior](../docs/frontend/10-ai-user-experience.md)

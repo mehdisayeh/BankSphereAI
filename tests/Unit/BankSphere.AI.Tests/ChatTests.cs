@@ -223,7 +223,7 @@ public sealed partial class ChatTests
             Assert.Equal(TransactionId, transactionId);
             TransactionReads++;
             return Task.FromResult(new FraudTransaction(transactionId, customerId, accountId,
-                scenario == "amount" ? 1200m : 100m, "EUR", Date, true));
+                scenario == "amount" ? 1200m : 100m, "EUR", Date, scenario != "operational"));
         }
 
         public Task<FraudHistory> GetCustomerTransactionHistoryAsync(Guid transactionId, CancellationToken cancellationToken)

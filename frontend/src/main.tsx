@@ -3,13 +3,15 @@ import { createRoot } from "react-dom/client"
 import { Assistant } from "./Assistant"
 import { allows, BrowserSession, type Profile } from "./auth"
 import { uuid } from "./api"
+import { Knowledge } from "./Knowledge"
 import { Investigations } from "./Investigations"
 import "./style.css"
 
 function route() {
   const params = new URLSearchParams(location.search)
   const id = params.get("case") ?? ""
-  return { investigation: params.get("view") === "investigations", caseId: uuid.test(id) ? id : "" }
+  const view = params.get("view")
+  return { view: view === "investigations" || view === "knowledge" ? view : "assistant", caseId: uuid.test(id) ? id : "" }
 }
 
 function App() {
@@ -39,10 +41,10 @@ function App() {
     }
   }, [auth])
 
-  function navigate(investigation: boolean, caseId = "") {
+  function navigate(view: string, caseId = "") {
     const params = new URLSearchParams()
-    if (investigation) params.set("view", "investigations")
-    if (investigation && caseId) params.set("case", caseId)
+    if (view !== "assistant") params.set("view", view)
+    if (view === "investigations" && caseId) params.set("case", caseId)
     history.pushState(null, "", "/app" + (params.size ? "?" + params : ""))
     setPage(route())
   }
@@ -68,8 +70,9 @@ function App() {
           .finally(() => setBusy(false))
       }}>Sign out</button></div>}</header>
     {profile && <nav aria-label="Workspaces">
-      {reader && <button aria-current={!page.investigation ? "page" : undefined} onClick={() => navigate(false)}>AI Assistant</button>}
-      {investigator && <button aria-current={page.investigation ? "page" : undefined} onClick={() => navigate(true)}>Investigations</button>}
+      {reader && <button aria-current={page.view === "assistant" ? "page" : undefined} onClick={() => navigate("assistant")}>AI Assistant</button>}
+      {reader && <button aria-current={page.view === "knowledge" ? "page" : undefined} onClick={() => navigate("knowledge")}>Knowledge Base</button>}
+      {investigator && <button aria-current={page.view === "investigations" ? "page" : undefined} onClick={() => navigate("investigations")}>Investigations</button>}
     </nav>}
     <main id="main">
       {error && <p role="alert" className="notice">{error}</p>}
@@ -81,10 +84,11 @@ function App() {
           <button className="primary">Sign in</button>
         </form>}
       </section> : <div key={profile.id}>
-        <h1>{page.investigation ? "Investigation workspace" : "AI Assistant"}</h1>
-        {page.investigation ? investigator ?
-          <Investigations key={page.caseId} send={auth.send} caseScope={page.caseId} openCase={id => navigate(true, id)} /> :
-          <p role="alert" className="notice">Access denied.</p> : reader ? <Assistant send={auth.send} /> :
+        <h1>{page.view === "investigations" ? "Investigation workspace" : page.view === "knowledge" ? "Knowledge Base" : "AI Assistant"}</h1>
+        {page.view === "investigations" ? investigator ?
+          <Investigations key={page.caseId} send={auth.send} caseScope={page.caseId} openCase={id => navigate("investigations", id)} /> :
+          <p role="alert" className="notice">Access denied.</p> : reader ? page.view === "knowledge" ?
+          <Knowledge send={auth.send} canWrite={allows(profile, "compliance-officer")} /> : <Assistant send={auth.send} /> :
           <p role="alert" className="notice">Access denied.</p>}
       </div>}
     </main>

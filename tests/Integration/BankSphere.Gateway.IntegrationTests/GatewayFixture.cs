@@ -34,6 +34,8 @@ public sealed class GatewayFixture : IAsyncLifetime
     private readonly TaskCompletionSource workflowStreamCancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     internal Task WorkflowStreamCancelled => workflowStreamCancelled.Task;
+    private readonly TaskCompletionSource copilotStreamCancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal Task CopilotStreamCancelled => copilotStreamCancelled.Task;
     internal Task StreamCancelled => streamCancelled.Task;
 
     public async Task InitializeAsync()
@@ -72,6 +74,20 @@ public sealed class GatewayFixture : IAsyncLifetime
             catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
             {
                 streamCancelled.TrySetResult();
+            }
+        });
+        downstream.MapPost("/api/ai/copilot/stream", async (HttpContext context) =>
+        {
+            context.Response.ContentType = "text/event-stream";
+            try
+            {
+                await context.Response.WriteAsync("event: status\ndata: checking_evidence\n\n", context.RequestAborted);
+                await context.Response.Body.FlushAsync(context.RequestAborted);
+                await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
+            }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                copilotStreamCancelled.TrySetResult();
             }
         });
         downstream.MapGet("/api/investigations/{id:guid}/executions/{executionId:guid}/events", async (HttpContext context) =>

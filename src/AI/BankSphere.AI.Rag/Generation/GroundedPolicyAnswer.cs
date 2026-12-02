@@ -44,7 +44,11 @@ public sealed class GroundedPolicyAnswer(PolicyRetrieval retrieval, Func<IChatCl
             }, JsonSerializerOptions.Web);
             var reply = await agent.RunAsync<PolicyAnswerDraft>(prompt, serializerOptions: JsonSerializerOptions.Web,
                 cancellationToken: timeout.Token);
-            return PolicyCitationValidator.Validate(reply.Result, hits);
+            var result = PolicyCitationValidator.Validate(reply.Result, hits);
+            foreach (var hit in hits.Where(hit => result.Citations.Any(citation => citation.ChunkId == hit.ChunkId)))
+                if (!await retrieval.IsCurrentAsync(access, hit, timeout.Token))
+                    return PolicyCitationValidator.Refusal;
+            return result;
         }
         catch (JsonException) { return PolicyCitationValidator.Refusal; }
     }

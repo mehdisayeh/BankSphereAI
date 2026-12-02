@@ -107,6 +107,22 @@ The listed policy is required for entry. Banking record routes and linked create
 | KB-03 | ai | POST | `/api/knowledge/search` | R | KnowledgeQuery | KnowledgeSearchHit array | 200 | Search policy excerpts |
 | KB-04 | ai | POST | `/api/knowledge/ask` | R | KnowledgeQuery | KnowledgeAnswer | 200 | Ask policy question |
 
+| KB-05 | ai | GET | `/api/knowledge/documents` | R | search, classification, lifecycle, indexState, offset, limit, sort | KnowledgeDocumentPage | 200 | Page authorized documents |
+| KB-06 | ai | GET | `/api/knowledge/documents/{id:guid}` | R | - | KnowledgeDocumentDetails | 200 | Read metadata, status and history |
+| KB-07 | ai | PATCH | `/api/knowledge/documents/{id:guid}/metadata` | K | KnowledgeMetadataRequest | KnowledgeUploadResult | 200 | Publish metadata as a new version |
+| KB-08 | ai | PATCH | `/api/knowledge/documents/{id:guid}/lifecycle` | K | KnowledgeLifecycleRequest | KnowledgeDocument | 200 | Deactivate, activate or archive |
+| KB-09 | ai | POST | `/api/knowledge/documents/{id:guid}/reindex` | K | revision | KnowledgeUploadResult | 200 | Rebuild index or retry staging |
+| KB-10 | ai | DELETE | `/api/knowledge/documents/{id:guid}` | K | revision | - | 204 | Delete after archival retention |
+| AI-10 | ai | POST | `/api/ai/copilot/stream` | R plus entity role and grant | CopilotRequest | SSE status, evidence, citation, done | 200 | Scoped advisory assistance |
+
+## Policy catalog and contextual Copilot
+
+- Catalog paging uses zero-based `offset` and `limit` from 1 to 100. The response is `{ items, nextOffset }`. Source and version search is case-insensitive. Sort by `source` or `effectiveDate` descending. Document ID breaks ties. Tenant and ACL filtering precede paging. Unknown or inaccessible document IDs return 404. Deployment-specific Entra policy requirements still apply.
+- A `KnowledgeDocument` contains metadata, the optimistic revision, lifecycle, index state, last successful index result when present, archive and deletion-eligibility timestamps, and whether reindexing has source excerpts. Details include accessible history and staged metadata. The compatibility status route returns the last successful index.
+- Upload a replacement with multipart `documentId` and `revision`. Metadata writes use `revision`, `version`, `effectiveDate`, `classification` and an `accessPolicies` array. Lifecycle writes use `revision` and `lifecycle`. Reindex and delete take the current `revision` query parameter. Refetch details after a write. Stale revisions and retention violations return 409.
+- Copilot accepts `{ entityType, entityId, question }`. Entity types are `Customer`, `Account`, `Transaction`, `FraudInvestigation`, `CreditApplication` and `ComplianceCase`. Fraud, credit and compliance also require their respective reviewer or officer policy. Unauthorized entity references return before streaming. A fraud context also needs an exact transaction read grant to return linked synthetic transaction evidence.
+- SSE status frames report evidence and policy stages. Evidence frames contain the authorized transaction reference, amount, currency and timestamp. Citation frames carry validated `KnowledgeCitation` objects. The final `CopilotResult` includes `evidenceStatus`, `policyStatus`, `advisory` and `suggestedQuestions`. `policyStatus` is `supported`, `insufficient_evidence` or `unavailable`. Entity evidence availability is independent of policy evidence. Copilot requests are stateless and advisory.
+
 ## Request and response rules
 
 - Transaction directory queries accept `search` (trimmed, up to 100 characters), `accountId`, `customerId`, `type`, `direction`, `status`, `currency`, inclusive `minAmount` and `maxAmount`, and inclusive UTC `fromUtc` and `toUtc`. Search matches the exact UUID (the stored internal transaction reference) or an external reference prefix under the database collation. Amount bounds are nonnegative, ordered, fit SQL decimal(19,4), and apply to stored amounts. Use a currency filter for a single-currency range.

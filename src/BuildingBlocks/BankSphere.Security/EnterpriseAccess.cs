@@ -138,12 +138,20 @@ public sealed class EnterpriseAccess
             return read && context.User.IsInRole("fraud-reviewer");
         if (route is "/customers" or "/accounts" or "/transactions")
             return read; // The owning service independently restricts its directory to the verified subject's resource IDs.
+        if (route == "/api/ai/copilot/stream")
+            return HttpMethods.IsPost(context.Request.Method) && context.User.IsInRole("banking-reader");
         if (route is "/api/ai/chat" or "/api/ai/chat/stream" or "/api/ai/sessions" or "/api/ai/sessions/{id:guid}"
             or "/api/ai/sessions/{id:guid}/chat")
             return true; // Session repository enforces ownership before retrieving history.
         if (route is "/api/knowledge/search" or "/api/knowledge/ask" or "/api/knowledge/documents"
             or "/api/knowledge/documents/{id:guid}/status")
-            return Staff(context.User); // The knowledge catalog independently applies tenant and document ACLs.
+            return Staff(context.User);
+        if (route == "/api/knowledge/documents/{id:guid}")
+            return read ? Staff(context.User) : HttpMethods.IsDelete(context.Request.Method) && context.User.IsInRole("compliance-officer");
+        if (route is "/api/knowledge/documents/{id:guid}/lifecycle" or "/api/knowledge/documents/{id:guid}/metadata")
+            return HttpMethods.IsPatch(context.Request.Method) && context.User.IsInRole("compliance-officer");
+        if (route == "/api/knowledge/documents/{id:guid}/reindex")
+            return HttpMethods.IsPost(context.Request.Method) && context.User.IsInRole("compliance-officer");
         if (route is "/mcp" or "/a2a" or "/api/approvals/pending" or "/api/approvals/{id:guid}"
             or "/api/approvals/{id:guid}/approve" or "/api/approvals/{id:guid}/reject" or "/api/approvals/{id:guid}/request-evidence")
             return Staff(context.User); // Protocol/task/approval handlers independently resolve scoped IDs.

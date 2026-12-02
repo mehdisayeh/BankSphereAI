@@ -16,6 +16,7 @@ builder.AddPolicyKnowledge();
 if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("policy-vectors")))
     builder.AddQdrantClient("policy-vectors");
 builder.AddFraudEvidenceClients();
+builder.Services.AddScoped<CopilotEvidenceReader>();
 InvestigationMcp.Register(builder);
 ComplianceA2AClient.Register(builder);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 65536);
@@ -30,6 +31,7 @@ app.UseBankSphereSwagger();
 app.MapBankSphereHealthChecks();
 app.MapGet("/", () => TypedResults.Ok(new { service = "BankSphere AI", status = "ready" }));
 app.MapBankingChat();
+app.MapCopilot();
 app.MapFraudAnalysis();
 app.MapInvestigationWorkflow();
 app.MapPersistentState();

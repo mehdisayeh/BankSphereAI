@@ -163,6 +163,7 @@ internal static class GatewayRoutes
 
         Map("ai", "GET", "/api/ai", "Anonymous", "ai", target: "/");
         Map("ai", "POST", "/api/ai/chat", reader, "ai", timeoutSeconds: 120);
+        Map("ai", "POST", "/api/ai/copilot/stream", reader, "ai", timeoutSeconds: 120);
         Map("ai", "POST", "/api/ai/chat/stream", reader, "ai", timeoutSeconds: 600);
         Map("ai", "POST", "/api/ai/sessions", reader, "ai");
         Map("ai", "GET", "/api/ai/sessions", reader, "ai");
@@ -184,6 +185,12 @@ internal static class GatewayRoutes
         foreach (var suffix in new[] { "approve", "reject", "request-evidence" })
             Map("ai", "POST", $"/api/approvals/{{id:guid}}/{suffix}", investigator, "writes");
         Map("ai", "POST", "/api/knowledge/documents", ingestion, "writes", timeoutSeconds: 120);
+        Map("ai", "GET", "/api/knowledge/documents", reader, "ai");
+        Map("ai", "GET", "/api/knowledge/documents/{id:guid}", reader, "ai");
+        Map("ai", "PATCH", "/api/knowledge/documents/{id:guid}/metadata", ingestion, "writes", timeoutSeconds: 120);
+        Map("ai", "PATCH", "/api/knowledge/documents/{id:guid}/lifecycle", ingestion, "writes");
+        Map("ai", "POST", "/api/knowledge/documents/{id:guid}/reindex", ingestion, "writes", timeoutSeconds: 120);
+        Map("ai", "DELETE", "/api/knowledge/documents/{id:guid}", ingestion, "writes", timeoutSeconds: 120);
         Map("ai", "GET", "/api/knowledge/documents/{id:guid}/status", reader, "ai");
         Map("ai", "POST", "/api/knowledge/search", reader, "ai", timeoutSeconds: 120);
         Map("ai", "POST", "/api/knowledge/ask", reader, "ai", timeoutSeconds: 120);

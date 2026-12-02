@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from "react"
 import { ApiError, json, problem, read, sessions, sessionPath, type Answer, type Conversation, type Page, type Send, type Session } from "./api"
+import { Copilot } from "./Copilot"
 import { DateLabel, PageControls, RequestState, useRead } from "./shared"
 
 export function Assistant({ send }: { send: Send }) {
@@ -37,7 +38,7 @@ export function Assistant({ send }: { send: Send }) {
   }
 
   const conversation = list.denied ? undefined : current.data
-  return <div className="split">
+  return <><div className="split">
     <aside className="panel sidebar" aria-label="Saved conversations">
       <div className="section-head"><h2>Conversations</h2><button className="primary" disabled={busy} onClick={() => void mutate(async () => {
         const created = await read<Session>(send, sessions, json("POST"))
@@ -101,5 +102,5 @@ export function Assistant({ send }: { send: Send }) {
           </form>
         </>}
     </section>
-  </div>
+  </div><Copilot send={send} /></>
 }

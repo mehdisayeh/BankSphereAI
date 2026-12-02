@@ -7,7 +7,7 @@ The first release can support authorized customer, account, transaction, fraud i
 | Gateway-backed service APIs | 8 |
 | Additional execution components assessed | 3 (monitoring worker, MCP host, A2A host) |
 | Solution projects | 57 |
-| Normal Gateway proxy operations | 105 |
+| Normal Gateway proxy operations | 112 |
 | Gateway-local health endpoints | 2 |
 | Additional development-only operations | 9 |
 | Functional capabilities | 37 |
@@ -19,7 +19,7 @@ The first release can support authorized customer, account, transaction, fraud i
 
 ## Implemented workspace
 
-The Gateway-hosted G11 workspace offers saved conversations, authorized execution history and replayable workflow observation. See the [build and deployment instructions](../../frontend/README.md) and [G11 status](14-backend-gap-analysis.md).
+The Gateway-hosted workspace offers saved conversations, authorized execution history, replayable workflow observation, the G12 Knowledge Base and an advisory Contextual Copilot. The Copilot accepts six entity references and displays authorized synthetic transaction evidence where available. See the [build and deployment instructions](../../frontend/README.md) and [G11 status](14-backend-gap-analysis.md).
 
 ## Documentation
 

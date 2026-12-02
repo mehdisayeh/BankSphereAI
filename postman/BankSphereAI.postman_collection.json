@@ -15615,10 +15615,265 @@
           ]
         },
         {
+          "name": "List authorized policy documents",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents?offset=0&limit=25&sort=source",
+            "description": "Optional search, classification, lifecycle and indexState filters apply after tenant and ACL scoping."
+          }
+        },
+        {
+          "name": "Read policy details and revision history",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents/{{knowledgeDocumentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"knowledgeRevision\", pm.response.json().document.revision);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read last successful policy index",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents/{{knowledgeDocumentId}}/status"
+          }
+        },
+        {
+          "name": "Upload policy document",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "source",
+                  "type": "text",
+                  "value": "{{knowledgeSource}}"
+                },
+                {
+                  "key": "version",
+                  "type": "text",
+                  "value": "{{knowledgeVersion}}"
+                },
+                {
+                  "key": "effectiveDate",
+                  "type": "text",
+                  "value": "{{knowledgeEffectiveDate}}"
+                },
+                {
+                  "key": "classification",
+                  "type": "text",
+                  "value": "{{knowledgeClassification}}"
+                },
+                {
+                  "key": "accessPolicies",
+                  "type": "text",
+                  "value": "{{knowledgeAccessPolicies}}"
+                }
+              ]
+            },
+            "description": "Select an approved policy file. Requires banking-reader and compliance-officer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([200, 201].includes(pm.response.code)) pm.collectionVariables.set(\"knowledgeDocumentId\", pm.response.json().document.metadata.documentId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replace policy document",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "source",
+                  "type": "text",
+                  "value": "{{knowledgeSource}}"
+                },
+                {
+                  "key": "version",
+                  "type": "text",
+                  "value": "{{knowledgeVersion}}"
+                },
+                {
+                  "key": "effectiveDate",
+                  "type": "text",
+                  "value": "{{knowledgeEffectiveDate}}"
+                },
+                {
+                  "key": "classification",
+                  "type": "text",
+                  "value": "{{knowledgeClassification}}"
+                },
+                {
+                  "key": "accessPolicies",
+                  "type": "text",
+                  "value": "{{knowledgeAccessPolicies}}"
+                },
+                {
+                  "key": "documentId",
+                  "type": "text",
+                  "value": "{{knowledgeDocumentId}}"
+                },
+                {
+                  "key": "revision",
+                  "type": "text",
+                  "value": "{{knowledgeRevision}}"
+                }
+              ]
+            },
+            "description": "Read details for the current revision, select a file and supply a new version."
+          }
+        },
+        {
+          "name": "Update effective version and classification",
+          "request": {
+            "method": "PATCH",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents/{{knowledgeDocumentId}}/metadata",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": \"{{knowledgeRevision}}\",\n  \"version\": \"{{knowledgeVersion}}\",\n  \"effectiveDate\": \"{{knowledgeEffectiveDate}}\",\n  \"classification\": \"{{knowledgeClassification}}\",\n  \"accessPolicies\": [\n    \"compliance-officer\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a new policy version and refresh the revision after changing metadata."
+          }
+        },
+        {
+          "name": "Deactivate policy document",
+          "request": {
+            "method": "PATCH",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents/{{knowledgeDocumentId}}/lifecycle",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": \"{{knowledgeRevision}}\",\n  \"lifecycle\": \"Inactive\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Archive policy document",
+          "request": {
+            "method": "PATCH",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents/{{knowledgeDocumentId}}/lifecycle",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": \"{{knowledgeRevision}}\",\n  \"lifecycle\": \"Archived\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reindex or recover staged policy",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents/{{knowledgeDocumentId}}/reindex?revision={{knowledgeRevision}}"
+          }
+        },
+        {
+          "name": "Delete archived policy after retention",
+          "request": {
+            "method": "DELETE",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/documents/{{knowledgeDocumentId}}?revision={{knowledgeRevision}}"
+          }
+        },
+        {
+          "name": "Ask a grounded policy question",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/ask",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{{knowledgeQuestion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stream contextual Copilot",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayBaseUrl}}/api/ai/copilot/stream",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entityType\": \"{{copilotEntityType}}\",\n  \"entityId\": \"{{copilotEntityId}}\",\n  \"question\": \"{{knowledgeQuestion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Set the entity type and an exact readable resource UUID. The runner checks the completed stream."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Structured SSE\", () => { pm.expect(pm.response.text()).to.include(\"event: status\").and.to.include(\"event: done\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Search policy knowledge",
           "request": {
             "method": "POST",
-            "url": "{{aiClientUrl}}/api/knowledge/search",
+            "url": "{{gatewayBaseUrl}}/api/knowledge/search",
             "body": {
               "mode": "raw",
               "raw": "{\"query\": \"{{aiMessage}}\"}",
@@ -15825,6 +16080,46 @@
     }
   ],
   "variable": [
+    {
+      "key": "knowledgeDocumentId",
+      "value": ""
+    },
+    {
+      "key": "knowledgeRevision",
+      "value": ""
+    },
+    {
+      "key": "knowledgeSource",
+      "value": ""
+    },
+    {
+      "key": "knowledgeVersion",
+      "value": "1.0"
+    },
+    {
+      "key": "knowledgeEffectiveDate",
+      "value": "2025-01-01"
+    },
+    {
+      "key": "knowledgeClassification",
+      "value": "Restricted"
+    },
+    {
+      "key": "knowledgeAccessPolicies",
+      "value": "compliance-officer"
+    },
+    {
+      "key": "knowledgeQuestion",
+      "value": "What evidence does the policy require?"
+    },
+    {
+      "key": "copilotEntityType",
+      "value": "Transaction"
+    },
+    {
+      "key": "copilotEntityId",
+      "value": ""
+    },
     {
       "key": "aiExecutionId",
       "value": ""

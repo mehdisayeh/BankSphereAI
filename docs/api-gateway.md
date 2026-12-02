@@ -51,7 +51,11 @@ GUID.
 | banksphere-ai-api | GET | `/api/approvals/pending`, `/api/approvals/{id}` | banking-reader and fraud-reviewer |
 | banksphere-ai-api | POST | `/api/approvals/{id}/approve`, `/api/approvals/{id}/reject`, `/api/approvals/{id}/request-evidence` | banking-reader and fraud-reviewer |
 | banksphere-ai-api | POST | `/api/knowledge/documents` | banking-reader and compliance-officer |
-| banksphere-ai-api | GET | `/api/knowledge/documents/{id}/status` | banking-reader |
+| banksphere-ai-api | GET | `/api/knowledge/documents`, `/api/knowledge/documents/{id}`, `/api/knowledge/documents/{id}/status` | banking-reader |
+| banksphere-ai-api | PATCH | `/api/knowledge/documents/{id}/metadata`, `/api/knowledge/documents/{id}/lifecycle` | banking-reader and compliance-officer |
+| banksphere-ai-api | POST | `/api/knowledge/documents/{id}/reindex` | banking-reader and compliance-officer |
+| banksphere-ai-api | DELETE | `/api/knowledge/documents/{id}` | banking-reader and compliance-officer |
+| banksphere-ai-api | POST | `/api/ai/copilot/stream` | banking-reader at Gateway, exact entity read grant and entity role in AI |
 | banksphere-ai-api | POST | `/api/knowledge/search`, `/api/knowledge/ask` | banking-reader |
 | Gateway | GET | `/health/live`, `/health/ready` | Anonymous, status only |
 | Gateway | GET | `/openapi` | Development opt-in, banking-reader |
@@ -184,3 +188,5 @@ and ingress logs.
 Set `Gateway:EnableApiDescriptions=true` in AppHost configuration to enable
 the centralized API index and schemas in Development. They require a
 banking-reader token.
+
+The Copilot route forwards structured SSE over POST. The AI API checks the exact entity read grant before flushing the first status frame. The stream can send evidence and policy citations before its terminal result. Use `fetch` with `Accept: text/event-stream` and an abort signal. Gateway forwards the disconnect downstream. Policy catalog endpoints apply tenant and ACL checks in the AI API, including when narrowing a page or viewing a revision. The catalog write routes use the write rate limit. See [policy persistence and retention](policy-knowledge.md) and [frontend API contracts](frontend/02-api-contracts.md).
