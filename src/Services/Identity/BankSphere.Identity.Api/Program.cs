@@ -1,4 +1,5 @@
 using BankSphere.Persistence;
+using BankSphere.Identity.Api;
 using BankSphere.Identity.Api.Extensions;
 using BankSphere.Identity.Application;
 using BankSphere.Identity.Infrastructure;
@@ -6,10 +7,21 @@ using BankSphere.Observability;
 using BankSphere.ServiceDefaults;
 
 var grantRole = args.Contains("--grant-role", StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "--grant-role").ToArray());
+var developmentIdentity = args.Contains(DevelopmentAccess.IdentityCommand, StringComparer.Ordinal);
+if (grantRole && developmentIdentity)
+    throw new InvalidOperationException("Select a single Identity provisioning command.");
+var builder = WebApplication.CreateBuilder(args.Where(argument => argument is not ("--grant-role" or DevelopmentAccess.IdentityCommand)).ToArray());
+if (developmentIdentity)
+    DevelopmentAccess.RequireLocalDatabase(builder.Environment, builder.Configuration, "BankSphere_Identity");
 builder.AddIdentityServices();
 builder.AddBankSphereSwagger();
 var app = builder.Build();
+if (developmentIdentity)
+{
+    await using var cliHost = app;
+    await DevelopmentPersona.RunAsync(app);
+    return;
+}
 await app.InitializeDatabaseAsync<IdentityDbContext>();
 if (grantRole)
 {

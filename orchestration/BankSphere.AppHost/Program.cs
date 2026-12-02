@@ -2,6 +2,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
+var developmentAccess = builder.Configuration.GetValue<bool>("DevelopmentAccess:Enabled");
+if (developmentAccess && (!builder.Environment.IsDevelopment() ||
+    (builder.Configuration["Authentication:Mode"] ?? "BankSphere") != "BankSphere"))
+    throw new InvalidOperationException("Development grants require Development and BankSphere authentication.");
 var sqlPassword = builder.AddParameter("sql-password", secret: true);
 var rabbitPassword = builder.AddParameter("rabbitmq-password", secret: true);
 var rabbitUser = builder.AddParameter("rabbitmq-username", value: "banksphere", publishValueAsDefault: true);
@@ -96,11 +100,11 @@ var fraud = AddApi<Projects.BankSphere_FraudInvestigation_Api>("banksphere-fraud
 ai.WithReference(customers).WithReference(transactions).WithReference(fraud);
 
 var compliance = AddApi<Projects.BankSphere_Compliance_Api>("banksphere-compliance-api")
-    .WithBankingDatabase(sql.AddDatabase("compliance-db", "BankSphere_Compliance"))
+    .WithBankingDatabase(sql.AddDatabase("compliance-db", "BankSphere_Compliance"), seed: developmentAccess)
     .WithHttpHealthCheck("/health/ready");
 
 var credit = AddApi<Projects.BankSphere_CreditAssessment_Api>("banksphere-creditassessment-api")
-    .WithBankingDatabase(sql.AddDatabase("credit-db", "BankSphere_CreditAssessment"))
+    .WithBankingDatabase(sql.AddDatabase("credit-db", "BankSphere_CreditAssessment"), seed: developmentAccess)
     .WithReference(customers)
     .WithEnvironment("Services__Customers", "http://banksphere-customers-api")
     .WithHttpHealthCheck("/health/ready");
@@ -202,11 +206,56 @@ foreach (var setting in builder.Configuration.GetSection("BankingResources").AsE
         resource.WithEnvironment(name, value);
 }
 
+if (developmentAccess)
+{
+    var file = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", ".local", "development-access.json"));
+    var grants = new ConfigurationBuilder().AddJsonFile(file, optional: true, reloadOnChange: false).Build();
+    foreach (var subject in grants.GetSection("Subjects").GetChildren())
+    {
+        if (!Guid.TryParseExact(subject.Key, "D", out var id) || id == Guid.Empty || subject.Key != id.ToString("D"))
+            throw new InvalidOperationException("A development grant subject must be a canonical Identity GUID.");
+        if (builder.Configuration.GetSection($"BankingResources:Subjects:{subject.Key}").Exists() ||
+            builder.Configuration.GetSection($"BankingState:CasesByInvestigator:{subject.Key}").Exists())
+            throw new InvalidOperationException("A development grant subject cannot also use independently configured grants.");
+
+        foreach (var direction in new[] { "Read", "Write" })
+        foreach (var resourceGroup in subject.GetSection(direction).GetChildren())
+        {
+            if (resourceGroup.Key is not ("Customers" or "Accounts" or "Transactions" or "FraudCases"
+                or "CreditApplications" or "ComplianceCases" or "FraudHistories"))
+                throw new InvalidOperationException("Unknown development grant resource.");
+            foreach (var grant in ExactIds(resourceGroup))
+                foreach (var resource in new[] { customers, accounts, transactions, fraud, compliance, credit, ai })
+                    resource.WithEnvironment($"BankingResources__Subjects__{subject.Key}__{direction}__{resourceGroup.Key}__{grant.Key}", grant.Value);
+        }
+
+        var caseReads = ExactIds(subject.GetSection("Read:FraudCases")).Select(grant => grant.Value).ToHashSet(StringComparer.Ordinal);
+        var caseWrites = ExactIds(subject.GetSection("Write:FraudCases")).Select(grant => grant.Value).ToHashSet(StringComparer.Ordinal);
+        foreach (var approval in ExactIds(subject.GetSection("Approvals")))
+        {
+            if (subject["Persona"] != "FraudReviewer" || !caseReads.Contains(approval.Value) || caseWrites.Contains(approval.Value))
+                throw new InvalidOperationException("Development AI approval requires a FraudReviewer with case read access and a separate case writer.");
+            ai.WithEnvironment($"BankingState__CasesByInvestigator__{subject.Key}__{approval.Key}", approval.Value);
+        }
+    }
+}
+
 foreach (var setting in builder.Configuration.GetSection("Gateway").AsEnumerable(makePathsRelative: true))
     if (setting.Value is { } value)
         gateway.WithEnvironment($"Gateway__{setting.Key.Replace(":", "__", StringComparison.Ordinal)}", value);
 
 await builder.Build().RunAsync();
+
+static IEnumerable<KeyValuePair<string, string>> ExactIds(IConfigurationSection section)
+{
+    foreach (var item in section.GetChildren())
+    {
+        if (!uint.TryParse(item.Key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _)
+            || !Guid.TryParseExact(item.Value, "D", out var id) || id == Guid.Empty || item.GetChildren().Any())
+            throw new InvalidOperationException("Development resource grants must contain exact non-empty GUIDs.");
+        yield return new(item.Key, id.ToString("D"));
+    }
+}
 
 IResourceBuilder<ProjectResource> AddApi<TProject>(string name, int? httpsPort = null, int? httpPort = null, bool https = false)
     where TProject : IProjectMetadata, new()

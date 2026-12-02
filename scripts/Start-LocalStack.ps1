@@ -1,3 +1,6 @@
+[CmdletBinding()]
+param([switch] $EnableDevelopmentAccess)
+
 $ErrorActionPreference = 'Stop'
 $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $existing = Get-CimInstance Win32_Process -Filter "Name='BankSphere.AppHost.exe'" |
@@ -10,7 +13,9 @@ $null = docker info --format '{{.ServerVersion}}'
 if ($LASTEXITCODE -ne 0) { throw 'Start a Docker engine using Linux containers before starting BankSphere.' }
 
 Push-Location $repository
+$previousDevelopmentAccess = $env:DevelopmentAccess__Enabled
 try {
+    if ($EnableDevelopmentAccess) { $env:DevelopmentAccess__Enabled = 'true' }
     $project = 'orchestration/BankSphere.AppHost/BankSphere.AppHost.csproj'
     $configured = dotnet user-secrets list --project $project
     if ($LASTEXITCODE -ne 0) { throw 'Could not read the AppHost user secrets.' }
@@ -36,4 +41,7 @@ try {
     Write-Output 'The Gateway HTTPS URL appears under banksphere-gateway in Aspire Resources after startup.'
     dotnet run --project $project --launch-profile http
     if ($LASTEXITCODE -ne 0) { throw "AppHost exited with code $LASTEXITCODE." }
-} finally { Pop-Location }
+} finally {
+    $env:DevelopmentAccess__Enabled = $previousDevelopmentAccess
+    Pop-Location
+}

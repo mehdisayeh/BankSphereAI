@@ -17,6 +17,37 @@
   },
   "item": [
     {
+      "name": "Development persona scope",
+      "item": [
+        {
+          "name": "Customer directory matches the exact development grants",
+          "request": {
+            "method": "GET",
+            "url": "{{customersClientUrl}}/customers?pageSize=100",
+            "description": "Use a signed-in development persona and set developmentExpectedCustomerIds to the expected directory IDs, including [] for a user without grants."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Customer directory matches the exact development grants\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const expected = JSON.parse(pm.variables.get(\"developmentExpectedCustomerIds\"));",
+                  "  pm.expect(expected).to.be.an(\"array\");",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.totalCount).to.eql(expected.length);",
+                  "  pm.expect(data.items.map(row => row.id)).to.have.members(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runtime smoke",
       "description": "Read-only checks against a running stack. No credentials needed.",
       "item": [

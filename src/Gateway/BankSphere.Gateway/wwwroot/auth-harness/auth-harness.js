@@ -8,6 +8,10 @@ const session = document.querySelector("#session");
 const profile = document.querySelector("#profile");
 const refreshButton = document.querySelector("#refresh");
 const logoutButton = document.querySelector("#logout");
+const directory = document.querySelector("#directory");
+const directoryPage = document.querySelector("#directory-page");
+const directoryButton = document.querySelector("#directory-read");
+const directoryResult = document.querySelector("#directory-result");
 let metadata;
 let tokens;
 let refreshInFlight;
@@ -17,7 +21,10 @@ function show(message, canSignIn = false) {
     status.textContent = message;
     form.hidden = !canSignIn;
     session.hidden = !tokens;
-    if (!tokens) profile.textContent = "";
+    if (!tokens) {
+        profile.textContent = "";
+        directoryResult.textContent = "";
+    }
 }
 
 function base64Url(bytes) {
@@ -172,6 +179,25 @@ refreshButton.addEventListener("click", async () => {
     } catch {
         tokens = undefined;
         show("Session ended. Sign in again.", true);
+    }
+});
+
+directoryButton.addEventListener("click", async () => {
+    if (leaving || !tokens || !directoryPage.reportValidity()) return;
+    directoryButton.disabled = true;
+    directoryResult.textContent = "Reading directory";
+    try {
+        const query = new URLSearchParams({ pageNumber: directoryPage.value });
+        const response = await authenticated(directory.value + "?" + query);
+        const page = response.ok ? await response.json() : null;
+        if (leaving || !tokens) return;
+        directoryResult.textContent = page
+            ? JSON.stringify({ totalCount: page.totalCount, ids: page.items.map(row => row.id) }, null, 2)
+            : `Directory request returned ${response.status}`;
+    } catch {
+        if (tokens && !leaving) directoryResult.textContent = "Directory could not be loaded";
+    } finally {
+        directoryButton.disabled = false;
     }
 });
 

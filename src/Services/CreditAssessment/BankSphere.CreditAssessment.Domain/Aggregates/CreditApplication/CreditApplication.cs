@@ -14,6 +14,7 @@ public sealed class CreditApplication : BankingAggregate
     private readonly List<CreditReviewRequest> reviewRequests = [];
     private readonly List<CreditDecisionHistory> decisionHistory = [];
     private CreditApplication() { }
+    private CreditApplication(Guid? id) : base(id) { }
     public string ApplicationNumber { get; private set; } = "";
     public Guid CustomerId { get; private set; }
     public string LoanProductId { get; private set; } = "";
@@ -37,10 +38,10 @@ public sealed class CreditApplication : BankingAggregate
     public IReadOnlyCollection<CreditDecisionHistory> DecisionHistory => decisionHistory.AsReadOnly();
 
     public static CreditApplication CreateDraftApplication(Guid customer, string product, string purpose, Money amount,
-        int months, string channel, ApplicantFinancialProfile financial, DateTimeOffset now)
+        int months, string channel, ApplicantFinancialProfile financial, DateTimeOffset now, Guid? id = null)
     {
         Guard.Against(amount.Amount <= 0 || months < 1 || months > 600, "credit.terms", "Amount must be positive; term must be 1..600 months (supported product envelope).");
-        var application = new CreditApplication { CustomerId = Guard.Id(customer, "Customer"), LoanProductId = Guard.Text(product, "Product"), LoanPurpose = Guard.Text(purpose, "Purpose"),
+        var application = new CreditApplication(id) { CustomerId = Guard.Id(customer, "Customer"), LoanProductId = Guard.Text(product, "Product"), LoanPurpose = Guard.Text(purpose, "Purpose"),
             RequestedAmount = amount, RequestedTermMonths = months, SubmissionChannel = Guard.Text(channel, "Channel") };
         application.ApplicationNumber = $"CRD-{application.Id:N}"; application.Initialize(now); application.UpdateFinancialInformation(financial, now); return application;
     }

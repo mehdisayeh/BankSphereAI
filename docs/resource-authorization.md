@@ -21,6 +21,50 @@ AI approval endpoints retain their distinct per-investigator approval grants and
 
 ## Provisioning and rollout
 
+### Development personas and exact grants
+
+Start the local stack with `scripts/Start-LocalStack.ps1 -EnableDevelopmentAccess`. This builds the Debug services, opts into the local grant file, and seeds five synthetic credit drafts and five compliance cases tied to the existing synthetic customers. Create and confirm separate development Identity accounts using the existing Identity provisioning workflow. The grant tool accepts existing accounts by email. Set `BANKSPHERE_DEVELOPMENT_SQL` from your local SQL connection using your local secret source. Use the same SQL listener as AppHost. The tool selects the fixed per-service database names and accepts only supported loopback listeners. Both host environments must be `Development` and `DevelopmentAccess__Enabled` must be `true`.
+
+| Persona | Identity roles | Supported resource writes |
+| --- | --- | --- |
+| BankingReader | banking-reader | None |
+| BankingOperator | banking-reader, banking-operator | Customers and Transactions |
+| FraudInvestigator | banking-reader, banking-operator | Transactions and FraudCases |
+| FraudReviewer | banking-reader, fraud-reviewer | FraudCases |
+| CreditAnalyst | banking-reader, credit-officer | None |
+| ComplianceOfficer | banking-reader, compliance-officer | Customers for linked case intake |
+| TransactionSimulator | banking-reader, simulator | Accounts for synthetic ingestion |
+| ReadOnlyWithoutGrants | banking-reader | None. The tool assigns zero resource grants. |
+
+```powershell
+$env:DOTNET_ENVIRONMENT = 'Development'
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:DevelopmentAccess__Enabled = 'true'
+$operator = @{ Email = 'operator@example.test'; Persona = 'BankingOperator' }
+$catalog = .\scripts\Grant-DevelopmentAccess.ps1 @operator -List
+$customer = ($catalog | Where-Object Resource -eq 'Customers').Records[0].Id
+.\scripts\Grant-DevelopmentAccess.ps1 @operator -Read @{ Customers = $customer } -DryRun
+.\scripts\Grant-DevelopmentAccess.ps1 @operator -Read @{ Customers = $customer }
+.\scripts\Grant-DevelopmentAccess.ps1 @operator -Write @{ Customers = $customer }
+.\scripts\Grant-DevelopmentAccess.ps1 @operator -Revoke -Read @{ Customers = $customer }
+.\scripts\Grant-DevelopmentAccess.ps1 @operator -Revoke -All
+.\scripts\Grant-DevelopmentAccess.ps1 -Email 'empty@example.test' -Persona ReadOnlyWithoutGrants
+```
+
+The CLI queries each owning service's SQL model before granting access. `-List` prints exact IDs and available parent IDs for the selected persona. Fraud cases appear after they have been persisted, including cases produced after RabbitMQ monitoring. Rerun discovery after processing. The tool checks each case's transaction, customer and account against the owning Transactions service's synthetic catalog. This includes transactions generated later by the simulator on seeded customers and accounts. Select each required parent and child explicitly. A transaction-scoped fraud directory needs both `Read:Transactions` and `Read:FraudCases`. Similar parent requirements apply to customer-scoped credit and compliance history.
+
+Use distinct investigator and reviewer accounts. The existing AI workflow initiation policy requires the reviewer role and an exact case write grant. Use a separate `FraudReviewer` account with the exact case read and `-ApproveCase <case-guid>` for AI approval. The existing reviewer assignment, human approval, requester separation, enhanced compliance and workflow checks still apply. `FraudHistories` is an explicit transaction-keyed read grant for reviewers.
+
+```powershell
+# Use the case Id and TransactionId returned by -List.
+.\scripts\Grant-DevelopmentAccess.ps1 -Email 'reviewer@example.test' -Persona FraudReviewer `
+    -Read @{ FraudCases = $caseId; Transactions = $transactionId } -ApproveCase $caseId
+```
+
+The script maintains `.local/development-access.json` atomically and leaves identity credentials in the existing secret sources. Keep the local file writable only by trusted development operators. Aspire applies the file on restart to the owning APIs and AI. Run the stack with its Development access opt-in again after changing grants. The script refuses to stack incompatible role personas. A new role assignment invalidates prior sessions so the user signs in again. Removing a resource grant leaves Identity roles in place. A case-read revocation also removes its associated managed AI approval. The file is scoped to one checkout and local data boundary. Aspire rejects overlapping manually configured grants while a subject is managed through the file. Production continues to use its separately approved resource configuration and administration.
+
+Run `.\tests\DevelopmentAccess.Tests.ps1` for script checks and the solution's .NET tests for read and write isolation, scoped directories and monitored-case discovery. Local verification exercised all eight personas through the Gateway in Chrome with Kestrel and SQL Server, and checked the exact AI approval mapping in the Aspire manifest. The local Docker engine did not respond for a full Aspire and RabbitMQ run.
+
 The Gateway and Customers service require `banking-reader` for `GET /customers`. The Customers service resolves the request's verified subject to exact readable customer IDs and restricts the SQL query by those IDs before applying search, filters, counts and pagination. A caller with no customer read grants receives an empty page with a zero total. Write grants do not contribute to directory visibility. Entra admits this specific GET for a verified human in the configured directory and uses the existing per-subject Customers allowlist for the query. Existing Entra mutation rules are unchanged.
 
 The directory returns only the ID, customer number, display name, type, segment, lifecycle status and KYC status. An existing customer read grant permits exact lookup by stored email or phone because the same grant permits reading those fields in customer details. Directory responses omit contact values and use `Cache-Control: no-store`. Configure production ingress and telemetry to avoid recording directory query strings, which may contain names, phone numbers or email addresses.

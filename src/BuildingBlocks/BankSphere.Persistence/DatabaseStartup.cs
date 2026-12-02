@@ -96,6 +96,8 @@ public static class SyntheticDataset
     public static Guid CustomerId(int index) => Id("customer", index);
     public static Guid AccountId(int index) => Id("account", index);
     public static Guid TransactionId(int index) => Id("transaction", index);
+    public static Guid CreditApplicationId(int index) => Id("credit-application", index);
+    public static Guid ComplianceCaseId(int index) => Id("compliance-case", index);
     public static int AccountOwner(int accountIndex) => accountIndex % CustomerCount;
 
     private static Guid Id(string entity, int index)

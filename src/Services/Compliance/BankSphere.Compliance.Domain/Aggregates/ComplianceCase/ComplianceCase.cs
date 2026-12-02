@@ -11,6 +11,7 @@ public sealed class ComplianceCase : BankingAggregate
     private readonly List<ComplianceReviewHistory> reviewHistory = [];
     private readonly List<RiskAssessmentFactor> riskFactors = [];
     private ComplianceCase() { }
+    private ComplianceCase(Guid? id) : base(id) { }
     public string CaseNumber { get; private set; } = "";
     public Guid CustomerId { get; private set; }
     public ComplianceCaseType Type { get; private set; }
@@ -33,10 +34,10 @@ public sealed class ComplianceCase : BankingAggregate
     public IReadOnlyCollection<ComplianceReviewHistory> ReviewHistory => reviewHistory.AsReadOnly();
     public IReadOnlyCollection<RiskAssessmentFactor> RiskFactors => riskFactors.AsReadOnly();
 
-    public static ComplianceCase Open(Guid customer, ComplianceCaseType type, string jurisdiction, string reason, string source, DateTimeOffset due, DateTimeOffset now)
+    public static ComplianceCase Open(Guid customer, ComplianceCaseType type, string jurisdiction, string reason, string source, DateTimeOffset due, DateTimeOffset now, Guid? id = null)
     {
         Guard.Against(due <= now, "compliance.due", "Review due date must be in the future.");
-        var result = new ComplianceCase { CustomerId = Guard.Id(customer, "Customer"), Type = Guard.Defined(type), RegulatoryJurisdiction = Guard.Country(jurisdiction),
+        var result = new ComplianceCase(id) { CustomerId = Guard.Id(customer, "Customer"), Type = Guard.Defined(type), RegulatoryJurisdiction = Guard.Country(jurisdiction),
             ReviewReason = Guard.Text(reason, "Reason", 2000), ScreeningSource = Guard.Text(source, "Screening source"), DueAtUtc = Guard.Utc(due), OpenedAtUtc = Guard.Utc(now) };
         result.CaseNumber = $"CMP-{result.Id:N}"; result.Initialize(now); return result;
     }

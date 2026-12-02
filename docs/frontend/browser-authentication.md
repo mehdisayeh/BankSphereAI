@@ -33,6 +33,8 @@ For a disposable local browser-test run, set `Gateway__RateLimits__authenticatio
 
 Use three confirmed synthetic users. Give two the `banking-reader` role. Configure exact directory read grants for one with `BankingResources__Subjects__<subject-guid>__Read__Customers__0` and corresponding settings for any other directory under test. Leave the second reader without resource grants and the third user without banking roles. [Identity provisioning](../identity.md) · [Resource authorization](04-roles-permissions.md)
 
+The harness's **Read directory** probe displays the authorized record IDs and total count for the selected directory and page. Use the local development CLI to assign exact grants before opening a browser session. [Development resource provisioning](../resource-authorization.md#development-personas-and-exact-grants)
+
 In `tests/BrowserAuth`, use Node.js 24 and run `npm ci` and `npx playwright install chromium`, or set `BANKSPHERE_BROWSER_CHANNEL=chrome` or `msedge` to use an installed Chromium browser. Trust the HTTPS development certificate in the browser. Provide the test user's email and password with the `BANKSPHERE_BROWSER_READER_EMAIL` and `BANKSPHERE_BROWSER_READER_PASSWORD` environment variables, and repeat for `UNGRANTED` and `UNPRIVILEGED`. Set `BANKSPHERE_BROWSER_DIRECTORY_GRANTS` to a JSON object mapping directory URL paths to arrays of exact expected record IDs. Set `BANKSPHERE_BROWSER_ORIGIN` for a custom origin. Run `npm test` with disposable Identity data because the runner revokes synthetic user sessions.
 
 ## Verification

@@ -158,6 +158,14 @@ test("Gateway browser authentication and session lifecycle", { timeout: 120_000 
             assert.equal(result.status, 200, route);
             assert.deepEqual(JSON.parse(result.text).items.map(row => row.id).sort(), [...ids].sort(), route);
         }
+        if (directories["/customers"]) {
+            await page.getByLabel("Directory", { exact: true }).selectOption("/customers");
+            await page.getByRole("button", { name: "Read directory" }).click();
+            const result = page.locator("#directory-result").filter({ hasText: "totalCount" });
+            await result.waitFor();
+            const shown = JSON.parse(await result.textContent());
+            assert.deepEqual(shown.ids.sort(), [...directories["/customers"]].sort());
+        }
         assert.equal((await api(page, "/api/approvals/pending", first.access_token)).status, 403);
 
         const issuedCode = await authorizationResponse(context, authorizeUrl(verifier, callback));

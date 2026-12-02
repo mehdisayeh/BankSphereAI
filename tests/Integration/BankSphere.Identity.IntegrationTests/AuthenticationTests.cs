@@ -431,6 +431,24 @@ public sealed partial class AuthenticationTests(IdentityFixture fixture) : IClas
             command with { ExpectedVersion = eligibility.GetProperty("version").GetInt64() });
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
 
+        settings.Remove($"BankingResources:Subjects:{subject}:Read:Customers:0");
+        await using var writeOnly = await fixture.BankingAppAsync("Customers", resourceSettings: settings);
+        using var writer = Client(writeOnly);
+        using var hidden = await writer.GetAsync($"/customers/{id}");
+        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+        var empty = await writer.GetFromJsonAsync<JsonElement>("/customers");
+        Assert.Equal(0, empty.GetProperty("totalCount").GetInt32());
+        var current = await authorized.GetFromJsonAsync<JsonElement>(fixture.CustomerRoute);
+        var next = command with { Email = "write-only@example.invalid", ExpectedVersion = current.GetProperty("version").GetInt64() };
+        using var written = await writer.PutAsJsonAsync($"/customers/{id}/contact", next);
+        Assert.Equal(HttpStatusCode.OK, written.StatusCode);
+
+        settings.Remove($"BankingResources:Subjects:{subject}:Write:Customers:0");
+        await using var revoked = await fixture.BankingAppAsync("Customers", resourceSettings: settings);
+        using var deniedWriter = Client(revoked);
+        using var deniedWrite = await deniedWriter.PutAsJsonAsync($"/customers/{id}/contact", next);
+        Assert.Equal(HttpStatusCode.NotFound, deniedWrite.StatusCode);
+
         HttpClient Client(WebApplication app)
         {
             var client = app.GetTestClient();

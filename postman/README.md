@@ -127,6 +127,18 @@ Roles are independent. Each named banking policy requires the matching role
 and permission plus the `banking` scope. The normal scope is
 `openid profile email banking offline_access`.
 
+For development persona checks, set `loginEmail` and `loginPassword` for the
+explicitly provisioned account and copy its selected synthetic IDs into the existing
+customer, account, transaction, investigation, credit or compliance variables.
+Use **Authentication to customer, account and transaction** only for its sign-in
+and profile requests when testing a single persona, then run individual directory
+requests with the resulting bearer. Keep `allowBankingWrites=false` for read checks.
+The **Authentication and role-based authorization** regression expects all six roles
+on its separate test fixture. For an empty-directory check, repeat sign-in using
+the `ReadOnlyWithoutGrants` account. Run **Development persona scope** with
+`developmentExpectedCustomerIds=[]`, or supply the JSON array of expected exact customer IDs for an authorized reader.
+[Development resources and persona provisioning](../docs/resource-authorization.md#development-personas-and-exact-grants)
+
 | Role | HTTP coverage |
 | --- | --- |
 | `banking-reader` | Customer, account, transaction, fraud and credit reads |

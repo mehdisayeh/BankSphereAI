@@ -48,6 +48,13 @@ cover high-value transfers, a simulated rapid-transfer label, and a simulated
 unusual-cash label. Monitoring currently evaluates the event amount and simulator
 scenario.
 
+To opt into development personas and synthetic credit and compliance fixtures, start
+the stack with `.\scripts\Start-LocalStack.ps1 -EnableDevelopmentAccess`. Use the
+SQL endpoint shown in Aspire Resources to configure the local grant script.
+Restart the opted-in stack after applying or revoking grants. Add
+`Gateway__EnableBrowserAuthHarness=true` before launch to run browser verification
+against the provisioned users. [Development resource provisioning](resource-authorization.md#development-personas-and-exact-grants)
+
 ## Verify
 
 - `/health/live` checks the process. `/health/ready` checks the configured SQL,

@@ -100,6 +100,17 @@ public sealed class MessagingTests
         var created = await fraud.Set<OutboxMessage>().Where(row => row.Type == BankingEvents.FraudInvestigationCreated).ToListAsync();
         Assert.Equal(5, created.Count);
         var cases = created.Select(row => Read(row).Read<FraudInvestigationCreated>()).ToArray();
+        var grantCatalog = await DevelopmentCatalog.CasesOnSeededParents(fraud).ToArrayAsync();
+        Assert.Equal(cases.Length, grantCatalog.Length);
+        foreach (var item in cases)
+        {
+            var candidate = Assert.Single(grantCatalog, row => row.Id == item.CaseId);
+            Assert.Equal(item.TransactionId, candidate.TransactionId);
+            var anchor = await transactions.Transactions.SingleAsync(row => row.Id == candidate.TransactionId);
+            Assert.True(anchor.IsSynthetic);
+            Assert.Equal(anchor.CustomerId, candidate.CustomerId);
+            Assert.Equal(anchor.AccountId, candidate.AccountId);
+        }
         var directory = new ListFraudInvestigationsHandler(new FraudCaseRepository(fraud));
         var approvedIds = cases.Take(2).Select(item => item.CaseId).ToArray();
         var visible = await directory.Handle(new(DetectionSource: "TransactionMonitoring"), approvedIds, null, default);

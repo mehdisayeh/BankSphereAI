@@ -19,6 +19,18 @@
         <pre id="profile"></pre>
         <button id="refresh" type="button">Refresh session</button>
         <button id="logout" type="button">Sign out</button>
+        <label for="directory">Directory</label>
+        <select id="directory">
+            <option value="/customers">Customers</option>
+            <option value="/accounts">Accounts</option>
+            <option value="/transactions">Transactions</option>
+            <option value="/investigations">Fraud investigations</option>
+            <option value="/credit-applications">Credit applications</option>
+            <option value="/compliance-cases">Compliance cases</option>
+        </select>
+        <label>Page <input id="directory-page" type="number" min="1" max="100000" value="1" required></label>
+        <button id="directory-read" type="button">Read directory</button>
+        <pre id="directory-result" aria-live="polite"></pre>
     </section>
 </body>
 </html>
