@@ -313,3 +313,7 @@ Use the Gateway folder **Core banking operations and reference data**. Supply an
 Run the other lifecycle commands individually with their appropriate role and prerequisites. Freeze/unfreeze and restriction changes require a compliance officer with the exact account write grant. Set `accountRestrictionId` for removal. Activation needs current verified eligibility evidence and closure needs a fresh authoritative zero ledger snapshot. The application does not populate authoritative ledger snapshots in development.
 
 The customer creation example uses the operator role in local Identity. **Submit synthetic customer** uses the attempt key in the synthetic email address so the original body can be reconstructed for **Reconcile synthetic customer**. Clear `customerCreationKey` before an explicitly new attempt. The reconcile request never creates a customer.
+
+## Operations Dashboard and Monitoring
+
+Use the collection's Operations Dashboard and Monitoring folder with the Gateway and an access token for the selected section. Set `monitoringAlertId` from the alert directory and use a granted `transactionId` for detection history. A monitoring-only outage can be verified by comparing a 503 from its section with a successful transaction dashboard request.

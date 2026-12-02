@@ -19,6 +19,8 @@ public static class EndpointRegistrationExtensions
         var simulationGroup = app.MapGroup("").RequireBankingResources();
         simulationGroup.MapIngestSimulation();
         var transactionsGroup = app.MapGroup("").RequireBankingResources();
+        transactionsGroup.MapDashboard();
+        transactionsGroup.MapMonitoring();
         transactionsGroup.MapGetTransactionById();
         transactionsGroup.MapListTransactions();
     }

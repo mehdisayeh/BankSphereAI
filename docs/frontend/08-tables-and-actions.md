@@ -42,3 +42,7 @@ No grid supports bulk actions. Keep loading distinct from empty, show active fil
 | Search policy, ask, read upload status, index document | AI/read/write | Tenant/ACL plus K for upload; confirm file and metadata | Show snippets/citations or server indexing receipt |
 
 All state-changing errors preserve the user's inputs where safe. Version mismatch requires reload and an explicit new submission. Reconcile a timed-out supported command using its original key and payload. Check current record or approval state for other commands. Payments, transfers, administrator and bulk actions are outside the current workspace. See [traceability](15-requirements-traceability.md) for endpoint-level mapping.
+
+## Monitoring alerts
+
+Use server-side date, risk-score and rule sorting with stable ID tie-breaking. Support UUID or rule-prefix search, a transaction ID filter and a UTC date range. Show case actions only for returned case references and preserve the existing investigation permissions on drill-down. The monitoring table has no write actions.

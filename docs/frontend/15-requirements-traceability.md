@@ -91,3 +91,10 @@ See [operational API contracts](02-api-contracts.md#operational-banking-workflow
 | G06 Account servicing | P11/P12 and F35 | AC-05–13 | Exact read/write grants, booked/available amounts with provenance, versioned account commands and lifecycle history. Provision approved evidence and projections to enable dependent operations. |
 | G06 Reference selectors | Banking forms and filters | GET `/reference-data/{service}` for the six owning services | Values match domain validators. Configured, synthetic-development and unavailable catalogs have distinct provenance. |
 | G14 Ambiguous mutation outcome | Covered create and workflow forms | `Idempotency-Key`, `Idempotency-Reconcile`, `Idempotency-Replayed` | Authorized reconcile-only recovery, atomic outcome and mutation, stable replay, payload conflict and expiry handling. |
+
+## Operations monitoring and dashboard
+
+| Gap | Backend implementation | Verification |
+| --- | --- | --- |
+| G04 | Transactions alert projection, scoped alert directory/detail and monitoring metrics | SQL integration coverage for out-of-order delivery, duplicate, hidden cases and write-only grants |
+| G05 | Service-owned snapshots and period charts through the Gateway | SQL integration coverage for scoped counts, empty data, separate currencies and source unavailability |

@@ -23,6 +23,20 @@ namespace BankSphere.Transactions.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("BankSphere.Persistence.InboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ProcessedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("InboxMessages", "transactions");
+                });
+
             modelBuilder.Entity("BankSphere.Persistence.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -201,6 +215,72 @@ namespace BankSphere.Transactions.Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_Transactions_Synthetic", "[IsSynthetic] = 1");
                         });
+                });
+
+            modelBuilder.Entity("BankSphere.Transactions.Infrastructure.MonitoringAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("DetectedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("RiskScore")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("Rule")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DetectedAtUtc", "Id");
+
+                    b.HasIndex("TransactionId", "DetectedAtUtc", "Id");
+
+                    b.ToTable("Alerts", "transactions");
+                });
+
+            modelBuilder.Entity("BankSphere.Transactions.Infrastructure.MonitoringCaseLink", b =>
+                {
+                    b.Property<Guid>("CaseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AlertId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RiskLevel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Severity")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("CaseId");
+
+                    b.HasIndex("AlertId", "TransactionId");
+
+                    b.ToTable("MonitoringCases", "transactions");
                 });
 
             modelBuilder.Entity("BankSphere.Transactions.Domain.BankingTransaction", b =>

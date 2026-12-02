@@ -24,3 +24,16 @@ Show the account directory to R. A customer's Accounts tab requires a customer r
 Operational writes use `BankingResources:Subjects:{subject}:Write` with local Identity and `Authentication:Entra:WriteResources:{subject}` with Entra. Entra reads continue to use `Authentication:Entra:Resources:{subject}`. Configure the matching FraudCases, CreditApplications or ComplianceCases IDs. Entra fraud operator actions require the mapped banking-operator role. Stock Entra fraud investigator assignments supply R and F, and operators need their own delegated role and grant. Credit document intake and credit review similarly have separate role requirements. Tenant, verified human identity and route policy checks still apply.
 
 Account balance and history require R with the exact account read grant. Activation, suspension and closure require O with the exact account write grant. Freeze, unfreeze and restriction changes require C with the exact account write grant. Keep account write buttons and read tabs gated separately. Fraud and credit reference policies accept the relevant specialist or O, with the corresponding role, permission and banking scope.
+
+## Operations dashboard permissions
+
+| Sections | Existing access policy | Scope |
+| --- | --- | --- |
+| Customers, accounts, transactions | `banking-reader` | Exact owning resource read grants |
+| Fraud | `banking-reader` and `fraud-reviewer` | Exact fraud case read grants |
+| Monitoring and alerts | `banking-reader` and `fraud-reviewer` | Read grants on transaction, account and customer; case linkage also requires its exact read grant |
+| Credit | `credit-officer` | Exact application read grants |
+| Compliance | `compliance-officer` | Exact compliance case read grants |
+| AI | Interactive `banking-reader` and `fraud-reviewer` | Existing approval grants and live banking case authorization; enhanced-compliance approvals require their existing compliance policy |
+
+The Gateway and owning API enforce role policies. Entra continues to validate the configured tenant and human identity. Write grants do not confer dashboard access.

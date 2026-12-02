@@ -23,7 +23,7 @@ public sealed record TransactionCreatedData(Guid TransactionId, Guid AccountId, 
 public sealed record SuspiciousTransactionDetected(Guid TransactionId, Guid AccountId, Guid CustomerId,
     decimal Amount, string Currency, string Rule, decimal RiskScore);
 
-public sealed record FraudInvestigationCreated(Guid CaseId, Guid TransactionId);
+public sealed record FraudInvestigationCreated(Guid CaseId, Guid TransactionId, string? RiskLevel = null, string? Severity = null);
 
 public sealed record EventEnvelope(Guid Id, string Type, string Payload, DateTimeOffset OccurredAtUtc,
     string CorrelationId, Guid? CausationId, string? TraceParent, string? TraceState)

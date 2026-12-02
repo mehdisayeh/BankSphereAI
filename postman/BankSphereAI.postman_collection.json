@@ -17,6 +17,110 @@
   },
   "item": [
     {
+      "name": "Operations Dashboard and Monitoring",
+      "item": [
+        {
+          "name": "Customers KPIs and analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Uses the trailing 30-day UTC window. Supply fromUtc and toUtc for a fixed chart window.",
+            "url": "{{gatewayBaseUrl}}/operations/dashboard/customers?interval=week"
+          }
+        },
+        {
+          "name": "Accounts KPIs and analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Uses the trailing 30-day UTC window. Supply fromUtc and toUtc for a fixed chart window.",
+            "url": "{{gatewayBaseUrl}}/operations/dashboard/accounts?interval=week"
+          }
+        },
+        {
+          "name": "Transactions KPIs and analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Uses the trailing 30-day UTC window. Supply fromUtc and toUtc for a fixed chart window.",
+            "url": "{{gatewayBaseUrl}}/operations/dashboard/transactions?interval=week"
+          }
+        },
+        {
+          "name": "Monitoring KPIs and analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Uses the trailing 30-day UTC window. Supply fromUtc and toUtc for a fixed chart window.",
+            "url": "{{gatewayBaseUrl}}/operations/dashboard/monitoring?interval=week"
+          }
+        },
+        {
+          "name": "Fraud KPIs and analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Uses the trailing 30-day UTC window. Supply fromUtc and toUtc for a fixed chart window.",
+            "url": "{{gatewayBaseUrl}}/operations/dashboard/fraud?interval=week"
+          }
+        },
+        {
+          "name": "Credit KPIs and analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Uses the trailing 30-day UTC window. Supply fromUtc and toUtc for a fixed chart window.",
+            "url": "{{gatewayBaseUrl}}/operations/dashboard/credit?interval=week"
+          }
+        },
+        {
+          "name": "Compliance KPIs and analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Uses the trailing 30-day UTC window. Supply fromUtc and toUtc for a fixed chart window.",
+            "url": "{{gatewayBaseUrl}}/operations/dashboard/compliance?interval=week"
+          }
+        },
+        {
+          "name": "Ai KPIs and analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Uses the trailing 30-day UTC window. Supply fromUtc and toUtc for a fixed chart window.",
+            "url": "{{gatewayBaseUrl}}/operations/dashboard/ai?interval=week"
+          }
+        },
+        {
+          "name": "Suspicious transaction alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Requires fraud-reviewer access and exact read grants on the transaction, account and customer.",
+            "url": "{{gatewayBaseUrl}}/monitoring/alerts?pageNumber=1&pageSize=25&sort=date&descending=true"
+          }
+        },
+        {
+          "name": "Detection history for transaction",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Set transactionId to a readable transaction ID.",
+            "url": "{{gatewayBaseUrl}}/monitoring/alerts?transactionId={{transactionId}}&sort=date"
+          }
+        },
+        {
+          "name": "Alert detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Set monitoringAlertId from a returned alert item. Case references require their own read grant.",
+            "url": "{{gatewayBaseUrl}}/monitoring/alerts/{{monitoringAlertId}}"
+          }
+        }
+      ]
+    },
+    {
       "name": "Core banking operations and reference data (Gateway)",
       "item": [
         {

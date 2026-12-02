@@ -43,3 +43,7 @@ Use the module breadcrumb, record title, returned status and a context action ba
 - **P07–08.** Home presents permitted workspace links, with optional explicit known-ID lookups. Profile derives identity from ID-12 and exposes security commands. Revocation or password change that invalidates this session clears local state and returns to login.
 
 Use [tables and actions](08-tables-and-actions.md) for paging and action outcomes and [forms](07-forms-and-validation.md) for all editors. P23 and P24 require no domain data. Registration, confirmation and recovery preserve generic outcomes where the service does so.
+
+## Transaction monitoring
+
+Use the alert directory and detail endpoints for fraud reviewers. Show the UTC detection time, rule, score and observed processing status. Link to investigation details only when the API returns a case reference. Filter by transaction ID to show its detection history. A case may appear after the detection due to asynchronous delivery. Show an unavailable state if the source cannot be read. See [the API contract](02-api-contracts.md).

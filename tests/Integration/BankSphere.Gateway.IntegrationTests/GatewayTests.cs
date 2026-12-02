@@ -41,17 +41,31 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
     [InlineData("creditassessment", "/customers/" + Id + "/credit-applications?search=CRD", "banking-reader")]
     [InlineData("creditassessment", "/credit-applications/" + Id + "/status", "banking-reader")]
     [InlineData("ai", "/api/ai?probe=1", null)]
+    [InlineData("customers", "/operations/dashboard/customers?interval=week", "banking-reader")]
+    [InlineData("accounts", "/operations/dashboard/accounts", "banking-reader")]
+    [InlineData("transactions", "/operations/dashboard/transactions", "banking-reader")]
+    [InlineData("transactions", "/operations/dashboard/monitoring", "fraud-reviewer")]
+    [InlineData("transactions", "/monitoring/alerts?pageSize=1", "fraud-reviewer")]
+    [InlineData("transactions", "/monitoring/alerts/" + Id, "fraud-reviewer")]
+    [InlineData("fraudinvestigation", "/operations/dashboard/fraud", "fraud-reviewer")]
+    [InlineData("creditassessment", "/operations/dashboard/credit", "credit-officer")]
+    [InlineData("compliance", "/operations/dashboard/compliance", "compliance-officer")]
+    [InlineData("ai", "/operations/dashboard/ai", "fraud-reviewer")]
     public async Task RoutesReachTheExpectedService(string service, string path, string? role)
     {
         using var client = fixture.Client();
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         if (role is not null)
-            request.Headers.Authorization = new("Bearer", fixture.Token(role));
+        {
+            var supplementaryRole = role == "fraud-reviewer" && !path.StartsWith("/reference-data/", StringComparison.Ordinal)
+                ? "banking-reader" : null;
+            request.Headers.Authorization = new("Bearer", fixture.Token(role, additionalRole: supplementaryRole));
+        }
         using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var echo = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(fixture.Ports[service], echo.GetProperty("port").GetInt32());
-        Assert.Equal(service == "ai" ? "/" : path.Split('?')[0], echo.GetProperty("path").GetString());
+        Assert.Equal(path.StartsWith("/api/ai?", StringComparison.Ordinal) ? "/" : path.Split('?')[0], echo.GetProperty("path").GetString());
         Assert.Equal(path.Contains('?') ? path[path.IndexOf('?')..] : "", echo.GetProperty("query").GetString());
         Assert.Equal(role is not null, echo.GetProperty("bearer").GetBoolean());
     }

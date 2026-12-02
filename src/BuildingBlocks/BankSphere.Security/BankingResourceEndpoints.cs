@@ -83,6 +83,9 @@ public static class BankingResourceEndpoints
     public static IReadOnlyCollection<Guid> BankingCollectionReadIds(this HttpContext http, BankingResource resource) =>
         http.Features.Get<CollectionReadScope>() is { } scope && scope.Resource == resource ? scope.Ids : [];
 
+    public static IReadOnlyCollection<Guid> BankingReadGrantIds(this HttpContext http, BankingResource resource) =>
+        TryResolveGrants(http, out var grants) ? grants.Ids(resource, write: false) : [];
+
     public static bool HasBankingReadGrant(this HttpContext http, BankingResource resource, Guid id) =>
         id != Guid.Empty && TryResolveGrants(http, out var grants) && grants.Allows(resource, id, write: false);
 

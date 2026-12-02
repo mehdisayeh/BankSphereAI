@@ -8,7 +8,7 @@ using Microsoft.Data.SqlClient;
 namespace BankSphere.AI.Infrastructure;
 
 internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProtectionProvider protection,
-    PersistentStatePolicy policy, TimeProvider clock) : IWorkflowStateRepository, IApprovalRepository, IAgentSessionRepository, IDisposable
+    PersistentStatePolicy policy, TimeProvider clock) : IWorkflowStateRepository, IApprovalRepository, IWorkflowDashboardRepository, IAgentSessionRepository, IDisposable
 {
     private readonly SemaphoreSlim initialization = new(1, 1);
     private volatile bool initialized;
@@ -153,6 +153,29 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
         while (await rows.ReadAsync(token))
             list.Add(ReadApproval(rows));
         return list;
+    }
+
+    public async Task<WorkflowDashboard> ReadDashboardAsync(Guid[] caseIds, bool compliance, CancellationToken token)
+    {
+        await using var connection = await OpenAsync(token);
+        await using var command = Command(connection, null, """
+            SELECT w.state, COUNT_BIG(*), SUM(CONVERT(bigint, CASE WHEN w.state='AwaitingApproval'
+                AND a.decision IS NULL AND a.expires_at > @now THEN 1 ELSE 0 END))
+            FROM dbo.ai_workflows w
+            LEFT JOIN dbo.ai_approvals a ON a.id=w.execution_id AND a.case_id=w.case_id AND a.revision=w.revision
+            WHERE w.case_id IN (SELECT TRY_CONVERT(uniqueidentifier,[value]) FROM OPENJSON(@cases))
+                AND (@compliance=1 OR a.route IS NULL OR a.route <> 'EnhancedCompliance')
+            GROUP BY w.state ORDER BY w.state
+            """, ("cases", JsonSerializer.Serialize(caseIds)), ("compliance", compliance), ("now", clock.GetUtcNow()));
+        await using var rows = await command.ExecuteReaderAsync(token);
+        var workflows = new List<WorkflowStateCount>();
+        long pending = 0;
+        while (await rows.ReadAsync(token))
+        {
+            workflows.Add(new(rows.GetString(0), rows.GetInt64(1)));
+            pending += rows.GetInt64(2);
+        }
+        return new(workflows, pending);
     }
 
     public async Task<WorkflowStatus> DecideAsync(ApprovalRequestView requested, long caseVersion, ApprovalDecision decision,

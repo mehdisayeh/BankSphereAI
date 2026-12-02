@@ -7,6 +7,7 @@ using BankSphere.AI.Domain;
 using BankSphere.AI.Infrastructure;
 using BankSphere.Security;
 using BankSphere.ServiceDefaults;
+using BankSphere.SharedKernel;
 using Microsoft.AspNetCore.Authorization;
 
 namespace BankSphere.AI.Api;
@@ -15,6 +16,21 @@ internal static class PersistentStateEndpoints
 {
     public static void MapPersistentState(this WebApplication app)
     {
+        app.MapGet("/operations/dashboard/ai", (DateTimeOffset? fromUtc, DateTimeOffset? toUtc, string? interval,
+            HttpContext http, TimeProvider clock) => ExecuteAsync(http, async () =>
+        {
+            var now = clock.GetUtcNow();
+            var window = DashboardWindow.Parse(fromUtc, toUtc, interval, now);
+            if (window is null) return Problem(400, "dashboard.invalid_window", http);
+            var (actor, compliance) = await InvestigatorAsync(http);
+            var dashboard = await ApprovalService(http).DashboardAsync(actor, compliance, http.RequestAborted);
+            return Results.Ok(new DashboardSection(now, window, new Dictionary<string, IReadOnlyList<DashboardValue>>
+            {
+                ["workflowsByState"] = dashboard.Workflows.Select(item => new DashboardValue(item.State, item.Count)).ToArray(),
+                ["pendingApprovals"] = [new("pendingApprovals", dashboard.PendingApprovals)]
+            }, new Dictionary<string, IReadOnlyList<DashboardValue>>()));
+        })).RequireAuthorization("banking-reader", "fraud-reviewer").Produces<DashboardSection>();
+
         var approvals = app.MapGroup("/api/approvals").RequireAuthorization("banking-reader", "fraud-reviewer");
         approvals.MapGet("/pending", (Guid? before, HttpContext http) => ExecuteAsync(http, async () =>
         {

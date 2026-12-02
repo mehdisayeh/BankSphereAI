@@ -117,6 +117,17 @@ public sealed class EnterpriseAccess
             return read && (context.User.IsInRole("credit-officer") || context.User.IsInRole("banking-operator"));
         if (route == "/reference-data/compliance")
             return read && context.User.IsInRole("compliance-officer");
+        if (route is "/operations/dashboard/customers" or "/operations/dashboard/accounts" or "/operations/dashboard/transactions")
+            return read && context.User.IsInRole("banking-reader");
+        if (route is "/operations/dashboard/fraud" or "/operations/dashboard/monitoring" or "/monitoring/alerts"
+            or "/monitoring/alerts/{id:guid}")
+            return read && context.User.IsInRole("fraud-reviewer");
+        if (route == "/operations/dashboard/credit")
+            return read && context.User.IsInRole("credit-officer");
+        if (route == "/operations/dashboard/compliance")
+            return read && context.User.IsInRole("compliance-officer");
+        if (route == "/operations/dashboard/ai")
+            return read && Staff(context.User);
         if (route is "/compliance-cases")
             return read && context.User.IsInRole("compliance-officer");
         if (route is "/credit-applications")

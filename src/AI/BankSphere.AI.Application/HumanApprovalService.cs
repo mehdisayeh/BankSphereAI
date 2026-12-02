@@ -31,6 +31,24 @@ public sealed class HumanApprovalService(IApprovalRepository approvals, IFraudRe
         return allowed;
     }
 
+    public async Task<WorkflowDashboard> DashboardAsync(string actor, bool compliance, CancellationToken token)
+    {
+        if (approvals is not IWorkflowDashboardRepository dashboard)
+            throw new InvestigationWorkflowException(503, "approval.storage_unavailable");
+
+        var readable = new List<Guid>();
+        foreach (var id in grants.Cases(actor).Where(id => id != Guid.Empty).Distinct())
+        {
+            try
+            {
+                if ((await ReadEvidenceAsync(id, token)).CaseId == id)
+                    readable.Add(id);
+            }
+            catch (InvestigationWorkflowException error) when (error.Status is 403 or 404) { }
+        }
+        return await dashboard.ReadDashboardAsync(readable.ToArray(), compliance, token);
+    }
+
     public async Task<WorkflowStatus> DecideAsync(Guid id, long version, ApprovalDecision decision, string actor,
         bool human, bool compliance, string correlationId, CancellationToken token)
     {
@@ -55,13 +73,15 @@ public sealed class HumanApprovalService(IApprovalRepository approvals, IFraudRe
             throw new InvestigationWorkflowException(404, "approval.not_found");
         if (item.Route == InvestigationRoute.EnhancedCompliance && !compliance)
             throw new InvestigationWorkflowException(403, "workflow.compliance_approval_required");
-        try
-        {
-            var evidence = await banking.GetFraudCaseEvidenceAsync(item.InvestigationId, token);
-            if (evidence.CaseId != item.InvestigationId)
-                throw new InvestigationWorkflowException(404, "approval.not_found");
-            return evidence;
-        }
+        var evidence = await ReadEvidenceAsync(item.InvestigationId, token);
+        if (evidence.CaseId != item.InvestigationId)
+            throw new InvestigationWorkflowException(404, "approval.not_found");
+        return evidence;
+    }
+
+    private async Task<FraudCaseEvidence> ReadEvidenceAsync(Guid id, CancellationToken token)
+    {
+        try { return await banking.GetFraudCaseEvidenceAsync(id, token); }
         catch (FraudAnalysisException error)
         {
             throw error.Failure switch

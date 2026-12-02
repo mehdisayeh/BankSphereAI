@@ -61,6 +61,21 @@ public sealed partial class AuthenticationTests
         };
         await using var app = await fixture.BankingAppAsync("Transactions", resourceSettings: settings);
         using var client = app.GetTestClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        var dashboard = await DashboardJsonAsync(client, "/operations/dashboard/transactions?interval=month");
+        Assert.Equal(4, Metric(dashboard, "period", "total"));
+        Assert.Equal(1, Metric(dashboard, "period", "incoming"));
+        Assert.Equal(3, Metric(dashboard, "period", "outgoing"));
+        var amounts = dashboard.GetProperty("period").GetProperty("amountByCurrency").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("currency").GetString()!, item => item.GetProperty("value").GetDecimal());
+        Assert.Equal(125m, amounts["EUR"]);
+        Assert.Equal(50m, amounts["USD"]);
+        var volumes = dashboard.GetProperty("period").GetProperty("volumeByCurrency").EnumerateArray()
+            .GroupBy(item => item.GetProperty("currency").GetString()!)
+            .ToDictionary(group => group.Key, group => group.Sum(item => item.GetProperty("value").GetDecimal()));
+        Assert.Equal(amounts.OrderBy(item => item.Key), volumes.OrderBy(item => item.Key));
+        client.DefaultRequestHeaders.Authorization = null;
+
         var customerPath = $"/customers/{customer}/transactions";
         var accountPath = fixture.TransactionsRoute;
         const string directory = "/transactions";

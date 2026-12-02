@@ -89,6 +89,17 @@ internal static class GatewayRoutes
         Map("creditassessment", "GET", "/reference-data/creditassessment", BankingSecurity.CreditReferencePolicy);
         Map("compliance", "GET", "/reference-data/compliance", "compliance-officer");
 
+        Map("customers", "GET", "/operations/dashboard/customers", reader);
+        Map("accounts", "GET", "/operations/dashboard/accounts", reader);
+        Map("transactions", "GET", "/operations/dashboard/transactions", reader);
+        Map("fraudinvestigation", "GET", "/operations/dashboard/fraud", investigator);
+        Map("creditassessment", "GET", "/operations/dashboard/credit", "credit-officer");
+        Map("compliance", "GET", "/operations/dashboard/compliance", compliance);
+        Map("transactions", "GET", "/operations/dashboard/monitoring", investigator);
+        Map("ai", "GET", "/operations/dashboard/ai", investigator);
+        Map("transactions", "GET", "/monitoring/alerts", investigator);
+        Map("transactions", "GET", "/monitoring/alerts/{id:guid}", investigator);
+
         Map("customers", "POST", "/customers", writer);
         Map("customers", "GET", "/customers", reader);
         Map("customers", "GET", "/customers/{id:guid}", reader);

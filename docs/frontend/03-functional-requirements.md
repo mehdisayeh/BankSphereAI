@@ -17,3 +17,7 @@
 | G01–G15 | Close identified operational or security gaps | Enable each proposed interaction only once its API and permission checks pass acceptance |
 
 Support known-ID lookup, direct links and role-aware shortcuts. Open each record through its authorized API, including records linked from other responses. Handle an unavailable record uniformly for missing records and failed resource checks. Keep newly created IDs available in the success state. A subsequent read or update requires its own grant. Treat all IDs and search filters as input. Share links to a record only where organizational policy permits. Show server timestamps with timezone and display currency alongside every monetary amount. The [traceability matrix](15-requirements-traceability.md) resolves each endpoint and action.
+
+## Operations dashboard
+
+Load only permitted sections and use a shared selected UTC window. Present snapshot metrics and period activity independently. Keep successful results visible during source failures and represent unavailable sections separately from authorized empty results. Follow the [analytics contract](11-dashboard-analytics.md).

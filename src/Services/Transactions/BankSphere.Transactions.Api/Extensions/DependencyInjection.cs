@@ -30,8 +30,10 @@ public static class DependencyInjection
         builder.Services.AddScoped<GetTransactionByIdHandler>();
         if (builder.Configuration.GetConnectionString("rabbitmq") is { Length: > 0 } broker)
         {
-            builder.Services.AddRabbitEventBus(broker)
-                .AddOutboxDispatcher<TransactionsDbContext>(BankingEvents.TransactionCreated);
+            builder.Services.AddRabbitEventBus(broker, requireReadiness: false)
+                .AddOutboxDispatcher<TransactionsDbContext>(BankingEvents.TransactionCreated)
+                .AddRabbitConsumer<MonitoringProjection>(BankingEvents.SuspiciousTransactionDetected, "transactions-monitoring")
+                .AddRabbitConsumer<MonitoringProjection>(BankingEvents.FraudInvestigationCreated, "transactions-monitoring");
         }
         return builder;
     }

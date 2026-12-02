@@ -21,6 +21,7 @@ public static class EndpointRegistrationExtensions
         });
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var accountsGroup = app.MapGroup("").RequireBankingResources();
+        accountsGroup.MapDashboard();
         accountsGroup.MapOpenAccount();
         accountsGroup.MapListAccounts();
         accountsGroup.MapGetAccountById();

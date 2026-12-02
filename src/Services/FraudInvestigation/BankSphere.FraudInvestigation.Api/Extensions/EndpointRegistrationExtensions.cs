@@ -18,6 +18,7 @@ public static class EndpointRegistrationExtensions
         });
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var investigationsGroup = app.MapGroup("").RequireBankingResources();
+        investigationsGroup.MapDashboard();
         investigationsGroup.MapOperationalWorkflow();
         investigationsGroup.MapOpenFraudInvestigation();
         investigationsGroup.MapGetFraudInvestigation();

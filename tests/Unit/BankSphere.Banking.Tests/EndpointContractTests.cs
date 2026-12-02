@@ -13,15 +13,15 @@ namespace BankSphere.Banking.Tests;
 public sealed class EndpointContractTests
 {
     [Theory]
-    [InlineData("Customers", "GET /reference-data/customers banking-reader|POST /customers banking-operator|GET /customers banking-reader|GET /customers/{id:guid} banking-reader|PUT /customers/{id:guid}/contact banking-operator|GET /customers/{id:guid}/eligibility banking-reader|GET /customers/{id:guid}/fraud-risk banking-reader+fraud-reviewer")]
-    [InlineData("Accounts", "GET /reference-data/accounts banking-reader|POST /accounts banking-operator|GET /accounts banking-reader|GET /accounts/{id:guid} banking-reader|GET /customers/{customerId:guid}/accounts banking-reader"
+    [InlineData("Customers", "GET /reference-data/customers banking-reader|GET /operations/dashboard/customers banking-reader|POST /customers banking-operator|GET /customers banking-reader|GET /customers/{id:guid} banking-reader|PUT /customers/{id:guid}/contact banking-operator|GET /customers/{id:guid}/eligibility banking-reader|GET /customers/{id:guid}/fraud-risk banking-reader+fraud-reviewer")]
+    [InlineData("Accounts", "GET /reference-data/accounts banking-reader|GET /operations/dashboard/accounts banking-reader|POST /accounts banking-operator|GET /accounts banking-reader|GET /accounts/{id:guid} banking-reader|GET /customers/{customerId:guid}/accounts banking-reader"
         + "|GET /accounts/{id:guid}/balance banking-reader|GET /accounts/{id:guid}/lifecycle-history banking-reader"
         + "|POST /accounts/{id:guid}/activation banking-operator|POST /accounts/{id:guid}/suspension banking-operator"
         + "|POST /accounts/{id:guid}/closure banking-operator|POST /accounts/{id:guid}/freeze compliance-officer"
         + "|POST /accounts/{id:guid}/unfreeze compliance-officer|POST /accounts/{id:guid}/restrictions compliance-officer"
         + "|POST /accounts/{id:guid}/restriction-removal compliance-officer")]
-    [InlineData("Transactions", "GET /reference-data/transactions banking-reader|POST /simulation/transactions simulator|GET /transactions banking-reader|GET /customers/{customerId:guid}/transactions banking-reader|GET /transactions/{id:guid} banking-reader|GET /accounts/{accountId:guid}/transactions banking-reader|GET /transactions/{id:guid}/fraud-history banking-reader+fraud-reviewer")]
-    [InlineData("FraudInvestigation", "GET /reference-data/fraudinvestigation fraud-reference-data|POST /investigations banking-operator|GET /investigations banking-reader|GET /transactions/{transactionId:guid}/investigations banking-reader|GET /investigations/{id:guid} banking-reader|POST /investigations/{id:guid}/reviews banking-operator|POST /investigations/{id:guid}/evidence banking-operator|POST /investigations/{id:guid}/decisions fraud-reviewer|GET /investigations/{id:guid}/analysis-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/mcp-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/analysis-status banking-reader+fraud-reviewer"
+    [InlineData("Transactions", "GET /reference-data/transactions banking-reader|GET /operations/dashboard/transactions banking-reader|GET /operations/dashboard/monitoring banking-reader+fraud-reviewer|GET /monitoring/alerts banking-reader+fraud-reviewer|GET /monitoring/alerts/{id:guid} banking-reader+fraud-reviewer|POST /simulation/transactions simulator|GET /transactions banking-reader|GET /customers/{customerId:guid}/transactions banking-reader|GET /transactions/{id:guid} banking-reader|GET /accounts/{accountId:guid}/transactions banking-reader|GET /transactions/{id:guid}/fraud-history banking-reader+fraud-reviewer")]
+    [InlineData("FraudInvestigation", "GET /reference-data/fraudinvestigation fraud-reference-data|GET /operations/dashboard/fraud banking-reader+fraud-reviewer|POST /investigations banking-operator|GET /investigations banking-reader|GET /transactions/{transactionId:guid}/investigations banking-reader|GET /investigations/{id:guid} banking-reader|POST /investigations/{id:guid}/reviews banking-operator|POST /investigations/{id:guid}/evidence banking-operator|POST /investigations/{id:guid}/decisions fraud-reviewer|GET /investigations/{id:guid}/analysis-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/mcp-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/analysis-status banking-reader+fraud-reviewer"
         + "|POST /investigations/{id:guid}/assignments banking-operator"
         + "|POST /investigations/{id:guid}/notes banking-operator"
         + "|POST /investigations/{id:guid}/escalation banking-operator"
@@ -29,7 +29,7 @@ public sealed class EndpointContractTests
         + "|POST /investigations/{id:guid}/closure banking-operator"
         + "|POST /investigations/{id:guid}/reopening banking-operator"
         + "|GET /investigations/{id:guid}/timeline banking-reader")]
-    [InlineData("Compliance", "GET /reference-data/compliance compliance-officer|POST /compliance-cases compliance-officer|GET /compliance-cases/{id:guid} compliance-officer|GET /compliance-cases compliance-officer|GET /customers/{customerId:guid}/compliance-cases compliance-officer"
+    [InlineData("Compliance", "GET /reference-data/compliance compliance-officer|GET /operations/dashboard/compliance compliance-officer|POST /compliance-cases compliance-officer|GET /compliance-cases/{id:guid} compliance-officer|GET /compliance-cases compliance-officer|GET /customers/{customerId:guid}/compliance-cases compliance-officer"
         + "|POST /compliance-cases/{id:guid}/review-start compliance-officer"
         + "|POST /compliance-cases/{id:guid}/evidence-requests compliance-officer"
         + "|POST /compliance-cases/{id:guid}/documents compliance-officer"
@@ -39,7 +39,7 @@ public sealed class EndpointContractTests
         + "|POST /compliance-cases/{id:guid}/risk-assessments compliance-officer"
         + "|POST /compliance-cases/{id:guid}/decisions compliance-officer"
         + "|POST /compliance-cases/{id:guid}/closure compliance-officer")]
-    [InlineData("CreditAssessment", "GET /reference-data/creditassessment credit-reference-data|POST /credit-applications banking-operator|GET /credit-applications banking-reader|GET /customers/{customerId:guid}/credit-applications banking-reader|GET /credit-applications/{id:guid}/status banking-reader|GET /credit-applications/{id:guid}/mcp-summary banking-reader+credit-officer"
+    [InlineData("CreditAssessment", "GET /reference-data/creditassessment credit-reference-data|GET /operations/dashboard/credit credit-officer|POST /credit-applications banking-operator|GET /credit-applications banking-reader|GET /customers/{customerId:guid}/credit-applications banking-reader|GET /credit-applications/{id:guid}/status banking-reader|GET /credit-applications/{id:guid}/mcp-summary banking-reader+credit-officer"
         + "|GET /credit-applications/{id:guid} credit-officer"
         + "|POST /credit-applications/{id:guid}/document-requests credit-officer"
         + "|POST /credit-applications/{id:guid}/documents banking-operator"

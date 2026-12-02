@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using BankSphere.AI.Application;
 using BankSphere.AI.Contracts;
+using BankSphere.SharedKernel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
@@ -40,6 +41,14 @@ public sealed partial class ChatTests
             Assert.Equal("human_approval", paused.CurrentStep);
             var pending = await client.GetFromJsonAsync<ApprovalRequestView[]>("/api/approvals/pending");
             Assert.Equal(execution, Assert.Single(pending!).Id);
+            var dashboard = await client.GetFromJsonAsync<DashboardSection>("/operations/dashboard/ai");
+            Assert.Equal(1, Assert.Single(dashboard!.Snapshot["pendingApprovals"]).Value);
+            Assert.Equal(new DashboardValue("AwaitingApproval", 1), Assert.Single(dashboard.Snapshot["workflowsByState"]));
+            using var ungrantedHost = fixture.Host(grant: false);
+            using var ungranted = SqlStateFixture.Investigator(ungrantedHost);
+            var empty = await ungranted.GetFromJsonAsync<DashboardSection>("/operations/dashboard/ai");
+            Assert.Equal(0, Assert.Single(empty!.Snapshot["pendingApprovals"]).Value);
+            Assert.Empty(empty.Snapshot["workflowsByState"]);
         }
 
         using var firstHost = fixture.Host();

@@ -12,6 +12,14 @@ public interface IApprovalRepository
         string actor, string correlationId, CancellationToken token);
 }
 
+public sealed record WorkflowStateCount(string State, long Count);
+public sealed record WorkflowDashboard(IReadOnlyList<WorkflowStateCount> Workflows, long PendingApprovals);
+
+public interface IWorkflowDashboardRepository
+{
+    Task<WorkflowDashboard> ReadDashboardAsync(Guid[] caseIds, bool compliance, CancellationToken token);
+}
+
 public interface IAgentSessionRepository
 {
     Task CreateAsync(AgentSession session, CancellationToken token);

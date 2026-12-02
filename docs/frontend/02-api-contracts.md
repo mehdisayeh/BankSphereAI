@@ -545,3 +545,17 @@ Same-key submissions with the same bound payload are serialized and return the c
 After a timeout, network failure or ambiguous 5xx, retain the original submitted payload and use the same route, method, key and payload with `Idempotency-Reconcile: true`. This lookup cannot perform the mutation. A missing or expired outcome returns 404 with `idempotency.outcome_missing`. Use an authorized record read or escalate if the result remains unclear. Keep stale-version recovery separate by refreshing the record before an explicit new command and key. Never automatically resubmit a mutation.
 
 The default retention is seven days with an hourly bounded cleanup. Configure `MutationRetention:Days` (1–90) and `MutationRetention:CleanupIntervalMinutes` (1–1440) per service. After expiry the server can accept the same key as a new submission, so clients must treat old keys as spent. Unkeyed calls retain their prior behavior. Customer contact, simulator and AI approval contracts retain their existing mechanisms.
+
+## Operations dashboard and monitoring
+
+| Method and route | Response |
+| --- | --- |
+| GET `/operations/dashboard/{section}` | `DashboardSection` with `readAtUtc`, `window`, `snapshot`, `period`, optional `recent` and `coverage`; see [metrics and chart semantics](11-dashboard-analytics.md) |
+| GET `/monitoring/alerts` | `Page<MonitoringAlertDetails>` |
+| GET `/monitoring/alerts/{id}` | `MonitoringAlertDetails`, or 404 for an absent or out-of-scope alert |
+
+Alert IDs are detection event IDs. Alert details include customer, account and transaction IDs, UTC detection time, rule, risk score, processing status and authorized investigation references. References include the case ID, UTC creation time and optional case risk level and severity recorded at creation. `Detected` means the detection was observed. `InvestigationCreated` means an authorized creation event was observed for that alert. Until the authorized outcome is observed, display detection alone. A hidden case and an unobserved outcome produce the same alert representation.
+
+Search accepts an alert or transaction UUID or a rule prefix. Filter on `transactionId`, `accountId`, `customerId`, `minRiskScore`, `maxRiskScore`, inclusive `fromUtc` and exclusive `toUtc`. Sort by `date`, `riskScore` or `rule`, with ID as the tie-breaker. Paging uses `pageNumber`, `pageSize` and `descending`. Filter errors return 400, source unavailability returns 503, and these responses are non-cacheable.
+
+Transactions owns the `AddMonitoringProjection` migration. It creates the alert and case-link tables, a transactional inbox, and indexes for alert time, transaction history and case correlation. Dedicated RabbitMQ subscriptions preserve the existing fraud consumer's delivery. Case outcomes can arrive before their detections and become visible once both events are recorded.

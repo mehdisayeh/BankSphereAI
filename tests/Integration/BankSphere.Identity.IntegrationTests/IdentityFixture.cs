@@ -156,7 +156,8 @@ public sealed class IdentityFixture : IAsyncLifetime
     }
 
     public async Task<WebApplication> BankingAppAsync(string context, bool sessionUnavailable = false,
-        Dictionary<string, string?>? resourceSettings = null, TestServer? customersServer = null)
+        Dictionary<string, string?>? resourceSettings = null, TestServer? customersServer = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.WebHost.UseTestServer(); builder.Logging.ClearProviders();
@@ -183,6 +184,7 @@ public sealed class IdentityFixture : IAsyncLifetime
             builder.Services.AddHttpClient(nameof(BankSphere.Accounts.Application.ICustomerEligibilityGateway))
                 .ConfigureHttpClient(client => client.BaseAddress = new Uri("https://customers.test/"))
                 .ConfigurePrimaryHttpMessageHandler(customersServer.CreateHandler);
+        configureServices?.Invoke(builder.Services);
         var app = builder.Build(); app.UseRouting(); app.UseBankingApi(); map(app); await app.StartAsync(); return app;
     }
 

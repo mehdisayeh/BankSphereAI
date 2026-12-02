@@ -125,6 +125,19 @@ public sealed class MessagingTests
         }
         Assert.Equal(0, (await directory.Handle(new(), [], null, default)).TotalCount);
 
+        foreach (var row in created.Concat(alerts).Concat(created).Concat(alerts))
+        {
+            await using var projection = fixture.Transactions();
+            await new MonitoringProjection(projection).HandleAsync(Read(row), default);
+        }
+        Assert.Equal(5, await transactions.Alerts.CountAsync());
+        Assert.Equal(5, await transactions.MonitoringCases.CountAsync());
+        var projected = await transactions.MonitoringCases.Join(transactions.Alerts,
+            link => new { link.AlertId, link.TransactionId }, alert => new { AlertId = alert.Id, alert.TransactionId },
+            (link, alert) => new { link.Severity, alert.Rule }).ToListAsync();
+        Assert.Equal(5, projected.Count);
+        Assert.All(projected, item => Assert.Equal("High", item.Severity));
+
         foreach (var message in created)
         {
             var parent = Assert.Single(alerts, row => row.Id == message.CausationId);

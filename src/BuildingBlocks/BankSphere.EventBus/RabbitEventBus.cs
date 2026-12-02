@@ -64,26 +64,32 @@ public sealed class RabbitEventBus(Uri address) : IEventBus, IAsyncDisposable
     {
         await channel.ExchangeDeclareAsync(Exchange, ExchangeType.Direct, durable: true, cancellationToken: cancellationToken);
         await channel.ExchangeDeclareAsync(DeadLetters, ExchangeType.Direct, durable: true, cancellationToken: cancellationToken);
-        foreach (var route in BankingEvents.Routes)
+        foreach (var (route, queue) in BankingEvents.Routes.Select(route => (route, QueueName(route))).Concat(new[]
         {
-            var queue = QueueName(route);
+            (BankingEvents.SuspiciousTransactionDetected, QueueName(BankingEvents.SuspiciousTransactionDetected, "transactions-monitoring")),
+            (BankingEvents.FraudInvestigationCreated, QueueName(BankingEvents.FraudInvestigationCreated, "transactions-monitoring"))
+        }))
+        {
             var dead = queue + ".dead";
             await channel.QueueDeclareAsync(dead, true, false, false,
                 new Dictionary<string, object?> { ["x-queue-type"] = "quorum" }, cancellationToken: cancellationToken);
-            await channel.QueueBindAsync(dead, DeadLetters, route, cancellationToken: cancellationToken);
-            await channel.QueueDeclareAsync(queue, true, false, false, new Dictionary<string, object?>
+            await channel.QueueBindAsync(dead, DeadLetters, queue == QueueName(route) ? route : queue, cancellationToken: cancellationToken);
+            var arguments = new Dictionary<string, object?>
             {
                 ["x-queue-type"] = "quorum",
                 ["x-delivery-limit"] = 5,
                 ["x-dead-letter-exchange"] = DeadLetters,
                 ["x-dead-letter-strategy"] = "at-least-once",
                 ["x-overflow"] = "reject-publish"
-            }, cancellationToken: cancellationToken);
+            };
+            if (queue != QueueName(route)) arguments["x-dead-letter-routing-key"] = queue;
+            await channel.QueueDeclareAsync(queue, true, false, false, arguments, cancellationToken: cancellationToken);
             await channel.QueueBindAsync(queue, Exchange, route, cancellationToken: cancellationToken);
         }
     }
 
-    public static string QueueName(string route) => "banksphere." + route;
+    public static string QueueName(string route, string? subscription = null) =>
+        subscription is null ? "banksphere." + route : $"banksphere.{route}.{subscription}";
 
     private async ValueTask ResetPublisherAsync()
     {
@@ -115,7 +121,7 @@ public interface IIntegrationConsumer
     Task HandleAsync(EventEnvelope message, CancellationToken cancellationToken);
 }
 
-public sealed partial class RabbitEventConsumer<THandler>(string route, RabbitEventBus bus, IServiceScopeFactory services,
+public sealed partial class RabbitEventConsumer<THandler>(string route, string? subscription, RabbitEventBus bus, IServiceScopeFactory services,
     ILogger<RabbitEventConsumer<THandler>> logger) : BackgroundService where THandler : class, IIntegrationConsumer
 {
     private static readonly Func<ILogger, string, Guid, Guid?, IDisposable?> DeliveryScope =
@@ -136,7 +142,7 @@ public sealed partial class RabbitEventConsumer<THandler>(string route, RabbitEv
                 await RabbitEventBus.DeclareAsync(channel, stoppingToken);
                 while (!stoppingToken.IsCancellationRequested)
                 {
-                    var delivery = await channel.BasicGetAsync(RabbitEventBus.QueueName(route), autoAck: false, stoppingToken);
+                    var delivery = await channel.BasicGetAsync(RabbitEventBus.QueueName(route, subscription), autoAck: false, stoppingToken);
                     if (delivery is null)
                     {
                         await Task.Delay(250, stoppingToken);
@@ -191,21 +197,24 @@ public sealed partial class RabbitEventConsumer<THandler>(string route, RabbitEv
 
 public static class RabbitMessagingRegistration
 {
-    public static IServiceCollection AddRabbitEventBus(this IServiceCollection services, string connection)
+    public static IServiceCollection AddRabbitEventBus(this IServiceCollection services, string connection) =>
+        services.AddRabbitEventBus(connection, requireReadiness: true);
+
+    public static IServiceCollection AddRabbitEventBus(this IServiceCollection services, string connection, bool requireReadiness)
     {
         services.AddSingleton(_ => new RabbitEventBus(new Uri(connection)));
         services.AddSingleton<IEventBus>(provider => provider.GetRequiredService<RabbitEventBus>());
         services.AddHealthChecks().Add(new HealthCheckRegistration("rabbitmq",
             _ => new RabbitHealthCheck(new Uri(connection)), failureStatus: null,
-            tags: ["ready"], timeout: TimeSpan.FromSeconds(5)));
+            tags: requireReadiness ? ["ready"] : [], timeout: TimeSpan.FromSeconds(5)));
         return services;
     }
 
-    public static IServiceCollection AddRabbitConsumer<THandler>(this IServiceCollection services, string route)
+    public static IServiceCollection AddRabbitConsumer<THandler>(this IServiceCollection services, string route, string? subscription = null)
         where THandler : class, IIntegrationConsumer
     {
         services.AddScoped<THandler>();
-        services.AddHostedService(provider => new RabbitEventConsumer<THandler>(route,
+        services.AddSingleton<IHostedService>(provider => new RabbitEventConsumer<THandler>(route, subscription,
             provider.GetRequiredService<RabbitEventBus>(), provider.GetRequiredService<IServiceScopeFactory>(),
             provider.GetRequiredService<ILogger<RabbitEventConsumer<THandler>>>()));
         return services;

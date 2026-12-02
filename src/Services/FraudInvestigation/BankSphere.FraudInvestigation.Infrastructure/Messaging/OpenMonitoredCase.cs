@@ -31,7 +31,8 @@ public sealed class OpenMonitoredCase(FraudInvestigationDbContext database, Time
                 new(signal.Amount, currency), new(signal.Amount, currency), "transaction-monitoring", now.AddDays(2), now);
             investigation.AddFraudIndicator(signal.Rule, FraudSeverity.High, $"event:{message.Id:D}", now);
             database.Cases.Add(investigation);
-            var created = new FraudInvestigationCreated(investigation.Id, signal.TransactionId);
+            var created = new FraudInvestigationCreated(investigation.Id, signal.TransactionId,
+                investigation.RiskLevel, investigation.Severity.ToString());
             database.Enqueue(EventEnvelope.Create(Guid.NewGuid(), BankingEvents.FraudInvestigationCreated,
                 JsonSerializer.Serialize(created), now, message));
         }, cancellationToken);

@@ -24,7 +24,7 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Synthetic ingestion | Transactions | TX-03 | Implemented | Simulator policy, replay handling and TransactionCreated outbox |
 | Fraud transaction history | Transactions | G07 | Implemented downstream | Restricted data projection for fraud analysis |
 | Production payments and transfers | Transactions | G15 | Future | Payment initiation and ledger orchestration would be separate commands |
-| Suspicious transaction detection and handoff | Monitoring | G04 | Internal only | Redis policy fallback and RabbitMQ inbox/outbox |
+| Suspicious transaction detection and handoff | Transactions monitoring API | G04 | Scoped Gateway reads | SQL projection of detection and case creation events |
 | Fraud case opening and read | Fraud | FR-01–02 | Implemented | Transaction facts; monitored case creation also works through event consumption |
 | Evidence, review, human decision | Fraud | FR-03–05 | Implemented | Versioned commands, assigned reviewer and existing evidence reference |
 | Fraud investigation directory and case queue | Fraud | FR-06–07 | Implemented with SQL | Exact case grants, transaction-scoped discovery and a summary for manual and monitored cases |
@@ -42,6 +42,7 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Semantic retrieval and grounded answer | AI/RAG | KB-03–04 | Implemented with configuration | Tenant, ACL and effective version restrictions |
 | MCP banking tools | MCP host | G07 | Internal only | Signed service/delegated identity; brokered read tools |
 | A2A compliance delegation | A2A host | AW-03 | Internal only | Server-side authenticated workflow dependency |
-| Operational metrics and browser administration | Multiple | G05,G13 | Missing | Requires scoped read models and separately authorized management contracts |
+| Operational metrics | Multiple | G05 | Scoped Gateway reads | Service-owned dashboard sections |
+| Browser administration | Multiple | G13 | Missing | Requires separately authorized management contracts |
 
 This inventory counts 37 capabilities. Banking domain collections, aggregate methods and schema tables are evidence of domain modeling. Browser exposure is defined by the allowlist and endpoint registrations. Existing tests include Banking DomainTests and EndpointContractTests, Identity SecurityTests, AI ChatTests/WorkflowTests/KnowledgeTests/SqlStateTests, Gateway forwarding tests, Persistence messaging tests, and MCP/A2A security or network fixtures. Historical verification in [docs/verification.md](../verification.md) covers different revisions and infrastructure configurations.

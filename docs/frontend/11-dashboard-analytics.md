@@ -1,17 +1,26 @@
 # Operations dashboard and analytics
 
-P07 is a permission-filtered launch page with profile and task shortcuts. For I, link to pending approvals. For R, surface account transactions through a known account, including the server count for the active query only. Report generation and failed dependencies remain local to their workflow views.
+P07 remains a permission-filtered launch page with profile and task shortcuts. Link eligible investigators to pending approvals. Keep report generation and workflow-specific errors in their owning workflow views.
 
-| Metric or chart | Meaning and source | Current availability | Required proposed aggregation |
+Load each authorized section independently from `GET /operations/dashboard/{section}` through the Gateway. All sections use the same `DashboardSection` response. Keep successful sections visible when another section returns 503 or the Gateway cannot reach it. A 403 indicates that the caller cannot open that section. A successful response with zero counts or empty groups indicates no matching authorized data. Use the same explicit `fromUtc` and `toUtc` across section requests for synchronized charts.
+
+| Section | Current snapshot | Selected period | Owning source |
 | --- | --- | --- | --- |
-| Customer count | Customer records in scope | No count/list | Customer read model with status and as-of |
-| Account status breakdown | Accounts by returned lifecycle state | AC-03 provides read-scoped totals per filter | Approved aggregate counts grouped by status and currency where applicable |
-| Transaction count | TX-01 and TX-04–05 totalCount for active filters | Exact transaction grant scope, R, refresh with active grid | Portfolio aggregation and time-series metrics |
-| Volume and trends | Aggregate transaction amounts by currency and date | No volume or series | Count and amount grouped by date/currency/status; no cross-currency sum |
-| Suspicious activity | Detection rule matches | Event only | Monitoring read model with event time, rule and dedupe key |
-| Open fraud and severity | Active cases by severity | FR-06 provides exact case-grant totals for the active filters | Approved aggregate counts grouped by severity, with an as-of timestamp |
-| Credit activity | Applications by submission date/status | CR-03 provides exact application-grant totals for active filters | Approved aggregate counts over time |
-| Compliance activity | Case count by case type and state | Filtered count of readable cases via CO-03 and CO-04 | Aggregate breakdowns by type and status |
-| AI workflow activity | Runs by status and time | Known workflow and bounded approval page | Authorized execution activity aggregation |
+| `customers` | `total`, `type`, `segment`, `status`, `kycStatus` | `onboarded` by customer-since date | Customers SQL |
+| `accounts` | `total`, `type`, `currency`, `status`, `frozen`, `suspended`, `restricted` | `opened` | Accounts SQL |
+| `transactions` | `total` | `total`, `incoming`, `outgoing`, `direction`, `type`, `status`, `amountByCurrency`, `activity`, `volumeByCurrency`; ten recent records maximum | Transactions SQL |
+| `monitoring` | ? | `suspiciousTransactions` (distinct transaction IDs), `detectionRule` (observed alert counts), `detections` (observed alert events) | Transactions event projection |
+| `fraud` | `total`, `severity`, `status`, `open`, `overdue`, `pendingHumanReviews`, `resolved`, `closed` | `created`, `resolved` (persisted transitions, including subsequent resolutions) | Fraud Investigation SQL |
+| `credit` | `total`, `status`, `product`, `pendingReviews`, `humanDecision`, `requestedByCurrency` | `created`, `latestSubmission`, `decisions` | Credit Assessment SQL |
+| `compliance` | `total`, `status`, `type`, `risk`, `decision`, `pendingReviews`, `overdue`, `completed` | `opened`, `reviewStarted`, `decisions` | Compliance SQL |
+| `ai` | `workflowsByState`, `pendingApprovals` | ? | AI SQL checkpoints and approvals |
 
-G05 proposes authorized server aggregates with explicit time-zone and inclusive/exclusive boundaries, selected date range, timestamp/watermark, unavailable-source flags and stable scope dimensions. Use on-entry refresh and user refresh by default, polling only where justified and respecting 429. Metric permissions must reflect source data permissions and resource scope. Use consistent UTC windows for server date ranges, declared business timezone for labels, and explain omissions on partial aggregates. Require calibrated thresholds and reconciliation against an authorized known dataset before exposing cards.
+Incoming transactions are persisted credits. Outgoing transactions are persisted debits. Monetary values are gross recorded amounts, grouped by ISO currency. Account restriction counts use active restrictions. Fraud open and overdue counts use active cases and the recorded review due time. Pending fraud reviews count undecided review requests on active cases. Credit decisions count persisted human approvals and rejections. Latest credit submission uses the persisted submission timestamp, which can move on resubmission. Compliance pending includes open, under-review and awaiting-evidence cases. Completed includes approved, rejected and closed cases. AI counts describe the current checkpoint per case and eligible, unexpired approvals of the current revision.
+
+## Chart contract
+
+`fromUtc` is inclusive and `toUtc` is exclusive. Send ISO 8601 UTC timestamps. The default window is the trailing 30 days ending at the service clock, with a 366-day maximum. The earliest accepted date is 1970-01-01 UTC and the end cannot be in the future. The service uses UTC as its business aggregation timezone. Set `interval=day|week|month`. Weeks start Monday, months start on day one, and UTC midnight defines day boundaries. Chart points report clipped bucket bounds and the calendar bucket start as their date label.
+
+Each named metric is an array of `DashboardValue` objects with `label`, `value`, `unit`, nullable `currency`, and nullable `fromUtc` and `toUtc`. Time series contain zero-count buckets within the returned window. A currency series exists for each currency observed in the window. Keep currency series separate. Snapshot metrics reflect the serving source at read time. Period distributions describe the selected records and use their persisted attributes at read time. Trends are based on recorded dates and transitions. `readAtUtc` is a query timestamp. Monitoring also returns `coverage.status=observedEvents` and the latest authorized detection timestamp when available. Coverage starts with the new event subscription unless older events are replayed. If the broker cannot be reached, a window with observed events returns `coverage.status=sourceUnavailable` and only known activity. With no authorized events in that window, the section returns 503.
+
+The API exposes neither authoritative account balances nor historical state snapshots. It does not derive credit scores or expose AI workflow history. Refresh on entry and provide a per-section retry, respecting Gateway rate limits.
