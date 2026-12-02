@@ -11,6 +11,7 @@ public sealed class ComplianceDbContext(DbContextOptions<ComplianceDbContext> op
     {
         modelBuilder.HasDefaultSchema("compliance");
         ConfigureOutbox(modelBuilder, "compliance");
+        MutationOutcomeMapping.Configure(modelBuilder, "compliance");
         modelBuilder.ApplyConfiguration(new ComplianceCaseConfiguration());
         BankingMapping.Conventions(modelBuilder);
     }

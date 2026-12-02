@@ -4,7 +4,9 @@
 | --- | --- | --- |
 | ID | Establish a session and render access from existing claims; provide registration, recovery and personal security actions | Validate PKCE state and hydrate from profile; signed-out and forbidden are distinct; registration confers no banking rights |
 | CU | Search and page readable customers, create a correctly typed customer and maintain the contact record | Server-side filters and sorting, conditional person/company profile, returned ID, stale version recovery and separate eligibility |
-| AC | Discover readable accounts globally or by a readable customer, open an account and inspect its details | Server search, filters and paging, returned account ID and scoped ownership type |
+| AC | Discover readable accounts globally or by a readable customer, open and service an account, inspect sourced balances and review lifecycle history | Separate grants govern read and write. Exact version, authenticated actor and domain prerequisites govern changes. |
+| Reference data | Populate banking filters and forms with owning-service values | Distinguish domain values, configured catalogs and synthetic development fixtures |
+| Reconciliation | Resolve ambiguous outcomes for supported banking writes | Use original payload and key, current authorization and a reconcile-only request |
 | TX | Discover readable transactions globally, by recorded customer or by account, and inspect transaction details | SQL search, filters, stable ordering and totals apply exact read grants; financial posting excluded from operator UI |
 | FR | Discover granted cases, assign investigators, inspect evidence and history, complete assigned reviews and manage the investigation lifecycle | Exact case grants scope rows and totals, and transaction lookups require a parent read grant. Version and state constrain actions. The assigned reviewer records a decision that returns the case to Investigating. |
 | CO | Open and review compliance cases using screening, evidence, KYC, diligence and risk records | Exact case grants and officer role. Apply version and state checks to all review actions. Record the human decision and close after review. |

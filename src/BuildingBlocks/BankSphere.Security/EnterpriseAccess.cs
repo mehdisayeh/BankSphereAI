@@ -109,6 +109,14 @@ public sealed class EnterpriseAccess
         var raw = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
         var route = raw is null ? null : "/" + raw.Trim('/');
         var read = HttpMethods.IsGet(context.Request.Method);
+        if (route is "/reference-data/customers" or "/reference-data/accounts" or "/reference-data/transactions")
+            return read && context.User.IsInRole("banking-reader");
+        if (route == "/reference-data/fraudinvestigation")
+            return read && (context.User.IsInRole("fraud-reviewer") || context.User.IsInRole("banking-operator"));
+        if (route == "/reference-data/creditassessment")
+            return read && (context.User.IsInRole("credit-officer") || context.User.IsInRole("banking-operator"));
+        if (route == "/reference-data/compliance")
+            return read && context.User.IsInRole("compliance-officer");
         if (route is "/compliance-cases")
             return read && context.User.IsInRole("compliance-officer");
         if (route is "/credit-applications")
@@ -148,7 +156,7 @@ public sealed class EnterpriseAccess
             "/customers/{customerId:guid}/accounts" or "/customers/{customerId:guid}/transactions" => read && grant.Customers.Contains(id),
             "/customers/{id:guid}/fraud-risk" => read && Staff(context.User) && grant.Customers.Contains(id),
             "/customers/{id:guid}/contact" => HttpMethods.IsPut(context.Request.Method) && grant.Customers.Contains(id),
-            "/accounts/{id:guid}" or "/accounts/{accountId:guid}/transactions" => read && grant.Accounts.Contains(id),
+            "/accounts/{id:guid}" or "/accounts/{id:guid}/balance" or "/accounts/{id:guid}/lifecycle-history" or "/accounts/{accountId:guid}/transactions" => read && grant.Accounts.Contains(id),
             "/transactions/{id:guid}" or "/transactions/{id:guid}/fraud-history" => read && grant.Transactions.Contains(id),
             "/transactions/{transactionId:guid}/investigations" => read && context.User.IsInRole("fraud-reviewer") && grant.Transactions.Contains(id),
             "/investigations/{id:guid}" or "/investigations/{id:guid}/analysis-evidence"

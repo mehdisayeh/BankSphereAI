@@ -1,3 +1,4 @@
+using BankSphere.ServiceDefaults;
 using BankSphere.Customers.Application;
 using BankSphere.Security;
 
@@ -11,6 +12,7 @@ public static class CreateCustomerEndpoint
         {
             var value = await handler.Handle(command, ct); return Results.Created($"/customers/{value.Id}", value);
         }).RequireAuthorization("banking-operator")
-            .CreatesIndependentBankingResource();
+            .CreatesIndependentBankingResource()
+            .ReconcileBankingMutation<CreateCustomer>();
     }
 }

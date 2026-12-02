@@ -1,3 +1,4 @@
+using BankSphere.ServiceDefaults;
 using BankSphere.Accounts.Application;
 using BankSphere.Security;
 
@@ -11,6 +12,8 @@ public static class OpenAccountEndpoint
         {
             var value = await handler.Handle(command, http.User.BankingActor(), ct); return Results.Created($"/accounts/{value.Id}", value);
         }).RequireAuthorization("banking-operator")
-            .RequireBankingReferences<OpenAccount>(command => [(BankingResource.Customers, command.CustomerId, true)]);
+            .RequireBankingReferences<OpenAccount>(command => [(BankingResource.Customers, command.CustomerId, true)])
+            .ReconcileBankingMutation<OpenAccount>(command => command.CustomerId,
+                (http, id) => http.CanReadBankingResourceAsync(BankingResource.Customers, id));
     }
 }

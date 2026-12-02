@@ -15,6 +15,12 @@ public sealed class AccountRepository(AccountsDbContext context) : IAccountRepos
     public Task<BankAccount?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Accounts.AsSplitQuery().SingleOrDefaultAsync(value => value.Id == id, cancellationToken);
 
+    public Task SaveAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
+
+    public async Task<AccountBalanceSnapshot?> FindBalanceAsync(Guid id, CancellationToken cancellationToken) =>
+        (await context.Set<AccountBalanceProjection>().AsNoTracking()
+            .SingleOrDefaultAsync(value => value.AccountId == id, cancellationToken))?.Snapshot;
+
     public async Task<Page<AccountSummary>> ListAsync(ListAccountsQuery request, IReadOnlyCollection<Guid> readableIds,
         Currency? currency, Guid? customerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -60,7 +66,7 @@ public sealed class AccountRepository(AccountsDbContext context) : IAccountRepos
                 customerId == null ? null : account.Ownerships
                     .Where(link => link.CustomerId == customerId && link.StartDateUtc <= now && (link.EndDateUtc == null || link.EndDateUtc > now))
                     .OrderByDescending(link => link.StartDateUtc).ThenBy(link => link.Id)
-                    .Select(link => (OwnershipType?)link.Type).FirstOrDefault()))
+                    .Select(link => (OwnershipType?)link.Type).FirstOrDefault(), account.Version))
             .ToListAsync(cancellationToken);
         return new(items, request.PageNumber, request.PageSize, total);
 

@@ -4,6 +4,9 @@ namespace BankSphere.Compliance.Domain;
 
 public sealed class ComplianceCase : BankingAggregate
 {
+    public static IReadOnlyList<string> SupportedScreeningTypes { get; } =
+        Array.AsReadOnly(new[] { "sanctions", "pep", "adverse-media" });
+
     private readonly List<KycReview> kycReviews = [];
     private readonly List<CustomerDueDiligence> dueDiligence = [];
     private readonly List<ScreeningResult> screenings = [];
@@ -70,7 +73,7 @@ public sealed class ComplianceCase : BankingAggregate
     }
     public void RecordScreening(string type, string source, string reference, bool match, string disposition, string officer, DateTimeOffset now)
     {
-        Editable(); Guard.Against(type is not ("sanctions" or "pep" or "adverse-media"), "compliance.screening_type", "Unsupported screening type.");
+        Editable(); Guard.Against(!SupportedScreeningTypes.Contains(type, StringComparer.Ordinal), "compliance.screening_type", "Unsupported screening type.");
         screenings.Add(new(Guid.NewGuid(), type, Guard.Text(source, "Source"), Guard.Text(reference, "Protected reference"), match, Guard.Text(disposition, "Disposition", 2000), Guard.Text(officer, "Officer"), Guard.Utc(now))); Changed(now);
     }
     public void AttachDocument(string type, string reference, DateTimeOffset now, string? actor = null)

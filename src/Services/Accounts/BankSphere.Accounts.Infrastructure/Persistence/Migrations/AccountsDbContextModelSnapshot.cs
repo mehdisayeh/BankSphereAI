@@ -152,6 +152,45 @@ namespace BankSphere.Accounts.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BankSphere.SharedKernel.MutationOutcome", b =>
+                {
+                    b.Property<string>("Scope")
+                        .HasMaxLength(2000)
+                        .HasColumnType("char(64)");
+
+                    b.Property<byte[]>("Body")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<bool>("RequiresRead")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Scope");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.ToTable("MutationOutcomes", "accounts");
+                });
+
             modelBuilder.Entity("BankSphere.Persistence.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -445,6 +484,10 @@ namespace BankSphere.Accounts.Infrastructure.Migrations
                             b1.Property<Guid>("Id")
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<string>("Action")
+                                .HasMaxLength(2000)
+                                .HasColumnType("nvarchar(2000)");
+
                             b1.Property<DateTimeOffset>("ChangedAtUtc")
                                 .HasColumnType("datetimeoffset");
 
@@ -466,6 +509,12 @@ namespace BankSphere.Accounts.Infrastructure.Migrations
                                 .IsRequired()
                                 .HasMaxLength(2000)
                                 .HasColumnType("nvarchar(2000)");
+
+                            b1.Property<Guid?>("RestrictionId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<long?>("Version")
+                                .HasColumnType("bigint");
 
                             b1.HasKey("Id");
 

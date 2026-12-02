@@ -1,3 +1,4 @@
+using BankSphere.Security;
 ﻿using Yarp.ReverseProxy.Configuration;
 using Yarp.ReverseProxy.Forwarder;
 
@@ -81,6 +82,13 @@ internal static class GatewayRoutes
         foreach (var path in new[] { "/.well-known/openid-configuration", "/.well-known/jwks" })
             Map("identity", "GET", path, "Anonymous");
 
+        Map("customers", "GET", "/reference-data/customers", "banking-reader");
+        Map("accounts", "GET", "/reference-data/accounts", "banking-reader");
+        Map("transactions", "GET", "/reference-data/transactions", "banking-reader");
+        Map("fraudinvestigation", "GET", "/reference-data/fraudinvestigation", BankingSecurity.FraudReferencePolicy);
+        Map("creditassessment", "GET", "/reference-data/creditassessment", BankingSecurity.CreditReferencePolicy);
+        Map("compliance", "GET", "/reference-data/compliance", "compliance-officer");
+
         Map("customers", "POST", "/customers", writer);
         Map("customers", "GET", "/customers", reader);
         Map("customers", "GET", "/customers/{id:guid}", reader);
@@ -89,6 +97,12 @@ internal static class GatewayRoutes
         Map("accounts", "POST", "/accounts", writer);
         Map("accounts", "GET", "/accounts", reader);
         Map("accounts", "GET", "/accounts/{id:guid}", reader);
+        Map("accounts", "GET", "/accounts/{id:guid}/balance", reader);
+        Map("accounts", "GET", "/accounts/{id:guid}/lifecycle-history", reader);
+        foreach (var action in new[] { "activation", "suspension", "closure" })
+            Map("accounts", "POST", $"/accounts/{{id:guid}}/{action}", writer);
+        foreach (var action in new[] { "freeze", "unfreeze", "restrictions", "restriction-removal" })
+            Map("accounts", "POST", $"/accounts/{{id:guid}}/{action}", compliance);
         Map("accounts", "GET", "/customers/{customerId:guid}/accounts", reader);
         Map("transactions", "GET", "/transactions", reader);
         Map("transactions", "GET", "/customers/{customerId:guid}/transactions", reader);

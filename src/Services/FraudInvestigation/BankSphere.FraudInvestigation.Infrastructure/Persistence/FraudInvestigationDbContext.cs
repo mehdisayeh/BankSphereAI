@@ -11,6 +11,7 @@ public sealed class FraudInvestigationDbContext(DbContextOptions<FraudInvestigat
     {
         modelBuilder.HasDefaultSchema("fraudinvestigation");
         ConfigureOutbox(modelBuilder, "fraudinvestigation", transport: true, inbox: true);
+        MutationOutcomeMapping.Configure(modelBuilder, "fraudinvestigation");
         modelBuilder.ApplyConfiguration(new FraudCaseConfiguration());
         BankingMapping.Conventions(modelBuilder);
     }

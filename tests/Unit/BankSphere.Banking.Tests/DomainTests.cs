@@ -54,6 +54,27 @@ public sealed class DomainTests
     }
 
     [Fact]
+    public void AccountRestrictionAuditsVersionAndBlocksActivationUntilRemoved()
+    {
+        var account = Account();
+        account.AddRestriction("Review", "Pending review", Now.AddMinutes(2), "officer", Now);
+        var restriction = Assert.Single(account.Restrictions);
+        var added = account.StatusHistory.Single(entry => entry.Action == "restriction-added");
+        Assert.Equal(account.Version, added.Version);
+        Assert.Equal(restriction.Id, added.RestrictionId);
+        Assert.Equal("officer", added.ChangedBy);
+        var eligibility = new AccountEligibility(true, true, Now, "verified");
+        Assert.Throws<BusinessException>(() => account.ActivateAccount(eligibility, "operator", Now));
+        account.RemoveRestriction(restriction.Id, "Review complete", "other-officer", Now.AddMinutes(1));
+        var removed = account.StatusHistory.Single(entry => entry.Action == "restriction-removed");
+        Assert.Equal(account.Version, removed.Version);
+        Assert.Equal("Review complete", removed.Reason);
+        Assert.Equal("other-officer", removed.ChangedBy);
+        account.ActivateAccount(eligibility, "operator", Now.AddMinutes(1));
+        Assert.Equal(AccountStatus.Active, account.Status);
+    }
+
+    [Fact]
     public void AccountCannotFreezeBeforeActivation() => Assert.Throws<BusinessException>(() => Account().FreezeAccount("reason", "actor", Now));
 
     [Fact]

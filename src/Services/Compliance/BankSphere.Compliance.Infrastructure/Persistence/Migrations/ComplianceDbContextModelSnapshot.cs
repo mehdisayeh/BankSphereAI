@@ -119,6 +119,45 @@ namespace BankSphere.Compliance.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BankSphere.SharedKernel.MutationOutcome", b =>
+                {
+                    b.Property<string>("Scope")
+                        .HasMaxLength(2000)
+                        .HasColumnType("char(64)");
+
+                    b.Property<byte[]>("Body")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<bool>("RequiresRead")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Scope");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.ToTable("MutationOutcomes", "compliance");
+                });
+
             modelBuilder.Entity("BankSphere.Persistence.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")

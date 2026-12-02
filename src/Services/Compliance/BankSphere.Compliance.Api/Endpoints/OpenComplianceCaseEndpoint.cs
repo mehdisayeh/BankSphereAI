@@ -1,3 +1,4 @@
+using BankSphere.ServiceDefaults;
 using BankSphere.Compliance.Application;
 using BankSphere.Security;
 
@@ -11,6 +12,7 @@ public static class OpenComplianceCaseEndpoint
         {
             var value = await handler.Handle(command, http.User.BankingActor(), ct); return Results.Created($"/compliance-cases/{value.Id}", value);
         }).RequireAuthorization("compliance-officer")
-            .RequireBankingReferences<OpenComplianceCase>(command => [(BankingResource.Customers, command.CustomerId, true)]);
+            .RequireBankingReferences<OpenComplianceCase>(command => [(BankingResource.Customers, command.CustomerId, true)])
+            .ReconcileBankingMutation<OpenComplianceCase>(command => command.CustomerId);
     }
 }

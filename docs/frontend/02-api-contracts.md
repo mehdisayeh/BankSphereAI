@@ -30,7 +30,7 @@ The listed policy is required for entry. Banking record routes and linked create
 | `pageNumber`, `pageSize` | Default 1 and 25. Supported ranges are 1–100000 and 1–100. |
 | `sort`, `descending` | Sort by `accountNumber` (default), `productCode`, `type`, `currency`, `status` or `openedAt`. Default direction and ID tie-breaker are ascending. Enum sorting uses the declared enum order. |
 
-`Page<AccountSummary>` has the same pagination shape and empty-page behavior as CU-05. Totals include only matching, readable accounts. AC-04 also requires access to the named customer and returns only currently linked accounts. Its `customerOwnershipType` is the requested customer's `Primary`, `Joint` or `Authorized` relationship. AC-03 returns null for that field. Both routes omit balances, transaction limits and other owner IDs. AC-04 uses the existing 404 behavior for a missing or resource-denied customer and Entra's existing 403 allowlist behavior. Failure to contact Customers can return 503. Successful directory responses use `Cache-Control: no-store`.
+`Page<AccountSummary>` has the same pagination shape and empty-page behavior as CU-05. Totals include only matching, readable accounts. AC-04 also requires access to the named customer and returns only currently linked accounts. Its `customerOwnershipType` is the requested customer's `Primary`, `Joint` or `Authorized` relationship. AC-03 returns null for that field. Both routes include the current account version and omit balances, transaction limits and other owner IDs. AC-04 uses the existing 404 behavior for a missing or resource-denied customer and Entra's existing 403 allowlist behavior. Failure to contact Customers can return 503. Successful directory responses use `Cache-Control: no-store`.
 
 | ID | Service | Method | Gateway route | Policy | Request | Response | Success | Frontend usage |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -498,3 +498,50 @@ CR-05 returns financial inputs, protected document references, policy-calculated
 CO-02 includes screening source and records, KYC reviews, diligence, evidence, risk factors, officer, timestamps and review history. Listing retains the summary projection. Screening writes accept results gathered by the officer. Document operations record protected references.
 
 See [forms](07-forms-and-validation.md) for payload fields and [Postman workflows](../../postman/README.md) for request examples.
+
+## Account operations
+
+All routes are Gateway contracts. The balance and history reads require R and an exact account read grant. Lifecycle commands are POSTs and require the indicated policy and an exact account write grant. Entra requires a verified delegated human and the existing tenant checks.
+
+| ID | Gateway route under `/accounts/{id}` | Policy | Command fields other than `expectedVersion` | Rule |
+| --- | --- | --- | --- | --- |
+| AC-05 | GET `/balance` | R | — | Returns `AccountBalance`. Missing projection returns 404 with `account.balance_unavailable`. |
+| AC-06 | GET `/lifecycle-history` | R | — | Returns an array of history entries, oldest first. |
+| AC-07 | POST `/activation` | O | — | Pending or Suspended, no active restriction, recent server-provisioned customer and compliance eligibility. |
+| AC-08 | POST `/suspension` | O | `reason` | Active to Suspended. |
+| AC-09 | POST `/freeze` | C | `reason` | Active or Suspended to Frozen. |
+| AC-10 | POST `/unfreeze` | C | `reason` | Frozen to Suspended. |
+| AC-11 | POST `/closure` | O | `reason` | Pending, Active or Suspended, with a matching-currency, authoritative zero balance and zero pending amount as of the last five minutes. |
+| AC-12 | POST `/restrictions` | C | `reason`, `restrictionType`, optional UTC `expiresAtUtc` | Adds a restriction to an account that can still be edited. |
+| AC-13 | POST `/restriction-removal` | C | `reason`, `restrictionId` | Removes an existing unremoved restriction on an editable account. |
+
+`AccountBalance` contains `accountId`, `bookedBalance`, `availableBalance`, `pendingAmount`, `currency`, `asOfUtc`, `source` and `ledgerReference`. The two modeled sources are `AuthoritativeLedger` and `Simulator`. The service returns the stored snapshot as of its recorded timestamp. `AccountDetails.restrictions` contains `id`, `type`, `reason`, `effectiveAtUtc`, `expiresAtUtc` and `removedAtUtc`.
+
+History entries contain `id`, `previousStatus`, `newStatus`, `reason`, `changedBy`, `changedAtUtc`, `action`, `restrictionId` and `version`. Restriction events have unchanged status and an action of `restriction-added` or `restriction-removed`. Historical entries can have null action, restriction ID and version.
+
+`ChangeAccountLifecycle.expectedVersion` must be positive and match the last account read or command receipt. Lifecycle writes return 200 with full `AccountDetails` when R and the exact read grant also apply. Otherwise the response is `AccountLifecycleUpdated` with `id` and `version`. Version conflicts return 409 with `account.version` or `persistence.concurrency`. Conflicts for unmet prerequisites include `account.transition`, `account.restricted`, `account.eligibility` and `account.closure_balance`. Activation evidence is server configuration at `AccountActivationEvidence:{accountId}` with `CustomerId` and `Eligibility` containing `CustomerEligible`, `ComplianceEligible`, `CheckedAtUtc` and `EvidenceReference`. Provision it from approved checks. Closure relies on the persisted ledger projection.
+
+## Service-owned reference data
+
+All endpoints are GET and return 200. Static enums are serialized as the domain member names used by existing forms. The currency and country lists share the validators used on writes. Jurisdiction values are the country codes accepted by the current validation rule.
+
+| Gateway route | Policy | Values |
+| --- | --- | --- |
+| `/reference-data/customers` | R | Customer types, segments and statuses, KYC and employment statuses, risk levels, countries |
+| `/reference-data/accounts` | R | Account types and statuses, ownership types, currencies with fraction digits, account products, branches |
+| `/reference-data/transactions` | R | Transaction types, directions, statuses |
+| `/reference-data/fraudinvestigation` | O or F | Investigation statuses, severity and decision classifications, fraud categories |
+| `/reference-data/creditassessment` | O or credit-officer | Application statuses, recommendations, credit products |
+| `/reference-data/compliance` | C | Case types and statuses, risk classifications, jurisdictions, screening types |
+
+Business catalogs return `{ source, values }`. Each value contains `code`, `name`, and optional `type` and `currency`. The owning service binds `BankingCatalogs:AccountProducts`, `Branches`, `FraudCategories` or `CreditProducts` at startup. A configured catalog has source `configured`. Development can return source `synthetic-development` with fixture selections. An unprovisioned deployment returns `unavailable` and an empty array. Existing write contracts, including string validators, still apply.
+
+## Mutation reconciliation
+
+Customer creation, account opening and lifecycle, investigation creation and versioned workflows, credit submission and versioned workflows, and compliance creation and versioned workflows accept `Idempotency-Key`. Generate 16–128 URL-safe characters using letters, digits, hyphens, underscores or periods. A fresh key represents one explicit user intent. On supported calls the service scopes it to the verified subject, Entra tenant when applicable, HTTP operation and route ID or create parent ID. Independent customer creation has no parent.
+
+Same-key submissions with the same bound payload are serialized and return the committed status, body and Location. `Idempotency-Replayed` is `false` on first commit and `true` for a stored result. A different payload in the same scope returns 409 with `idempotency.payload_mismatch`. A lock wait can return 409 with `idempotency.in_progress`. Current route policy and grants are applied before accessing the outcome. A stored response containing data that required a read grant is withheld if read access is lost.
+
+After a timeout, network failure or ambiguous 5xx, retain the original submitted payload and use the same route, method, key and payload with `Idempotency-Reconcile: true`. This lookup cannot perform the mutation. A missing or expired outcome returns 404 with `idempotency.outcome_missing`. Use an authorized record read or escalate if the result remains unclear. Keep stale-version recovery separate by refreshing the record before an explicit new command and key. Never automatically resubmit a mutation.
+
+The default retention is seven days with an hourly bounded cleanup. Configure `MutationRetention:Days` (1–90) and `MutationRetention:CleanupIntervalMinutes` (1–1440) per service. After expiry the server can accept the same key as a new submission, so clients must treat old keys as spent. Unkeyed calls retain their prior behavior. Customer contact, simulator and AI approval contracts retain their existing mechanisms.

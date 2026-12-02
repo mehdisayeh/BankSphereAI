@@ -86,6 +86,10 @@ public static class BankingResourceEndpoints
     public static bool HasBankingReadGrant(this HttpContext http, BankingResource resource, Guid id) =>
         id != Guid.Empty && TryResolveGrants(http, out var grants) && grants.Allows(resource, id, write: false);
 
+    public static async Task<bool> CanReadBankingResourceAsync(this HttpContext http, BankingResource resource, Guid id) =>
+        http.HasBankingReadGrant(resource, id) && (await http.RequestServices.GetRequiredService<IAuthorizationService>()
+            .AuthorizeAsync(http.User, "banking-reader")).Succeeded;
+
     private static bool TryResolveGrants(HttpContext http, out GrantScope grants)
     {
         grants = default;

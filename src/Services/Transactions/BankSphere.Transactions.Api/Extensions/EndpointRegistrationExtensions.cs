@@ -1,3 +1,7 @@
+using BankSphere.Transactions.Domain;
+using BankSphere.ServiceDefaults;
+using BankSphere.SharedKernel;
+using static BankSphere.ServiceDefaults.BankingReferenceData;
 using BankSphere.Transactions.Api.Endpoints;
 using BankSphere.Security;
 
@@ -7,6 +11,10 @@ public static class EndpointRegistrationExtensions
 {
     public static void MapBankingEndpoints(this WebApplication app)
     {
+        app.MapBankingReference("transactions", "banking-reader", new
+        {
+            transactionTypes = Values<TransactionType>(), directions = Values<TransactionDirection>(), statuses = Values<TransactionStatus>()
+        });
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var simulationGroup = app.MapGroup("").RequireBankingResources();
         simulationGroup.MapIngestSimulation();

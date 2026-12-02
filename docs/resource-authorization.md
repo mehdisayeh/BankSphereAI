@@ -115,3 +115,7 @@ Apply `20261130200947_AddCreditApplicationDirectoryIndexes` before rollout for s
 ## Operational banking case writes
 
 The FraudInvestigation, CreditAssessment and Compliance operational commands check named role policies and exact resource IDs for each request. Local Identity uses the relevant `BankingResources:Subjects:{subject}:Write:{resource}` grant. Delegated Entra users require the corresponding `Authentication:Entra:WriteResources:{subject}:{resource}` grant on the owning service. Entra `Resources` grants govern read access for these records. Assigning an officer or reviewer provides workflow responsibility. That subject still requires the appropriate role and exact grant to act.
+
+Account balance and history require an exact Accounts read grant with the reader policy. Versioned account commands require an exact Accounts write grant with the operator policy for activation, suspension and closure, or the compliance officer policy for freeze, unfreeze and restriction changes. The command receipt includes full account details only when the account read policy and grant also apply. Retained mutation responses remain subject to the original route’s current authorization and any read permission needed to disclose the stored response.
+
+Service reference endpoints publish non-record selections under their named policies. They confer no access to the records selected in a form.

@@ -1,6 +1,6 @@
 # Roles and permissions
 
-[BankingSecurity](../../src/BuildingBlocks/BankSphere.Security/BankingSecurity.cs) defines six independent role policies. A named role policy requires authentication, the corresponding role and permission, and banking scope. Six permission-only aliases use `permission:<name>`. The Gateway adds two AND policies. Shared security also defines an internal service identity policy. This is 15 named policies across shared banking security and Gateway composition, excluding framework defaults and separate host-specific protocol gates.
+[BankingSecurity](../../src/BuildingBlocks/BankSphere.Security/BankingSecurity.cs) defines six independent role policies. A named role policy requires authentication, the corresponding role and permission, and banking scope. Six permission-only aliases use `permission:<name>`. The Gateway adds two AND policies. Shared security also defines an internal service identity policy. Two reference-data policies allow the relevant specialist or operator. This is 17 named policies across shared banking security and Gateway composition, excluding framework defaults and separate host-specific protocol gates.
 
 | Role | Module and pages | Tabs and read | Buttons, forms and row actions | Restrictions |
 | --- | --- | --- | --- | --- |
@@ -22,3 +22,5 @@ Show the transaction directory to R. Each row requires an exact transaction read
 Show the account directory to R. A customer's Accounts tab requires a customer read grant and lists only current ownership links to accounts that the caller can read. A new account appears after an account read grant is provisioned.
 
 Operational writes use `BankingResources:Subjects:{subject}:Write` with local Identity and `Authentication:Entra:WriteResources:{subject}` with Entra. Entra reads continue to use `Authentication:Entra:Resources:{subject}`. Configure the matching FraudCases, CreditApplications or ComplianceCases IDs. Entra fraud operator actions require the mapped banking-operator role. Stock Entra fraud investigator assignments supply R and F, and operators need their own delegated role and grant. Credit document intake and credit review similarly have separate role requirements. Tenant, verified human identity and route policy checks still apply.
+
+Account balance and history require R with the exact account read grant. Activation, suspension and closure require O with the exact account write grant. Freeze, unfreeze and restriction changes require C with the exact account write grant. Keep account write buttons and read tabs gated separately. Fraud and credit reference policies accept the relevant specialist or O, with the corresponding role, permission and banking scope.

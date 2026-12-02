@@ -48,14 +48,14 @@ public sealed class BankAccount : BankingAggregate
             MonthlyTransactionLimit = monthlyLimit, OpeningDateUtc = Guard.Utc(now) };
         account.AccountNumber = $"ACC-{account.Id:N}"; account.Initialize(now);
         account.ownerships.Add(new(Guid.NewGuid(), owner, OwnershipType.Primary, now, null));
-        account.statusHistory.Add(new(Guid.NewGuid(), AccountStatus.Pending, AccountStatus.Pending, "Account opened pending eligibility", Guard.Text(actor, "Actor"), now));
+        account.statusHistory.Add(new(Guid.NewGuid(), AccountStatus.Pending, AccountStatus.Pending, "Account opened pending eligibility", Guard.Text(actor, "Actor"), now) { Action = "opened", Version = account.Version });
         return account;
     }
 
     private void Transition(AccountStatus next, string reason, string actor, DateTimeOffset now, params AccountStatus[] allowed)
     {
         Guard.Against(!allowed.Contains(Status), "account.transition", $"Cannot change {Status} to {next}.", FailureKind.Conflict);
-        statusHistory.Add(new(Guid.NewGuid(), Status, next, Guard.Text(reason, "Reason"), Guard.Text(actor, "Actor"), Guard.Utc(now)));
+        statusHistory.Add(new(Guid.NewGuid(), Status, next, Guard.Text(reason, "Reason"), Guard.Text(actor, "Actor"), Guard.Utc(now)) { Version = Version + 1 });
         Status = next; Changed(now);
     }
 
@@ -120,19 +120,27 @@ public sealed class BankAccount : BankingAggregate
         Guard.Against(mandates[index].RevokedAtUtc is not null, "account.mandate_revoked", "Mandate is already revoked.", FailureKind.Conflict);
         mandates[index] = mandates[index] with { RevokedAtUtc = Guard.Utc(now) }; Changed(now);
     }
-    public void AddRestriction(string type, string reason, DateTimeOffset? expiry, DateTimeOffset now)
+    private void RecordRestrictionChange(string action, Guid restrictionId, string reason, string actor, DateTimeOffset now) =>
+        statusHistory.Add(new(Guid.NewGuid(), Status, Status, Guard.Text(reason, "Reason"), Guard.Text(actor, "Actor"), Guard.Utc(now))
+        { Action = action, RestrictionId = restrictionId, Version = Version + 1 });
+
+    public void AddRestriction(string type, string reason, DateTimeOffset? expiry, string actor, DateTimeOffset now)
     {
         Editable();
         Guard.Against(expiry <= now, "account.restriction_expiry", "Expiry must be in the future.");
         if (expiry is not null) Guard.Utc(expiry.Value);
-        restrictions.Add(new(Guid.NewGuid(), Guard.Text(type, "Restriction"), Guard.Text(reason, "Reason"), Guard.Utc(now), expiry, null)); Changed(now);
+        var restriction = new AccountRestriction(Guid.NewGuid(), Guard.Text(type, "Restriction"), Guard.Text(reason, "Reason"), Guard.Utc(now), expiry, null);
+        RecordRestrictionChange("restriction-added", restriction.Id, restriction.Reason, actor, now);
+        restrictions.Add(restriction);
+        Changed(now);
     }
-    public void RemoveRestriction(Guid id, DateTimeOffset now)
+    public void RemoveRestriction(Guid id, string reason, string actor, DateTimeOffset now)
     {
         Editable();
         var index = restrictions.FindIndex(item => item.Id == id);
         Guard.Against(index < 0, "account.restriction_not_found", "Restriction does not exist.", FailureKind.NotFound);
         Guard.Against(restrictions[index].RemovedAtUtc is not null, "account.restriction_removed", "Restriction already removed.", FailureKind.Conflict);
+        RecordRestrictionChange("restriction-removed", id, reason, actor, now);
         restrictions[index] = restrictions[index] with { RemovedAtUtc = Guard.Utc(now) }; Changed(now);
     }
 }

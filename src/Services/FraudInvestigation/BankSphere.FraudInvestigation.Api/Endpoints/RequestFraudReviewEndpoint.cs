@@ -1,3 +1,4 @@
+using BankSphere.ServiceDefaults;
 using BankSphere.FraudInvestigation.Application;
 using BankSphere.Security;
 
@@ -14,6 +15,8 @@ public static class RequestFraudReviewEndpoint
                 return await FraudMutationResponse.CreateAsync(http, details);
             })
             .RequireAuthorization("banking-operator")
-            .RequireOperationalWrite(BankingResource.FraudCases);
+            .RequireOperationalWrite(BankingResource.FraudCases)
+            .ReconcileBankingMutation<RequestFraudReview>(canRead: FraudMutationResponse.CanReadAsync,
+                responseRequiresRead: FraudMutationResponse.ContainsDetails);
     }
 }

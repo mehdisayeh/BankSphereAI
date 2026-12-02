@@ -1,3 +1,4 @@
+using BankSphere.SharedKernel;
 using BankSphere.EventBus;
 using BankSphere.Persistence;
 using BankSphere.FraudInvestigation.Application;
@@ -13,6 +14,8 @@ public static class DependencyInjection
     public static WebApplicationBuilder AddBankingServices(this WebApplicationBuilder builder)
     {
         builder.AddBankingApi();
+        builder.Services.AddScoped<IMutationOutcomeStore, SqlMutationOutcomeStore<FraudInvestigationDbContext>>();
+        builder.Services.AddBankingMutationRetention(builder.Configuration);
         var connection = builder.Configuration.GetConnectionString("Banking")
             ?? throw new InvalidOperationException("Configure ConnectionStrings:Banking for the banking API.");
         builder.Services.AddDbContext<FraudInvestigationDbContext>(options => options.UseSqlServer(connection,

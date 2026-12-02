@@ -15,8 +15,13 @@ public sealed class AccountBalanceSnapshot
     public static AccountBalanceSnapshot FromProjection(Money booked, Money available, Money pending,
         DateTimeOffset asOfUtc, string reference, BalanceSource source)
     {
-        booked.Add(available).Add(pending);
-        return new() { BookedBalance = booked, AvailableBalance = available, PendingAmount = pending,
+        ArgumentNullException.ThrowIfNull(booked);
+        ArgumentNullException.ThrowIfNull(available);
+        ArgumentNullException.ThrowIfNull(pending);
+        Guard.Against(booked.Currency != available.Currency || booked.Currency != pending.Currency,
+            "money.currency_mismatch", "Amounts must use the same currency.");
+        // EF tracks each owned money value separately, including when a source uses the same zero for all three.
+        return new() { BookedBalance = booked with { }, AvailableBalance = available with { }, PendingAmount = pending with { },
             AsOfUtc = Guard.Utc(asOfUtc), LedgerReference = Guard.Text(reference, "Projection reference"), Source = Guard.Defined(source) };
     }
 }

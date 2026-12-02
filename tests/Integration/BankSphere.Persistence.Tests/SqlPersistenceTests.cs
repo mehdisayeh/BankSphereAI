@@ -193,7 +193,7 @@ public sealed class SqlPersistenceTests(SqlDatabase database) : IClassFixture<Sq
     public async Task AccountComplianceAndCreditChildCollectionsPersist()
     {
         var account = BankAccount.OpenAccount(Guid.NewGuid(), AccountType.Current, "TEST", "Synthetic", new("EUR"), "TEST", "Testing", Money(100), Money(1000), "operator", Now);
-        account.AddMandate(Guid.NewGuid(), "View", "read", Now.AddYears(1), Now); account.AddRestriction("review", "Synthetic review", null, Now);
+        account.AddMandate(Guid.NewGuid(), "View", "read", Now.AddYears(1), Now); account.AddRestriction("review", "Synthetic review", null, "officer", Now);
         await using (var context = database.Accounts()) await new AccountRepository(context).AddAsync(account, CancellationToken.None);
         await using (var reader = database.Accounts()) Assert.Single((await new AccountRepository(reader).FindAsync(account.Id, CancellationToken.None))!.Mandates);
 

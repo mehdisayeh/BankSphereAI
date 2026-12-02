@@ -11,6 +11,7 @@ public sealed class CustomersDbContext(DbContextOptions<CustomersDbContext> opti
     {
         modelBuilder.HasDefaultSchema("customers");
         ConfigureOutbox(modelBuilder, "customers");
+        MutationOutcomeMapping.Configure(modelBuilder, "customers");
         modelBuilder.ApplyConfiguration(new CustomerConfiguration());
         BankingMapping.Conventions(modelBuilder);
     }

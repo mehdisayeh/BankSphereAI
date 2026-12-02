@@ -1,3 +1,4 @@
+using BankSphere.SharedKernel;
 using BankSphere.Persistence;
 using BankSphere.CreditAssessment.Application;
 using BankSphere.CreditAssessment.Infrastructure;
@@ -12,6 +13,8 @@ public static class DependencyInjection
     public static WebApplicationBuilder AddBankingServices(this WebApplicationBuilder builder)
     {
         builder.AddBankingApi();
+        builder.Services.AddScoped<IMutationOutcomeStore, SqlMutationOutcomeStore<CreditAssessmentDbContext>>();
+        builder.Services.AddBankingMutationRetention(builder.Configuration);
         var connection = builder.Configuration.GetConnectionString("Banking")
             ?? throw new InvalidOperationException("Configure ConnectionStrings:Banking for the banking API.");
         builder.Services.AddDbContext<CreditAssessmentDbContext>(options => options.UseSqlServer(connection,

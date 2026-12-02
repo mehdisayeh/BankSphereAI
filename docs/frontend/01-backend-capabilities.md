@@ -15,9 +15,11 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Contact maintenance | Customers | CU-04 | Implemented | Optimistic version; customer aggregate guards |
 | Authorized customer directory | Customers | CU-05 | Implemented | Search, filters, stable ordering and totals apply to exact customer read grants |
 | Fraud-risk facts | Customers | G07 | Implemented downstream | Reader and reviewer downstream; internal AI input |
-| Open and read an account | Accounts | AC-01–02 | Implemented | Customer existence check, aggregate rules, internal balance model; no balance fields in account response |
+| Open and read an account | Accounts | AC-01–02 | Implemented | Customer existence check, aggregate rules, independent authorized balance and history reads |
 | Authorized account directory | Accounts | AC-03–04 | Implemented | Search readable accounts globally or by a readable customer's current ownership |
-| Account lifecycle | Accounts | G06 | Partial/internal | Aggregate ownership, status and restriction model |
+| Account lifecycle | Accounts | AC-05–13 / G06 | Implemented, trusted inputs required | Optimistic commands, actor history, exact grants and balance provenance |
+| Reference values | Owning banking services | G06 | Implemented | Static domain values and configurable catalogs with labeled development fixtures |
+| Mutation reconciliation | Banking APIs | G14 | Implemented for prioritized commands | Scoped outcomes, payload conflict detection and reconcile-only lookup |
 | Transaction directory, scoped history and lookup | Transactions | TX-01–02, TX-04–05 | Implemented | Exact transaction read grants, SQL search, filters and stable paging |
 | Synthetic ingestion | Transactions | TX-03 | Implemented | Simulator policy, replay handling and TransactionCreated outbox |
 | Fraud transaction history | Transactions | G07 | Implemented downstream | Restricted data projection for fraud analysis |
@@ -42,4 +44,4 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | A2A compliance delegation | A2A host | AW-03 | Internal only | Server-side authenticated workflow dependency |
 | Operational metrics and browser administration | Multiple | G05,G13 | Missing | Requires scoped read models and separately authorized management contracts |
 
-This inventory counts 35 capabilities. Banking domain collections, aggregate methods and schema tables are evidence of domain modeling. Browser exposure is defined by the allowlist and endpoint registrations. Existing tests include Banking DomainTests and EndpointContractTests, Identity SecurityTests, AI ChatTests/WorkflowTests/KnowledgeTests/SqlStateTests, Gateway forwarding tests, Persistence messaging tests, and MCP/A2A security or network fixtures. Historical verification in [docs/verification.md](../verification.md) covers different revisions and infrastructure configurations.
+This inventory counts 37 capabilities. Banking domain collections, aggregate methods and schema tables are evidence of domain modeling. Browser exposure is defined by the allowlist and endpoint registrations. Existing tests include Banking DomainTests and EndpointContractTests, Identity SecurityTests, AI ChatTests/WorkflowTests/KnowledgeTests/SqlStateTests, Gateway forwarding tests, Persistence messaging tests, and MCP/A2A security or network fixtures. Historical verification in [docs/verification.md](../verification.md) covers different revisions and infrastructure configurations.

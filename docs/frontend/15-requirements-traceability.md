@@ -85,3 +85,9 @@ Client-facing API operations outside page workflows are ID-13 (infrastructure se
 | CO-05 to CO-13 | P19 | F31 to F34. Review, evidence request, screening, KYC, diligence, document, risk, decision and closure | G10 |
 
 See [operational API contracts](02-api-contracts.md#operational-banking-workflows-g08-g09-and-g10) for endpoint paths and grants.
+
+| Capability | Frontend | Contracts | Acceptance |
+| --- | --- | --- | --- |
+| G06 Account servicing | P11/P12 and F35 | AC-05–13 | Exact read/write grants, booked/available amounts with provenance, versioned account commands and lifecycle history. Provision approved evidence and projections to enable dependent operations. |
+| G06 Reference selectors | Banking forms and filters | GET `/reference-data/{service}` for the six owning services | Values match domain validators. Configured, synthetic-development and unavailable catalogs have distinct provenance. |
+| G14 Ambiguous mutation outcome | Covered create and workflow forms | `Idempotency-Key`, `Idempotency-Reconcile`, `Idempotency-Replayed` | Authorized reconcile-only recovery, atomic outcome and mutation, stable replay, payload conflict and expiry handling. |

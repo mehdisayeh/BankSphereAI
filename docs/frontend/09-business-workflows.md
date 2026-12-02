@@ -49,3 +49,5 @@ stateDiagram-v2
 ```
 
 Current frontend actions end at the transitions marked FR-04 and FR-05. Show pending for an active submit, processing for returned Running, completion only after explicit result, and failure from the response or terminal state. Canceling browser transport can leave downstream work committed.
+
+For account servicing, load the granted account and its current version. Show the authoritative prerequisites and fetch balance and history separately. Submit one versioned lifecycle command and its idempotency key. Use a reconcile-only call after transport failure. On a committed receipt, refresh account detail and any permitted history and balance projections.

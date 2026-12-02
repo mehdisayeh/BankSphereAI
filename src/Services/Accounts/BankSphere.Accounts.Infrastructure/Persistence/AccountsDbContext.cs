@@ -11,6 +11,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     {
         modelBuilder.HasDefaultSchema("accounts");
         ConfigureOutbox(modelBuilder, "accounts");
+        MutationOutcomeMapping.Configure(modelBuilder, "accounts");
         modelBuilder.ApplyConfiguration(new BankAccountConfiguration());
         modelBuilder.ApplyConfiguration(new AccountBalanceProjectionConfiguration());
         BankingMapping.Conventions(modelBuilder);

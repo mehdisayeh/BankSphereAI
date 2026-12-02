@@ -18,7 +18,7 @@ namespace BankSphere.Identity.IntegrationTests;
 public sealed partial class AuthenticationTests
 {
     private static readonly string[] AccountSummaryProperties =
-        ["accountNumber", "bic", "currency", "customerOwnershipType", "iban", "id", "productCode", "productName", "status", "type"];
+        ["accountNumber", "bic", "currency", "customerOwnershipType", "iban", "id", "productCode", "productName", "status", "type", "version"];
 
     [Fact]
     public async Task AccountDirectoryRestrictsSqlSearchAndPaginationByAccountGrantsAndCurrentOwnership()

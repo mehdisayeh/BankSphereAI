@@ -13,6 +13,8 @@ public static class BankingSecurity
 {
     public const string DefaultAuthority = "https://localhost:7100/";
     public const string DefaultAudience = "banksphere";
+    public const string FraudReferencePolicy = "fraud-reference-data";
+    public const string CreditReferencePolicy = "credit-reference-data";
     public const string SessionClient = "banksphere-identity-sessions";
 
     public static IServiceCollection AddBankingSecurity(this IServiceCollection services, IConfiguration configuration)
@@ -85,6 +87,8 @@ public static class BankingSecurity
         var authorization = services.AddAuthorizationBuilder();
         authorization.AddPolicy(EnterpriseAccess.ServicePolicy, policy => policy.RequireAuthenticatedUser()
             .RequireClaim(EnterpriseAccess.VerifiedIdentity, "service").RequireClaim("banksphere.app_role", "AIServiceIdentity"));
+        AddReferencePolicy(FraudReferencePolicy, "fraud-reviewer");
+        AddReferencePolicy(CreditReferencePolicy, "credit-officer");
         foreach (var permission in BankingPermissions.All)
         {
             authorization.AddPolicy(permission, policy => policy.RequireAuthenticatedUser().RequireRole(permission)
@@ -93,6 +97,14 @@ public static class BankingSecurity
             authorization.AddPolicy("permission:" + permission, policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(permission)));
         }
         return services;
+
+        void AddReferencePolicy(string name, string specialist) =>
+            authorization.AddPolicy(name, policy => policy.RequireAuthenticatedUser().RequireAssertion(context =>
+                (HasRolePermission(context.User, specialist) || HasRolePermission(context.User, "banking-operator"))
+                && context.User.FindAll("scope").Any(claim => claim.Value.Split(' ').Contains(BankingPermissions.Scope, StringComparer.Ordinal))));
+
+        static bool HasRolePermission(ClaimsPrincipal user, string permission) =>
+            user.IsInRole(permission) && user.HasClaim(BankingPermissions.Claim, permission);
     }
 
     private static void LoadGrants(IConfiguration section, Dictionary<Guid, EnterpriseResourceGrant> grants)

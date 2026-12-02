@@ -15,6 +15,14 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
     [InlineData("identity", "/.well-known/jwks", null)]
     [InlineData("customers", "/customers/" + Id, "banking-reader")]
     [InlineData("customers", "/customers?search=Synthetic%20Identity&pageNumber=2&sort=name", "banking-reader")]
+    [InlineData("accounts", "/accounts/" + Id + "/balance", "banking-reader")]
+    [InlineData("accounts", "/accounts/" + Id + "/lifecycle-history", "banking-reader")]
+    [InlineData("customers", "/reference-data/customers", "banking-reader")]
+    [InlineData("accounts", "/reference-data/accounts", "banking-reader")]
+    [InlineData("transactions", "/reference-data/transactions", "banking-reader")]
+    [InlineData("fraudinvestigation", "/reference-data/fraudinvestigation", "fraud-reviewer")]
+    [InlineData("creditassessment", "/reference-data/creditassessment", "credit-officer")]
+    [InlineData("compliance", "/reference-data/compliance", "compliance-officer")]
     [InlineData("accounts", "/accounts/" + Id, "banking-reader")]
     [InlineData("accounts", "/accounts?currency=EUR&pageNumber=2", "banking-reader")]
     [InlineData("accounts", "/customers/" + Id + "/accounts?sort=status&descending=true", "banking-reader")]
@@ -49,6 +57,8 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
     }
 
     [Theory]
+    [InlineData("accounts", "/accounts/" + Id + "/activation", "banking-operator")]
+    [InlineData("accounts", "/accounts/" + Id + "/freeze", "compliance-officer")]
     [InlineData("fraudinvestigation", "/investigations/" + Id + "/reopening", "banking-operator")]
     [InlineData("creditassessment", "/credit-applications/" + Id + "/decisions", "credit-officer")]
     [InlineData("creditassessment", "/credit-applications/" + Id + "/resubmission", "banking-operator")]

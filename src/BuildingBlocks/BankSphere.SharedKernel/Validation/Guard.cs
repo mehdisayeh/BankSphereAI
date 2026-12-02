@@ -33,11 +33,17 @@ public static class Guard
         return value;
     }
 
+    private static readonly HashSet<string> CountryCodes = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+        .Select(culture => new RegionInfo(culture.Name).TwoLetterISORegionName)
+        .Where(code => code.Length == 2).ToHashSet(StringComparer.Ordinal);
+
+    public static IReadOnlyList<string> SupportedCountries { get; } =
+        Array.AsReadOnly(CountryCodes.Order(StringComparer.Ordinal).ToArray());
+
     public static string Country(string value)
     {
         var code = Text(value, "Country", 2).ToUpperInvariant();
-        Against(!CultureInfo.GetCultures(CultureTypes.SpecificCultures)
-            .Select(culture => new RegionInfo(culture.Name).TwoLetterISORegionName).Contains(code), "validation.country", "Unknown ISO country code.");
+        Against(!CountryCodes.Contains(code), "validation.country", "Unknown ISO country code.");
         return code;
     }
 }

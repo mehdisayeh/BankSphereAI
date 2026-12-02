@@ -17,6 +17,752 @@
   },
   "item": [
     {
+      "name": "Core banking operations and reference data (Gateway)",
+      "item": [
+        {
+          "name": "Reference data",
+          "item": [
+            {
+              "name": "Read customers reference data",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/reference-data/customers"
+              }
+            },
+            {
+              "name": "Read accounts reference data",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/reference-data/accounts"
+              }
+            },
+            {
+              "name": "Read transactions reference data",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/reference-data/transactions"
+              }
+            },
+            {
+              "name": "Read fraudinvestigation reference data",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/reference-data/fraudinvestigation"
+              }
+            },
+            {
+              "name": "Read creditassessment reference data",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/reference-data/creditassessment"
+              }
+            },
+            {
+              "name": "Read compliance reference data",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/reference-data/compliance"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Account balance and history",
+          "item": [
+            {
+              "name": "Read account version",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"accountLifecycleVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}"
+              }
+            },
+            {
+              "name": "Read projected account balance",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Projection or unavailable\", () => pm.expect([200, 404]).to.include(pm.response.code));",
+                      "if (pm.response.code === 200) pm.expect(pm.response.json()).to.include.all.keys(\"availableBalance\", \"bookedBalance\", \"pendingAmount\", \"currency\", \"asOfUtc\", \"source\", \"ledgerReference\");"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/balance"
+              }
+            },
+            {
+              "name": "Read account lifecycle history",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/lifecycle-history"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Account suspension and reconciliation",
+          "item": [
+            {
+              "name": "Read account version",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"accountLifecycleVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}"
+              }
+            },
+            {
+              "name": "Submit suspension",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!pm.environment.get(\"accountMutationKey\")) {",
+                      "  const version = Number(pm.environment.get(\"accountLifecycleVersion\"));",
+                      "  if (!version) throw new Error(\"Read the account and confirm its current version first.\");",
+                      "  pm.environment.set(\"accountMutationKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "  pm.environment.set(\"accountMutationVersion\", version);",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{accountMutationKey}}"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/suspension",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{accountMutationVersion}},\n  \"reason\": \"Synthetic suspension review\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reconcile suspension",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.environment.get(\"accountMutationKey\")) pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Stored receipt\", () => pm.expect(pm.response.headers.get(\"Idempotency-Replayed\")).to.eql(\"true\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{accountMutationKey}}"
+                  },
+                  {
+                    "key": "Idempotency-Reconcile",
+                    "value": "true"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/suspension",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{accountMutationVersion}},\n  \"reason\": \"Synthetic suspension review\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer creation and reconciliation",
+          "item": [
+            {
+              "name": "Submit synthetic customer",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!pm.environment.get(\"customerCreationKey\")) pm.environment.set(\"customerCreationKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Created outcome\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"Location\", () => pm.expect(pm.response.headers.get(\"Location\")).to.match(/^\\/customers\\//));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{customerCreationKey}}"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/customers",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"Individual\",\n  \"segment\": \"Retail\",\n  \"individual\": {\n    \"legalFirstName\": \"Camille\",\n    \"legalLastName\": \"Martin\",\n    \"preferredName\": \"Camille\",\n    \"dateOfBirth\": \"1988-06-14\",\n    \"placeOfBirth\": \"Lyon\",\n    \"countryOfBirth\": \"FR\",\n    \"nationality\": \"FR\"\n  },\n  \"financial\": {\n    \"occupation\": \"Project coordinator\",\n    \"employmentStatus\": \"Employed\",\n    \"employerName\": \"Example Services\",\n    \"industry\": \"Professional services\",\n    \"annualIncomeRange\": \"EUR 45000–60000\",\n    \"sourceOfFunds\": \"Salary\",\n    \"sourceOfWealth\": \"Employment income\",\n    \"expectedAccountActivity\": \"Monthly salary and household payments\"\n  },\n  \"residence\": {\n    \"street\": \"10 rue Exemple\",\n    \"city\": \"Lyon\",\n    \"region\": \"Auvergne-Rhône-Alpes\",\n    \"postalCode\": \"69002\",\n    \"country\": \"FR\"\n  },\n  \"email\": \"banksphere+{{customerCreationKey}}@example.test\",\n  \"onboardingChannel\": \"Online\",\n  \"preferredLanguage\": \"fr\",\n  \"preferredCommunicationChannel\": \"email\",\n  \"taxResidencyCountries\": [\n    \"FR\"\n  ],\n  \"additionalNationalities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reconcile synthetic customer",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.environment.get(\"customerCreationKey\")) pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Created outcome\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"Location\", () => pm.expect(pm.response.headers.get(\"Location\")).to.match(/^\\/customers\\//));",
+                      "pm.test(\"Stored receipt\", () => pm.expect(pm.response.headers.get(\"Idempotency-Replayed\")).to.eql(\"true\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{customerCreationKey}}"
+                  },
+                  {
+                    "key": "Idempotency-Reconcile",
+                    "value": "true"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/customers",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"Individual\",\n  \"segment\": \"Retail\",\n  \"individual\": {\n    \"legalFirstName\": \"Camille\",\n    \"legalLastName\": \"Martin\",\n    \"preferredName\": \"Camille\",\n    \"dateOfBirth\": \"1988-06-14\",\n    \"placeOfBirth\": \"Lyon\",\n    \"countryOfBirth\": \"FR\",\n    \"nationality\": \"FR\"\n  },\n  \"financial\": {\n    \"occupation\": \"Project coordinator\",\n    \"employmentStatus\": \"Employed\",\n    \"employerName\": \"Example Services\",\n    \"industry\": \"Professional services\",\n    \"annualIncomeRange\": \"EUR 45000–60000\",\n    \"sourceOfFunds\": \"Salary\",\n    \"sourceOfWealth\": \"Employment income\",\n    \"expectedAccountActivity\": \"Monthly salary and household payments\"\n  },\n  \"residence\": {\n    \"street\": \"10 rue Exemple\",\n    \"city\": \"Lyon\",\n    \"region\": \"Auvergne-Rhône-Alpes\",\n    \"postalCode\": \"69002\",\n    \"country\": \"FR\"\n  },\n  \"email\": \"banksphere+{{customerCreationKey}}@example.test\",\n  \"onboardingChannel\": \"Online\",\n  \"preferredLanguage\": \"fr\",\n  \"preferredCommunicationChannel\": \"email\",\n  \"taxResidencyCountries\": [\n    \"FR\"\n  ],\n  \"additionalNationalities\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other lifecycle commands (run individually)",
+          "item": [
+            {
+              "name": "Submit activation",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!pm.environment.get(\"accountMutationKey\")) {",
+                      "  const version = Number(pm.environment.get(\"accountLifecycleVersion\"));",
+                      "  if (!version) throw new Error(\"Read the account and confirm its current version first.\");",
+                      "  pm.environment.set(\"accountMutationKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "  pm.environment.set(\"accountMutationVersion\", version);",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{accountMutationKey}}"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/activation",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{accountMutationVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Submit freeze",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!pm.environment.get(\"accountMutationKey\")) {",
+                      "  const version = Number(pm.environment.get(\"accountLifecycleVersion\"));",
+                      "  if (!version) throw new Error(\"Read the account and confirm its current version first.\");",
+                      "  pm.environment.set(\"accountMutationKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "  pm.environment.set(\"accountMutationVersion\", version);",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{accountMutationKey}}"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/freeze",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{accountMutationVersion}},\n  \"reason\": \"Synthetic hold\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Submit unfreeze",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!pm.environment.get(\"accountMutationKey\")) {",
+                      "  const version = Number(pm.environment.get(\"accountLifecycleVersion\"));",
+                      "  if (!version) throw new Error(\"Read the account and confirm its current version first.\");",
+                      "  pm.environment.set(\"accountMutationKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "  pm.environment.set(\"accountMutationVersion\", version);",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{accountMutationKey}}"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/unfreeze",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{accountMutationVersion}},\n  \"reason\": \"Synthetic hold cleared\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Submit restrictions",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!pm.environment.get(\"accountMutationKey\")) {",
+                      "  const version = Number(pm.environment.get(\"accountLifecycleVersion\"));",
+                      "  if (!version) throw new Error(\"Read the account and confirm its current version first.\");",
+                      "  pm.environment.set(\"accountMutationKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "  pm.environment.set(\"accountMutationVersion\", version);",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{accountMutationKey}}"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/restrictions",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{accountMutationVersion}},\n  \"restrictionType\": \"Review\",\n  \"reason\": \"Synthetic review\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Submit restriction-removal",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!pm.environment.get(\"accountMutationKey\")) {",
+                      "  const version = Number(pm.environment.get(\"accountLifecycleVersion\"));",
+                      "  if (!version) throw new Error(\"Read the account and confirm its current version first.\");",
+                      "  pm.environment.set(\"accountMutationKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "  pm.environment.set(\"accountMutationVersion\", version);",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{accountMutationKey}}"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/restriction-removal",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{accountMutationVersion}},\n  \"restrictionId\": \"{{accountRestrictionId}}\",\n  \"reason\": \"Synthetic review complete\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Submit closure",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!pm.environment.get(\"accountMutationKey\")) {",
+                      "  const version = Number(pm.environment.get(\"accountLifecycleVersion\"));",
+                      "  if (!version) throw new Error(\"Read the account and confirm its current version first.\");",
+                      "  pm.environment.set(\"accountMutationKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "  pm.environment.set(\"accountMutationVersion\", version);",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{accountMutationKey}}"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/accounts/{{accountId}}/closure",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{accountMutationVersion}},\n  \"reason\": \"Synthetic closure request\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Operational banking workflows (Gateway)",
       "description": "Run requests individually with synthetic records and the appropriate role and exact resource grant. See postman/README.md.",
       "item": [
@@ -12285,7 +13031,7 @@
                       "    pm.expect(page.items.length).to.be.at.most(5);",
                       "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
                       "    page.items.forEach(function (item) {",
-                      "      pm.expect(item).to.have.all.keys(\"id\", \"accountNumber\", \"iban\", \"bic\", \"productCode\", \"productName\", \"type\", \"currency\", \"status\", \"customerOwnershipType\");",
+                      "      pm.expect(item).to.have.all.keys(\"id\", \"accountNumber\", \"iban\", \"bic\", \"productCode\", \"productName\", \"type\", \"currency\", \"status\", \"customerOwnershipType\", \"version\");",
                       "      pm.expect(item.customerOwnershipType).to.eql(null);",
                       "    });",
                       "  });",
@@ -12320,7 +13066,7 @@
                       "    pm.expect(page.items.length).to.be.at.most(5);",
                       "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
                       "    page.items.forEach(function (item) {",
-                      "      pm.expect(item).to.have.all.keys(\"id\", \"accountNumber\", \"iban\", \"bic\", \"productCode\", \"productName\", \"type\", \"currency\", \"status\", \"customerOwnershipType\");",
+                      "      pm.expect(item).to.have.all.keys(\"id\", \"accountNumber\", \"iban\", \"bic\", \"productCode\", \"productName\", \"type\", \"currency\", \"status\", \"customerOwnershipType\", \"version\");",
                       "      pm.expect(item.customerOwnershipType).to.be.oneOf([\"Primary\", \"Joint\", \"Authorized\"]);",
                       "    });",
                       "  });",

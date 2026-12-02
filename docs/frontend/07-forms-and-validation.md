@@ -40,3 +40,9 @@ Names below are DTO properties shown in camel case. Labels should read naturally
 | F34 Compliance decision / P19 | Explicit approve/reject, rationale and expectedVersion | UnderReview with KYC, document and risk assessment. Approval requires diligence and enhanced diligence for High risk. Confirm decision. |
 
 New passwords require 14?256 characters, at least five unique characters, lowercase, uppercase, digit and non-alphanumeric characters. Shared Guard.Text defaults to 250 characters where called without an override. Use service-owned ISO currency rules and convert date-time inputs to UTC before sending. Shared DTO declarations and enum members are indexed in [API contracts](02-api-contracts.md). Avoid duplicate submissions by disabling the active submit control, preserve values after rejection and focus the first invalid field. On ambiguous write failure, route to reconciliation or known-ID lookup before user-initiated retry. Use the server response to decide success.
+
+Use the owner’s reference endpoint for enum filters and selection controls. Provide labels from catalog names and submit catalog codes. Show a catalog-unavailable state when the service reports it. Synthetic values are development-only.
+
+| Form | Fields | Validation and confirmation |
+| --- | --- | --- |
+| F35 Account lifecycle / AC-07–13 / P12 | Hidden `expectedVersion`. Suspension, freeze, unfreeze, closure and restrictions require a reason. Add restriction takes type and optional future UTC expiry. Remove restriction takes the selected restriction ID. | Require current version and role. Activate after server eligibility verification. Confirm state-changing actions, including closure. Maximum reason and type length is 250. Refresh on version conflict. |

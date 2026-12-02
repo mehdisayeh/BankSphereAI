@@ -16,6 +16,9 @@ public sealed record Currency
         Guard.Against(!MinorUnits.ContainsKey(Code), "money.currency", "Currency is not in the supported ISO 4217 catalog.");
     }
 
+    public static IReadOnlyList<Currency> Supported { get; } =
+        Array.AsReadOnly(MinorUnits.Keys.Order(StringComparer.Ordinal).Select(code => new Currency(code)).ToArray());
+
     public string Code { get; }
     public int FractionDigits => MinorUnits[Code];
 }
