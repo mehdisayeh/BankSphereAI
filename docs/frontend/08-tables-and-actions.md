@@ -9,10 +9,13 @@
 | Account transactions / TX-01 | Timestamp, type, direction, amount/currency, status; external reference | Date desc default, identifier search, shared transaction filters and server pagination. Open TX-02. |
 | Transaction directories / TX-04–05 | Timestamp, type, direction, amount/currency, status, external reference, account and customer links | Use the shared query and exact-grant totals. Customer route fixes the recorded customer. |
 | Compliance case directory and customer history / CO-03 and CO-04 | Case number, type, status, jurisdiction, risk, opening time, due date and assigned officer | Server-side filters and stable paging. Open case details with C and an exact case grant. |
-| Credit application directory / CR-03 and CR-04 | Application number, product, amount and currency, term, status, submission time and assigned officer | Server-side filters and stable paging. Open application status. |
+| Credit application directory / CR-03 and CR-04 | Application number, product, amount and currency, term, status, submission time and assigned officer | Server-side filters and stable paging. Open application status or the full officer view when authorized. |
 | Investigation queue / FR-06–07 | Case number, status, severity, priority, risk score, detection source, dates and assignment | Server-side filters and stable paging. Open details with a case read grant. |
 | Investigation evidence / FR-02 | Type, source, collection time, description; reference and integrity hash | Local returned collection. Open evidence metadata, keep protected reference as text. No download contract |
 | Investigation reviews / FR-02 | Reviewer, reason, request time, decision; decision time | Local returned collection. Decision applies to latest pending review only |
+| Investigation timeline / FR-08 | Time, event type, actor, note or rationale, before/after status and relevant reference | Page newest first. Show unknown actors on historical rows where absent. |
+| Credit officer details / CR-05 | Financial inputs, document metadata, assessment values and policy, recommendation, reviewer and decision history | Exact application read grant and credit-officer. Show review recommendations and final decisions in separate sections. |
+| Compliance case detail / CO-02 | Screening results, KYC, diligence, evidence, risk factors and review transitions | Exact case read grant and compliance-officer. Display protected references as text. |
 | Pending AI approvals / AW-07 | Case, status, due time, workflow reference; checkpoint version | Server-defined order, before cursor, ≤25. Open drawer, fetch current item |
 | Policy results / KB-03 | Source, version, snippet, location; effective date/classification | Server-ranked, bounded result set; no full document browsing. Open status for known document |
 
@@ -25,6 +28,11 @@ No grid supports bulk actions. Keep loading distinct from empty, show active fil
 | Create customer, account or fraud case, submit credit, open compliance | Create/business command | Policy, valid form and single active write; confirm credit/compliance | Use returned ID and data; refresh related detail queries |
 | Edit contact, attach evidence, request review | Update/business command | Policy, eligibility and current version | Replace projection, revalidate version-dependent actions |
 | Record human fraud decision | Business command | Assigned F, pending case review, current evidence, confirm | Return to Investigating, refresh case and reviews |
+| Assign investigator, add note, escalate, resolve, close or reopen | Business command | O, exact write grant, eligible state and current case version. Confirm lifecycle actions. | Refresh P15, timeline, directory and affected AI status. |
+| Begin credit assessment, request documents, assess, recommend and request review | Business command | Credit-officer, exact write grant and eligible state. Assessment, recommendation and review require the assigned officer. | Refresh credit status, full application and history. |
+| Attach credit documents or resubmit | Business command | O and exact application write grant while AwaitingDocuments. | Refresh application/version and history. |
+| Decide credit review | Business command | Assigned credit-officer reviewer, exact write grant, pending review and attached evidence. Confirm. | Refresh and show authoritative outcome. |
+| Start/resume compliance review, attach/request evidence, record screening/KYC/diligence/risk, decide and close | Business command | C and exact case write grant. Enable each action under its domain prerequisites. Confirm decision and closure. | Refresh detail, directory and review history. |
 | Ask, stream, stop, start/load saved session and send turn | AI/read | R and valid message/session; stop cancels client transport | Structured answer or stream outcome; update saved revision |
 | Analyze, start workflow, refresh status, view report | AI/read | I and scoped case access; prevent parallel start | Render server state and report; poll status boundedly |
 | Approve, reject, request evidence | AI/business command | I, permitted human, applicable C, still pending, confirm | Refresh item, workflow and pending queue |

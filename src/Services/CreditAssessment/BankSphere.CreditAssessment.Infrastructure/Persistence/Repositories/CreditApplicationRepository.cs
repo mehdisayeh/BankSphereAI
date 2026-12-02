@@ -8,6 +8,11 @@ namespace BankSphere.CreditAssessment.Infrastructure;
 
 public sealed class CreditApplicationRepository(CreditAssessmentDbContext context) : ICreditApplicationRepository
 {
+    public Task<CreditApplication?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        context.Applications.AsSplitQuery().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+    public async Task SaveAsync(CancellationToken cancellationToken) => await context.SaveChangesAsync(cancellationToken);
+
     public async Task AddAsync(CreditApplication application, CancellationToken cancellationToken)
     {
         context.Applications.Add(application);

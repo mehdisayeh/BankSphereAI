@@ -43,7 +43,7 @@ For CU?CR and AW, the role or policy column governs entry. Resource grants gover
 | FR-06 | fraudinvestigation | R | P14 | Browse granted cases | GET `/investigations` | Search, filters, sort and page | Page<FraudInvestigationSummary> | 200 with exact case read grants | Existing API | G03 |
 | FR-07 | fraudinvestigation | R | P13/P14 | Browse cases linked to a transaction | GET `/transactions/{transactionId:guid}/investigations` | Search, filters, sort and page | Page<FraudInvestigationSummary> | 200 with exact case and parent transaction read grants | Existing API | G03 |
 | CO-01 | compliance | C | P18 | Open compliance case | POST `/compliance-cases` | OpenComplianceCase | ComplianceDetails | 201; Show persisted case and due date | Existing API | G10 |
-| CO-02 | compliance | C | P18/P19 | Read compliance case | GET `/compliance-cases/{id:guid}` | - | ComplianceDetails | 200; Show persisted case and due date | Existing API | G10 |
+| CO-02 | compliance | C | P18/P19 | Read compliance case | GET `/compliance-cases/{id:guid}` | - | ComplianceDetails | 200; Show the full case and review history with an exact case read grant | Existing API | G10 |
 | CO-03 | compliance | C | P18 | Browse readable compliance cases | GET `/compliance-cases` | Search, filters, sort and page | Page<ComplianceCaseSummary> | 200 with exact case read grants | Existing API | G02 |
 | CO-04 | compliance | C | P10/P18 | Browse a customer's readable compliance cases | GET `/customers/{customerId:guid}/compliance-cases` | Search, filters, sort and page | Page<ComplianceCaseSummary> | 200 with exact case and parent customer read grants | Existing API | G02 |
 | CR-01 | creditassessment | O | P16 | Submit credit application | POST `/credit-applications` | SubmitCreditApplication | CreditStatus | 201; Return server-calculated outcome or status only | Existing API | G09 |
@@ -75,3 +75,13 @@ For CU?CR and AW, the role or policy column governs entry. Resource grants gover
 P23/P24, shell navigation, cancel, theme, dialog controls and reset-filter affordances are client interactions. Their acceptance is keyboard access, safe routing, focus restoration and no unintended API mutation. For G01–G15, the [gap register](14-backend-gap-analysis.md) provides owners, authorization boundaries and prerequisites. Proposed actions remain gated until scoped contract and workflow tests pass.
 
 Client-facing API operations outside page workflows are ID-13 (infrastructure session validation), ID-14/15 (protocol metadata), TX-03 (simulation tooling), AI-01 (diagnostic), and AW-04 (compatibility). Protocol libraries may consume discovery and signing keys. Health and development manifests remain operational only.
+
+| Operational API | Page | Form and action | Gap |
+| --- | --- | --- | --- |
+| FR-08 | P15 | Paginated timeline with exact read grant | G08 |
+| FR-09 to FR-14 | P15 | F23 to F25. Assignment, notes, escalation, resolution, closure, reopen | G08 |
+| CR-05 | P17 | Full officer view of financials, evidence and decision history | G09 |
+| CR-06 to CR-13 | P17 | F26 to F30. Assessment start, document request and intake, resubmission, calculation, recommendation, review and decision | G09 |
+| CO-05 to CO-13 | P19 | F31 to F34. Review, evidence request, screening, KYC, diligence, document, risk, decision and closure | G10 |
+
+See [operational API contracts](02-api-contracts.md#operational-banking-workflows-g08-g09-and-g10) for endpoint paths and grants.

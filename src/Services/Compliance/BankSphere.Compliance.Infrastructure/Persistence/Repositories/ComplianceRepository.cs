@@ -13,6 +13,8 @@ public sealed class ComplianceRepository(ComplianceDbContext context) : IComplia
         context.Cases.Add(complianceCase);
         await context.SaveChangesAsync(cancellationToken);
     }
+    public async Task SaveAsync(CancellationToken cancellationToken) => await context.SaveChangesAsync(cancellationToken);
+
     public Task<ComplianceCase?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Cases.AsSplitQuery().SingleOrDefaultAsync(value => value.Id == id, cancellationToken);
 

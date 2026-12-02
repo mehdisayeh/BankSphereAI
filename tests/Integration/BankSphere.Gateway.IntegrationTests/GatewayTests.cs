@@ -24,6 +24,8 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
     [InlineData("fraudinvestigation", "/investigations?status=AwaitingHumanReview&sort=priority&pageSize=1", "banking-reader")]
     [InlineData("fraudinvestigation", "/transactions/" + Id + "/investigations?search=FRD", "banking-reader")]
     [InlineData("fraudinvestigation", "/investigations/" + Id, "banking-reader")]
+    [InlineData("fraudinvestigation", "/investigations/" + Id + "/timeline?pageSize=1", "banking-reader")]
+    [InlineData("creditassessment", "/credit-applications/" + Id, "credit-officer")]
     [InlineData("compliance", "/compliance-cases/" + Id, "compliance-officer")]
     [InlineData("compliance", "/compliance-cases?status=UnderReview&sort=dueDate&pageSize=1", "compliance-officer")]
     [InlineData("compliance", "/customers/" + Id + "/compliance-cases?search=CMP", "compliance-officer")]
@@ -44,6 +46,27 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
         Assert.Equal(service == "ai" ? "/" : path.Split('?')[0], echo.GetProperty("path").GetString());
         Assert.Equal(path.Contains('?') ? path[path.IndexOf('?')..] : "", echo.GetProperty("query").GetString());
         Assert.Equal(role is not null, echo.GetProperty("bearer").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("fraudinvestigation", "/investigations/" + Id + "/reopening", "banking-operator")]
+    [InlineData("creditassessment", "/credit-applications/" + Id + "/decisions", "credit-officer")]
+    [InlineData("creditassessment", "/credit-applications/" + Id + "/resubmission", "banking-operator")]
+    [InlineData("compliance", "/compliance-cases/" + Id + "/screenings", "compliance-officer")]
+    public async Task OperationalCommandRoutesRequireTheirSpecificPolicy(string service, string path, string role)
+    {
+        using var client = fixture.Client();
+        var body = new { expectedVersion = 3 };
+        client.DefaultRequestHeaders.Authorization = new("Bearer", fixture.Token("banking-reader"));
+        using var forbidden = await client.PostAsJsonAsync(path, body);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", fixture.Token(role));
+        using var allowed = await client.PostAsJsonAsync(path, body);
+        allowed.EnsureSuccessStatusCode();
+        var echo = await allowed.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(fixture.Ports[service], echo.GetProperty("port").GetInt32());
+        Assert.Equal(path, echo.GetProperty("path").GetString());
+        Assert.Equal("POST", echo.GetProperty("method").GetString());
     }
 
     [Theory]

@@ -477,3 +477,24 @@ Filters combine with AND. Use `status`, `loanProductId`, `loanPurpose`, `assigne
 `pageNumber` defaults to 1 (maximum 100000) and `pageSize` defaults to 25 (maximum 100). Sort by `date` (submission, default), `applicationNumber`, `status`, `loanProductId`, `amount`, `currency` or `termMonths`. `descending` defaults to true. Equal sort values use ascending application ID. Unsubmitted rows sort last by default and first in ascending date order.
 
 Each summary includes `id`, `applicationNumber`, `customerId`, `loanProductId`, `loanPurpose`, `requestedAmount`, `currency`, `termMonths`, `status`, `submittedAtUtc` and `assignedCreditOfficerId`. Submission time and officer ID may be null. The response omits financial inputs, documents, scoring and decision details. Exact application read grants limit all rows and totals, and CR-04 also requires an exact customer read grant. Entra requires a verified delegated credit analyst with the mapped reader and officer roles. Responses use `Cache-Control: no-store`.
+
+### Operational banking workflows (G08, G09 and G10)
+
+Paths below are relative to the Gateway. Each command is a POST with a positive `expectedVersion` from the last read or write. On success the new commands return `{ id, version }`. Refresh the affected detail, list and history reads. Use the existing business error contract, including 409 for a stale version or an invalid transition. Exact write grants are evaluated independently of read grants. The existing fraud evidence, review and decision commands return their full case projection when the caller can also read that case. A write-only caller receives the ID and version.
+
+| API | Path | Policy and grant |
+| --- | --- | --- |
+| FR-08 read timeline | GET `/investigations/{id}/timeline` | R and case read grant. Entra also requires F. |
+| FR-09 to FR-14 | POST under `/investigations/{id}/` using `assignments`, `notes`, `escalation`, `resolution`, `closure`, `reopening` | O and case write grant. FR-05 still uses the assigned F reviewer and a case write grant. |
+| CR-05 read full application | GET `/credit-applications/{id}` | Credit-officer and application read grant. CR-02 stays available under its status policy and scope. |
+| CR-06 to CR-13 | POST under `/credit-applications/{id}/` using `assessment-start`, `document-requests`, `documents`, `resubmission`, `assessments`, `recommendations`, `reviews`, `decisions` | Exact application write grant. O for document and resubmission actions. Credit-officer for other actions, with assigned actor checks where applicable. |
+| CO-02 read full case | GET `/compliance-cases/{id}` | C and case read grant. |
+| CO-05 to CO-13 | POST under `/compliance-cases/{id}/` using `review-start`, `evidence-requests`, `screenings`, `kyc-reviews`, `due-diligence`, `documents`, `risk-assessments`, `decisions`, `closure` | C and case write grant. |
+
+FR-08 returns `Page<InvestigationTimelineEntry>` with `id`, `kind`, `atUtc` and event-specific `detail` on each row. Default page number is 1 and page size is 25. Maximums are 1000000 and 100. Sort by UTC descending and ID ascending. Kinds are opened, assignment, note, transition, indicator, evidence, review and decision. The service pages a single authorized case's loaded history. Note visibility is recorded as metadata within the case grant.
+
+CR-05 returns financial inputs, protected document references, policy-calculated DTI and disposable monthly income, risk factors, recommendations, reviews, decisions and status changes. Calculations require `Credit:FinancialCalculation:Version` and an explicit `Credit:FinancialCalculation:IncludeHousing` value. Unconfigured assessment requests return `credit.policy_unavailable` (409). The configured policy emits no credit score. An officer recommendation has no authority to approve or reject an application.
+
+CO-02 includes screening source and records, KYC reviews, diligence, evidence, risk factors, officer, timestamps and review history. Listing retains the summary projection. Screening writes accept results gathered by the officer. Document operations record protected references.
+
+See [forms](07-forms-and-validation.md) for payload fields and [Postman workflows](../../postman/README.md) for request examples.

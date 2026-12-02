@@ -9,7 +9,7 @@ public sealed class FraudEvidenceHandler(IFraudCaseRepository repository, TimePr
         actor.Require("banking-operator");
         var fraudCase = await repository.FindAsync(id, cancellationToken) ?? throw new BusinessException("fraud.not_found", "Investigation does not exist.", FailureKind.NotFound);
         Guard.Against(fraudCase.Version != command.ExpectedVersion, "fraud.version", "Investigation changed.", FailureKind.Conflict);
-        fraudCase.AttachEvidence(command.Type, command.Source, command.Description, command.Reference, command.Sha256, clock.GetUtcNow());
+        fraudCase.AttachEvidence(command.Type, command.Source, command.Description, command.Reference, command.Sha256, clock.GetUtcNow(), actor.Subject);
         await repository.SaveAsync(cancellationToken); return FraudDetails.From(fraudCase);
     }
 }

@@ -20,6 +20,7 @@ public sealed class ComplianceCase : BankingAggregate
     public string RegulatoryJurisdiction { get; private set; } = "";
     public string ReviewReason { get; private set; } = "";
     public string ScreeningSource { get; private set; } = "";
+    public string? OpenedBy { get; private set; }
     public string? ComplianceOfficerId { get; private set; }
     public DateTimeOffset DueAtUtc { get; private set; }
     public DateTimeOffset OpenedAtUtc { get; private set; }
@@ -34,11 +35,12 @@ public sealed class ComplianceCase : BankingAggregate
     public IReadOnlyCollection<ComplianceReviewHistory> ReviewHistory => reviewHistory.AsReadOnly();
     public IReadOnlyCollection<RiskAssessmentFactor> RiskFactors => riskFactors.AsReadOnly();
 
-    public static ComplianceCase Open(Guid customer, ComplianceCaseType type, string jurisdiction, string reason, string source, DateTimeOffset due, DateTimeOffset now, Guid? id = null)
+    public static ComplianceCase Open(Guid customer, ComplianceCaseType type, string jurisdiction, string reason, string source, DateTimeOffset due, DateTimeOffset now, Guid? id = null, string? actor = null)
     {
         Guard.Against(due <= now, "compliance.due", "Review due date must be in the future.");
         var result = new ComplianceCase(id) { CustomerId = Guard.Id(customer, "Customer"), Type = Guard.Defined(type), RegulatoryJurisdiction = Guard.Country(jurisdiction),
-            ReviewReason = Guard.Text(reason, "Reason", 2000), ScreeningSource = Guard.Text(source, "Screening source"), DueAtUtc = Guard.Utc(due), OpenedAtUtc = Guard.Utc(now) };
+            ReviewReason = Guard.Text(reason, "Reason", 2000), ScreeningSource = Guard.Text(source, "Screening source"), DueAtUtc = Guard.Utc(due), OpenedAtUtc = Guard.Utc(now),
+            OpenedBy = actor is null ? null : Guard.Text(actor, "Actor") };
         result.CaseNumber = $"CMP-{result.Id:N}"; result.Initialize(now); return result;
     }
     private void Editable() => Guard.Against(Status is ComplianceStatus.Approved or ComplianceStatus.Rejected or ComplianceStatus.Closed, "compliance.terminal", "Completed compliance reviews cannot change.", FailureKind.Conflict);
@@ -71,9 +73,9 @@ public sealed class ComplianceCase : BankingAggregate
         Editable(); Guard.Against(type is not ("sanctions" or "pep" or "adverse-media"), "compliance.screening_type", "Unsupported screening type.");
         screenings.Add(new(Guid.NewGuid(), type, Guard.Text(source, "Source"), Guard.Text(reference, "Protected reference"), match, Guard.Text(disposition, "Disposition", 2000), Guard.Text(officer, "Officer"), Guard.Utc(now))); Changed(now);
     }
-    public void AttachDocument(string type, string reference, DateTimeOffset now)
+    public void AttachDocument(string type, string reference, DateTimeOffset now, string? actor = null)
     {
-        Editable(); documents.Add(new(Guid.NewGuid(), Guard.Text(type, "Type"), Guard.Text(reference, "Protected reference"), Guard.Utc(now))); Changed(now);
+        Editable(); documents.Add(new(Guid.NewGuid(), Guard.Text(type, "Type"), Guard.Text(reference, "Protected reference"), Guard.Utc(now), actor)); Changed(now);
     }
     public void AssessRisk(RiskClassification risk, string code, string rationale, string assessor, DateTimeOffset now)
     {

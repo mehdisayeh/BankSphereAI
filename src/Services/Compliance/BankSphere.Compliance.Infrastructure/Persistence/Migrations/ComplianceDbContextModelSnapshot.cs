@@ -60,6 +60,10 @@ namespace BankSphere.Compliance.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("OpenedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("OpenedBy")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("RegulatoryJurisdiction")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -149,6 +153,10 @@ namespace BankSphere.Compliance.Infrastructure.Migrations
                         {
                             b1.Property<Guid>("Id")
                                 .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Actor")
+                                .HasMaxLength(2000)
+                                .HasColumnType("nvarchar(2000)");
 
                             b1.Property<DateTimeOffset>("AddedAtUtc")
                                 .HasColumnType("datetimeoffset");

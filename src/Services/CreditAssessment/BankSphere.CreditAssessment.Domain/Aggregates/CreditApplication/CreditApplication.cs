@@ -13,6 +13,7 @@ public sealed class CreditApplication : BankingAggregate
     private readonly List<CreditRecommendation> recommendations = [];
     private readonly List<CreditReviewRequest> reviewRequests = [];
     private readonly List<CreditDecisionHistory> decisionHistory = [];
+    private readonly List<CreditStatusChange> statusHistory = [];
     private CreditApplication() { }
     private CreditApplication(Guid? id) : base(id) { }
     public string ApplicationNumber { get; private set; } = "";
@@ -36,6 +37,20 @@ public sealed class CreditApplication : BankingAggregate
     public IReadOnlyCollection<CreditRecommendation> Recommendations => recommendations.AsReadOnly();
     public IReadOnlyCollection<CreditReviewRequest> ReviewRequests => reviewRequests.AsReadOnly();
     public IReadOnlyCollection<CreditDecisionHistory> DecisionHistory => decisionHistory.AsReadOnly();
+
+    public IReadOnlyCollection<CreditStatusChange> StatusHistory => statusHistory.AsReadOnly();
+
+    private void Transition(CreditApplicationStatus next, string? actor, string reason, DateTimeOffset now, string? assignedOfficer = null)
+    {
+        if (actor is not null)
+            statusHistory.Add(new(Guid.NewGuid(), Status, next, Guard.Text(actor, "Actor"), Guard.Text(reason, "Reason", 2000), Guard.Utc(now), assignedOfficer));
+        Status = next;
+        Changed(now);
+    }
+
+    public void RequireAssignedOfficer(string actor) =>
+        Guard.Against(AssignedCreditOfficerId != actor, "credit.officer",
+            "Only the assigned credit officer can perform this operation.", FailureKind.Forbidden);
 
     public static CreditApplication CreateDraftApplication(Guid customer, string product, string purpose, Money amount,
         int months, string channel, ApplicantFinancialProfile financial, DateTimeOffset now, Guid? id = null)
@@ -69,27 +84,30 @@ public sealed class CreditApplication : BankingAggregate
     {
         DraftEditable(); RequestedAmount.Add(value); collateral.Add(new(Guid.NewGuid(), Guard.Text(type, "Collateral"), Guard.Text(reference, "Protected reference"), value.Amount, value.Currency.Code)); Changed(now);
     }
-    public void AttachDocument(string type, string reference, DateTimeOffset now)
+    public void AttachDocument(string type, string reference, DateTimeOffset now, string? actor = null)
     {
-        DraftEditable(); documents.Add(new(Guid.NewGuid(), Guard.Text(type, "Document type"), Guard.Text(reference, "Protected reference"), Guard.Utc(now))); Changed(now);
+        DraftEditable(); documents.Add(new(Guid.NewGuid(), Guard.Text(type, "Document type"), Guard.Text(reference, "Protected reference"), Guard.Utc(now), actor)); Changed(now);
     }
-    public void SubmitApplication(DateTimeOffset now)
+    public void SubmitApplication(DateTimeOffset now, string? actor = null)
     {
         Guard.Against(Status is not (CreditApplicationStatus.Draft or CreditApplicationStatus.AwaitingDocuments) || documents.Count == 0 || incomeSources.Count == 0,
             "credit.submission", "Submission requires draft/document-pending status, income evidence and documents.", FailureKind.Conflict);
-        Status = CreditApplicationStatus.Submitted; SubmittedAtUtc = Guard.Utc(now); Changed(now);
+        Transition(CreditApplicationStatus.Submitted, actor, "Application submitted", now);
+        SubmittedAtUtc = Guard.Utc(now);
         RaiseDomainEvent(new CreditApplicationSubmitted(Id, Guid.NewGuid(), now));
     }
-    public void BeginAssessment(string officer, DateTimeOffset now)
+    public void BeginAssessment(string officer, DateTimeOffset now, string? actor = null, string reason = "Assessment started")
     {
         Guard.Against(Status != CreditApplicationStatus.Submitted, "credit.transition", "Only submitted applications can enter assessment.", FailureKind.Conflict);
-        AssignedCreditOfficerId = Guard.Text(officer, "Officer"); Status = CreditApplicationStatus.Assessing; Changed(now);
+        officer = Guard.Text(officer, "Officer");
+        Transition(CreditApplicationStatus.Assessing, actor ?? officer, reason, now, officer);
+        AssignedCreditOfficerId = officer;
     }
     public void RequestAdditionalDocuments(string officer, string reason, DateTimeOffset now)
     {
         Guard.Against(Status is not (CreditApplicationStatus.Submitted or CreditApplicationStatus.Assessing), "credit.transition", "Documents can be requested after submission or during assessment.", FailureKind.Conflict);
         decisionHistory.Add(new(Guid.NewGuid(), CreditApplicationStatus.AwaitingDocuments, Guard.Text(reason, "Reason", 2000), "document-request", Guard.Text(officer, "Officer"), Guard.Utc(now)));
-        Status = CreditApplicationStatus.AwaitingDocuments; Changed(now);
+        Transition(CreditApplicationStatus.AwaitingDocuments, officer, reason, now);
     }
     public void RecordAssessment(CreditAssessment assessment, DateTimeOffset now)
     {
@@ -98,13 +116,17 @@ public sealed class CreditApplication : BankingAggregate
     }
     public void RecommendDecision(CreditDecisionRecommendation recommendation, string rationale, string evidence, string actor, DateTimeOffset now)
     {
-        Guard.Against(Status != CreditApplicationStatus.Assessing || assessments.Count == 0, "credit.assessment_required", "Recommendation requires a recorded assessment.", FailureKind.Conflict);
+        Guard.Against(Status != CreditApplicationStatus.Assessing || !assessments.Any(item => item.AssessedAtUtc >= SubmittedAtUtc), "credit.assessment_required", "Recommendation requires a recorded assessment.", FailureKind.Conflict);
         recommendations.Add(new(Guid.NewGuid(), Guard.Defined(recommendation), Guard.Text(rationale, "Rationale", 2000), Guard.Text(evidence, "Evidence"), Guard.Text(actor, "Actor"), Guard.Utc(now))); Changed(now);
     }
-    public void RequestHumanReview(string reviewer, string reason, DateTimeOffset now)
+    public void RequestHumanReview(string reviewer, string reason, DateTimeOffset now, string? actor = null)
     {
-        Guard.Against(Status != CreditApplicationStatus.Assessing || recommendations.Count == 0, "credit.recommendation_required", "Human review requires an assessment recommendation.", FailureKind.Conflict);
-        reviewRequests.Add(new(Guid.NewGuid(), Guard.Text(reviewer, "Reviewer"), Guard.Text(reason, "Reason", 2000), Guard.Utc(now), null)); Status = CreditApplicationStatus.AwaitingHumanReview; Changed(now);
+        Guard.Against(Status != CreditApplicationStatus.Assessing || !recommendations.Any(item => item.AtUtc >= SubmittedAtUtc), "credit.recommendation_required", "Human review requires an assessment recommendation.", FailureKind.Conflict);
+        reviewer = Guard.Text(reviewer, "Reviewer");
+        reason = Guard.Text(reason, "Reason", 2000);
+        Guard.Against(reviewer == AssignedCreditOfficerId, "credit.separation", "The assessor and reviewer must be different.", FailureKind.Forbidden);
+        reviewRequests.Add(new(Guid.NewGuid(), reviewer, reason, Guard.Utc(now), null));
+        Transition(CreditApplicationStatus.AwaitingHumanReview, actor ?? AssignedCreditOfficerId, reason, now);
     }
     public void RecordHumanDecision(bool approved, string rationale, string evidence, string actor, DateTimeOffset now)
     {
@@ -112,9 +134,9 @@ public sealed class CreditApplication : BankingAggregate
             "credit.reviewer", "Only the assigned reviewer can decide a pending human review.", FailureKind.Forbidden);
         rationale = Guard.Text(rationale, "Rationale", 2000); evidence = Guard.Text(evidence, "Evidence");
         Guard.Against(!documents.Any(document => document.ProtectedReference == evidence), "credit.evidence", "Decision must reference an attached document.");
-        Status = approved ? CreditApplicationStatus.Approved : CreditApplicationStatus.Rejected;
+        Transition(approved ? CreditApplicationStatus.Approved : CreditApplicationStatus.Rejected, actor, rationale, now);
         decisionHistory.Add(new(Guid.NewGuid(), Status, rationale, evidence, Guard.Text(actor, "Actor"), Guard.Utc(now)));
-        reviewRequests[^1] = reviewRequests[^1] with { CompletedAtUtc = now }; ReviewedAtUtc = now; Changed(now);
+        reviewRequests[^1] = reviewRequests[^1] with { CompletedAtUtc = now }; ReviewedAtUtc = now;
     }
     public void ApproveApplication(string rationale, string evidence, string actor, DateTimeOffset now) => RecordHumanDecision(true, rationale, evidence, actor, now);
     public void RejectApplication(string rationale, string evidence, string actor, DateTimeOffset now) => RecordHumanDecision(false, rationale, evidence, actor, now);

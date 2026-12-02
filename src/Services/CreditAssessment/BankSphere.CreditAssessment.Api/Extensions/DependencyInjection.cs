@@ -16,7 +16,14 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("Configure ConnectionStrings:Banking for the banking API.");
         builder.Services.AddDbContext<CreditAssessmentDbContext>(options => options.UseSqlServer(connection,
             sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "credit")));
+        builder.Services.AddScoped<WorkflowCommandHandler>();
+        builder.Services.AddScoped<WorkflowQueryHandler>();
         builder.Services.AddScoped<ICreditApplicationRepository, CreditApplicationRepository>();
+        var policy = builder.Configuration.GetSection("Credit:FinancialCalculation");
+        if (policy["Version"] is { } version)
+            builder.Services.AddSingleton<BankSphere.CreditAssessment.Domain.ICreditAssessmentPolicy>(
+                new FinancialCalculationPolicy(version, policy.GetValue<bool?>("IncludeHousing")
+                    ?? throw new InvalidOperationException("Set Credit:FinancialCalculation:IncludeHousing.")));
         builder.Services.AddScoped<SubmitCreditApplicationHandler>();
         builder.Services.AddScoped<GetCreditApplicationStatusHandler>();
         builder.Services.AddScoped<ListCreditApplicationsHandler>();

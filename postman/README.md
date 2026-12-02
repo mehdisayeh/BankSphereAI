@@ -297,3 +297,11 @@ The poll was separately tested in Newman with a loopback responder for
 404-to-200, timeout and disabled execution. The SQL bridge's lookup was checked
 against an existing seeded case. The complete Newman-to-RabbitMQ workflow and
 SMTP delivery were outside the runtime runs above.
+
+## Operational banking workflows
+
+Use the **Operational banking workflows (Gateway)** folder with disposable records. Set `allowBankingWrites` to `true` for the disposable environment. Select individual requests and use the token for the role performing each action. Provision the exact read or write grant for each subject. Populate the case or application ID in the environment. The first detail request and each successful mutation updates the corresponding version variable. If the writer has only a write grant, start with the version saved from the creation or previous authorized read. On a conflict, refresh and check the current state before retrying.
+
+- **Fraud**. Set `fraudInvestigationId`. Assign, add a note and escalate as the operator. Use the existing evidence and review requests before recording the authoritative decision with the named fraud reviewer. Switch back to the operator to resolve, close and reopen. Read the timeline with an authorized reader. The older evidence and review example assertions inspect full case projections, so use a token that also satisfies the case read policy and grant when running those assertions.
+- **Credit**. Set `creditApplicationId` and `creditEvidenceReference` to an attached synthetic document. If testing extra documents, have the officer request them and the operator attach the reference and resubmit. Set `creditAssessorSubject` and `creditReviewerSubject` to the subjects of two distinct credit officers. Begin assessment, calculate, recommend and request review as the assigned assessor. Switch to the designated reviewer to decide. Enable the existing calculation policy locally with `Credit__FinancialCalculation__Version=synthetic-v1` and `Credit__FinancialCalculation__IncludeHousing=true` on the CreditAssessment service.
+- **Compliance**. Set `complianceCaseId`. Begin review, request evidence and attach a protected reference. Run **Begin or resume review** again after attachment. Record the synthetic screening, KYC, enhanced diligence and risk, then decide and close as an authorized officer.

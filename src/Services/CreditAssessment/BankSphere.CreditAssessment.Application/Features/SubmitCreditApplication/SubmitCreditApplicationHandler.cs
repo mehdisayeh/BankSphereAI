@@ -22,8 +22,8 @@ public sealed class SubmitCreditApplicationHandler(ICreditApplicationRepository 
         foreach (var source in command.IncomeSources) application.AddIncomeSource(source.Type, new(source.MonthlyAmount, currency), source.EvidenceReference, now);
         foreach (var debt in command.ExistingDebts) application.AddExistingDebt(debt.LenderReference, new(debt.OutstandingAmount, currency), new(debt.MonthlyPayment, currency), now);
         foreach (var obligation in command.Obligations) application.AddObligation(obligation.Type, new(obligation.MonthlyAmount, currency), now);
-        foreach (var document in command.Documents) application.AttachDocument(document.Type, document.ProtectedReference, now);
-        application.SubmitApplication(now); await repository.AddAsync(application, cancellationToken);
+        foreach (var document in command.Documents) application.AttachDocument(document.Type, document.ProtectedReference, now, actor.Subject);
+        application.SubmitApplication(now, actor.Subject); await repository.AddAsync(application, cancellationToken);
         return new(application.Id, application.ApplicationNumber, application.CustomerId, application.Status, application.LoanProductId,
             application.LoanPurpose, application.RequestedAmount.Amount, currency.Code, application.RequestedTermMonths,
             application.SubmittedAtUtc, application.ReviewedAtUtc, application.AssignedCreditOfficerId, application.Version);

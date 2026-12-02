@@ -106,6 +106,22 @@ public sealed class DomainTests
     }
 
     [Fact]
+    public void FraudReassignmentPreservesPriorAssignmentAndAuthenticatedAudit()
+    {
+        var value = Case();
+        value.AssignInvestigator("first", "triage", Now, "operator", "Initial queue");
+        value.AssignInvestigator("second", "fraud", Now.AddMinutes(1), "supervisor", "Transferred");
+        value.AddNote("second", "Reviewed evidence", "internal", Now.AddMinutes(2));
+        value.EscalateInvestigation("operator", "Additional review needed", Now.AddMinutes(3));
+
+        Assert.Equal("second", value.AssignedInvestigatorId);
+        Assert.Collection(value.Assignments, entry => Assert.Equal("first", entry.Investigator),
+            entry => Assert.Equal("supervisor", entry.Actor));
+        Assert.Equal("second", Assert.Single(value.Notes).Author);
+        Assert.Equal(InvestigationStatus.Escalated, Assert.Single(value.StatusHistory).NewStatus);
+    }
+
+    [Fact]
     public void EvidenceRequiresIntegrityDigest() => Assert.Throws<BusinessException>(() => Case().AttachEvidence("type", "source", "description", "protected:ref", "invalid", Now));
 
     [Fact]
@@ -133,6 +149,7 @@ public sealed class DomainTests
         value.RecordAssessment(assessment, Now);
         value.RecommendDecision(CreditDecisionRecommendation.Approve, "Synthetic policy result", "protected:salary-test", "officer", Now);
         Assert.Equal(CreditApplicationStatus.Assessing, value.Status);
+        Assert.Throws<BusinessException>(() => value.RequestHumanReview("officer", "Self review", Now));
         value.RequestHumanReview("reviewer", "Review required", Now);
         Assert.Throws<BusinessException>(() => value.ApproveApplication("Reason", "protected:salary-test", "intruder", Now));
         value.ApproveApplication("Reviewed income evidence", "protected:salary-test", "reviewer", Now);
@@ -152,6 +169,25 @@ public sealed class DomainTests
     {
         var financial = new FinancialProfile("Synthetic", EmploymentStatus.Employed, "Test employer", null, "20000-40000", "Salary", "Savings", "Monthly salary");
         Assert.Throws<BusinessException>(() => Customer.RegisterCustomer(CustomerType.Individual, CustomerSegment.Retail, null, null, financial, "Test", "en", "email", Now));
+    }
+
+    [Fact]
+    public void ComplianceReviewResumesAfterEvidenceAndRecordsOfficersAndReasons()
+    {
+        var item = ComplianceCase.Open(Guid.NewGuid(), ComplianceCaseType.PeriodicKyc, "FR", "Periodic review",
+            "internal", Now.AddDays(1), Now, actor: "intake");
+        Assert.Throws<BusinessException>(() => item.RequestEvidence("first", "Identity check", Now));
+        item.BeginReview("first", Now);
+        item.RequestEvidence("first", "Identity check", Now.AddMinutes(1));
+        item.AttachDocument("identity", "protected:id", Now.AddMinutes(2), "evidence-officer");
+        item.BeginReview("second", Now.AddMinutes(3));
+
+        Assert.Equal("intake", item.OpenedBy);
+        Assert.Equal("second", item.ComplianceOfficerId);
+        Assert.Equal("evidence-officer", Assert.Single(item.Documents).Actor);
+        Assert.Collection(item.ReviewHistory, entry => Assert.Equal(ComplianceStatus.UnderReview, entry.NewStatus),
+            entry => Assert.Equal("Identity check", entry.Reason),
+            entry => Assert.Equal("second", entry.Actor));
     }
 
     [Fact]

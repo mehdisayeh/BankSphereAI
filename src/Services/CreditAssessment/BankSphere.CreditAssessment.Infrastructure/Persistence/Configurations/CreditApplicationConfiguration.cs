@@ -63,6 +63,10 @@ public sealed class CreditApplicationConfiguration : IEntityTypeConfiguration<Cr
         {
             BankingMapping.Child(owned, "credit", "CreditApplicationReviewRequests");
         });
+        builder.OwnsMany(value => value.StatusHistory, owned =>
+        {
+            BankingMapping.Child(owned, "credit", "CreditApplicationStatusHistory");
+        });
         builder.OwnsMany(value => value.DecisionHistory, owned =>
         {
             BankingMapping.Child(owned, "credit", "CreditApplicationDecisionHistory");

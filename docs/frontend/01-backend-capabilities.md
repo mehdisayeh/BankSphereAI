@@ -26,11 +26,11 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Fraud case opening and read | Fraud | FR-01–02 | Implemented | Transaction facts; monitored case creation also works through event consumption |
 | Evidence, review, human decision | Fraud | FR-03–05 | Implemented | Versioned commands, assigned reviewer and existing evidence reference |
 | Fraud investigation directory and case queue | Fraud | FR-06–07 | Implemented with SQL | Exact case grants, transaction-scoped discovery and a summary for manual and monitored cases |
-| Fraud terminal lifecycle | Fraud | G08 | Partial | Terminal transitions are domain methods |
-| Compliance case opening and lookup | Compliance | CO-01–02 | Partial | Case record, status and due date; review commands absent from allowlist |
+| Fraud lifecycle and timeline | Fraud | G08 | Implemented | Scoped assignments, notes, audit timeline and versioned terminal operations |
+| Compliance case opening, details and review | Compliance | CO-01–02, CO-05–13 | Implemented for modeled workflow | Complete case and evidence details, versioned screening, KYC, diligence, risk, decision and closure |
 | Compliance case directory | Compliance | CO-03 and CO-04 | Implemented with SQL | Exact case grants, customer-scoped history and a lightweight summary |
 | Credit application directory | Credit | CR-03 and CR-04 | Implemented with SQL | Exact application grants, customer-scoped history and a lightweight summary |
-| Credit submission and status | Credit | CR-01–02 | Partial | Server financial checks and modeled review/decision concepts; no browser decision command |
+| Credit submission, assessment and decision | Credit | CR-01–02, CR-05–13 | Implemented for modeled workflow | Full application, configured affordability and DTI, document requests, independent human decision and audit |
 | Direct banking chat and SSE | AI | AI-02–03 | Implemented with provider configuration | Stateless; no workflow telemetry |
 | Saved agent sessions | AI | AI-04–06 | Partial | SQL-backed, owner/revision-bound; known-ID restore |
 | Fraud case analysis | AI | AW-01–02 | Implemented with scoped resources | Structured result; banking evidence via protected tools |

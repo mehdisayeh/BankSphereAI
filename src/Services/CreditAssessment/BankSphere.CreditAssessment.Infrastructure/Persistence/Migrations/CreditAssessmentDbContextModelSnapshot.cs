@@ -421,6 +421,10 @@ namespace BankSphere.CreditAssessment.Infrastructure.Migrations
                             b1.Property<Guid>("Id")
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<string>("Actor")
+                                .HasMaxLength(2000)
+                                .HasColumnType("nvarchar(2000)");
+
                             b1.Property<DateTimeOffset>("AddedAtUtc")
                                 .HasColumnType("datetimeoffset");
 
@@ -515,6 +519,47 @@ namespace BankSphere.CreditAssessment.Infrastructure.Migrations
                             b1.HasIndex("ParentId");
 
                             b1.ToTable("CreditApplicationReviewRequests", "credit");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ParentId");
+                        });
+
+                    b.OwnsMany("BankSphere.CreditAssessment.Domain.CreditStatusChange", "StatusHistory", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Actor")
+                                .IsRequired()
+                                .HasMaxLength(2000)
+                                .HasColumnType("nvarchar(2000)");
+
+                            b1.Property<string>("AssignedOfficer")
+                                .HasMaxLength(2000)
+                                .HasColumnType("nvarchar(2000)");
+
+                            b1.Property<DateTimeOffset>("AtUtc")
+                                .HasColumnType("datetimeoffset");
+
+                            b1.Property<int>("NewStatus")
+                                .HasColumnType("int");
+
+                            b1.Property<Guid>("ParentId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<int>("PreviousStatus")
+                                .HasColumnType("int");
+
+                            b1.Property<string>("Reason")
+                                .IsRequired()
+                                .HasMaxLength(2000)
+                                .HasColumnType("nvarchar(2000)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("ParentId");
+
+                            b1.ToTable("CreditApplicationStatusHistory", "credit");
 
                             b1.WithOwner()
                                 .HasForeignKey("ParentId");
@@ -648,6 +693,8 @@ namespace BankSphere.CreditAssessment.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("ReviewRequests");
+
+                    b.Navigation("StatusHistory");
                 });
 #pragma warning restore 612, 618
         }

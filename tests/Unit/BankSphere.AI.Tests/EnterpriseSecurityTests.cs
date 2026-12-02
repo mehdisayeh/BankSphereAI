@@ -36,6 +36,7 @@ public sealed partial class ChatTests
         var transaction = Guid.NewGuid();
         var application = Guid.NewGuid();
         var complianceCase = Guid.NewGuid();
+        var writeOnlyOfficer = Guid.NewGuid();
         var issuer = $"https://login.microsoftonline.com/{tenant:D}/v2.0";
         var key = new RsaSecurityKey(signing) { KeyId = "signed-development-fixture" };
         await using var app = Build();
@@ -117,6 +118,24 @@ public sealed partial class ChatTests
         Assert.Empty(await CollectionAsync(Token(subject: Guid.NewGuid(), complianceOfficer: true), complianceDirectory));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scopedCompliance, Token(subject: Guid.NewGuid(), complianceOfficer: true)));
 
+        var casePath = $"/compliance-cases/{complianceCase:D}";
+        var writerToken = Token(subject: writeOnlyOfficer, complianceOfficer: true);
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(casePath, writerToken));
+        Assert.Equal(HttpStatusCode.Forbidden, await WriteStatusAsync(casePath, complianceOfficer));
+        Assert.Equal(HttpStatusCode.OK, await WriteStatusAsync(casePath, writerToken));
+        Assert.Equal(HttpStatusCode.NotFound, await WriteStatusAsync($"/compliance-cases/{Guid.NewGuid():D}", writerToken));
+        Assert.Equal(HttpStatusCode.Unauthorized, await WriteStatusAsync(casePath,
+            Token(subject: writeOnlyOfficer, directory: Guid.NewGuid(), complianceOfficer: true)));
+        Assert.Equal(HttpStatusCode.Forbidden, await WriteStatusAsync(casePath, Token(appOnly: true)));
+
+        async Task<HttpStatusCode> WriteStatusAsync(string path, string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, path + "/review-start");
+            request.Headers.Authorization = new("Bearer", token);
+            using var response = await client.SendAsync(request);
+            return response.StatusCode;
+        }
+
         WebApplication Build()
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
@@ -132,6 +151,7 @@ public sealed partial class ChatTests
             builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:FraudCases:0"] = customer.ToString("D");
             builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:CreditApplications:0"] = application.ToString("D");
             builder.Configuration[$"Authentication:Entra:Resources:{actor:D}:ComplianceCases:0"] = complianceCase.ToString("D");
+            builder.Configuration[$"Authentication:Entra:WriteResources:{writeOnlyOfficer:D}:ComplianceCases:0"] = complianceCase.ToString("D");
             builder.AddBankingApi();
             builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
@@ -142,6 +162,10 @@ public sealed partial class ChatTests
             var host = builder.Build();
             host.UseBankingApi();
             var resources = host.MapGroup("").RequireBankingResources();
+            resources.MapGet("/compliance-cases/{id:guid}", () => Results.Ok())
+                .RequireAuthorization("compliance-officer").RequireBankingResource(BankingResource.ComplianceCases);
+            resources.MapPost("/compliance-cases/{id:guid}/review-start", () => Results.Ok())
+                .RequireAuthorization("compliance-officer").RequireOperationalWrite(BankingResource.ComplianceCases);
             resources.MapGet("/customers", (HttpContext http) =>
                     http.BankingCollectionReadIds(BankingResource.Customers))
                 .RequireAuthorization("banking-reader").RequiresScopedBankingCollection(BankingResource.Customers);

@@ -16,7 +16,7 @@
 - P14 `/investigations` — Fraud (R for queue, R and F for Entra queue, O for opening)
 - P15 `/investigations/:id` — Fraud (R)
 - P16 `/credit-applications` — Credit (R or O)
-- P17 `/credit-applications/:id` — Credit (R)
+- P17 `/credit-applications/:id` — Credit status (R) and full application review (credit-officer)
 - P18 `/compliance-cases` — Compliance (C)
 - P19 `/compliance-cases/:id` — Compliance (C)
 - P20 `/assistant` — AI Assistant (R)

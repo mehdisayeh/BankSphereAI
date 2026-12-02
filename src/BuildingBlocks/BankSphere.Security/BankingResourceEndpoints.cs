@@ -8,6 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BankSphere.Security;
 
+internal sealed record OperationalWrite;
+
 public enum BankingResource
 {
     Customers,
@@ -62,6 +64,9 @@ public static class BankingResourceEndpoints
                 ? id : Guid.Empty, write)
         ]));
 
+    public static RouteHandlerBuilder RequireOperationalWrite(this RouteHandlerBuilder endpoint, BankingResource resource) =>
+        endpoint.RequireBankingResource(resource, write: true).WithMetadata(new OperationalWrite());
+
     public static RouteHandlerBuilder RequireBankingReferences<T>(this RouteHandlerBuilder endpoint,
         Func<T, (BankingResource Resource, Guid Id, bool Write)[]> references) where T : class =>
         endpoint.WithMetadata(new ResourceRule(invocation =>
@@ -78,6 +83,9 @@ public static class BankingResourceEndpoints
     public static IReadOnlyCollection<Guid> BankingCollectionReadIds(this HttpContext http, BankingResource resource) =>
         http.Features.Get<CollectionReadScope>() is { } scope && scope.Resource == resource ? scope.Ids : [];
 
+    public static bool HasBankingReadGrant(this HttpContext http, BankingResource resource, Guid id) =>
+        id != Guid.Empty && TryResolveGrants(http, out var grants) && grants.Allows(resource, id, write: false);
+
     private static bool TryResolveGrants(HttpContext http, out GrantScope grants)
     {
         grants = default;
@@ -93,7 +101,9 @@ public static class BankingResourceEndpoints
                 return false;
             enterprise.Resources.TryGetValue(id, out var resource);
             // The existing Entra method-and-route allowlist still governs which operations can run.
-            grants = new(resource, resource);
+            var write = http.GetEndpoint()?.Metadata.GetMetadata<OperationalWrite>() is not null
+                ? enterprise.WriteResources.GetValueOrDefault(id) : resource;
+            grants = new(resource, write);
             return true;
         }
 

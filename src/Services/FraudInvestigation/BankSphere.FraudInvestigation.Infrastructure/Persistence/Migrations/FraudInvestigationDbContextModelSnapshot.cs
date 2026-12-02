@@ -285,6 +285,10 @@ namespace BankSphere.FraudInvestigation.Infrastructure.Migrations
                             b1.Property<Guid>("Id")
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<string>("Actor")
+                                .HasMaxLength(2000)
+                                .HasColumnType("nvarchar(2000)");
+
                             b1.Property<DateTimeOffset>("AssignedAtUtc")
                                 .HasColumnType("datetimeoffset");
 
@@ -295,6 +299,10 @@ namespace BankSphere.FraudInvestigation.Infrastructure.Migrations
 
                             b1.Property<Guid>("ParentId")
                                 .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Reason")
+                                .HasMaxLength(2000)
+                                .HasColumnType("nvarchar(2000)");
 
                             b1.Property<string>("Team")
                                 .IsRequired()
@@ -463,6 +471,10 @@ namespace BankSphere.FraudInvestigation.Infrastructure.Migrations
                         {
                             b1.Property<Guid>("Id")
                                 .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Actor")
+                                .HasMaxLength(2000)
+                                .HasColumnType("nvarchar(2000)");
 
                             b1.Property<DateTimeOffset>("CollectedAtUtc")
                                 .HasColumnType("datetimeoffset");

@@ -1,21 +1,21 @@
 # BankSphere AI frontend discovery
 
-The first release can support authorized customer, account, transaction, fraud investigation, credit application and compliance case directories, authenticated known-ID banking operations, account-scoped transaction history, fraud evidence and human review, credit and compliance intake, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access, including exact read grants for the investigator queue. The Gateway currently lacks portfolio aggregation and monitoring alert discovery.
+The first release can support authorized customer, account, transaction, fraud investigation, credit application and compliance case directories, authenticated known-ID banking operations, account-scoped transaction history, fraud lifecycle and audit timeline, credit assessment and independent human review, compliance review and closure, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access, including independent exact read and write grants for operational workflows. The Gateway currently lacks portfolio aggregation and monitoring alert discovery.
 
 | Measure | Count |
 | --- | ---: |
 | Gateway-backed service APIs | 8 |
 | Additional execution components assessed | 3 (monitoring worker, MCP host, A2A host) |
 | Solution projects | 57 |
-| Normal Gateway proxy operations | 65 |
+| Normal Gateway proxy operations | 90 |
 | Gateway-local health endpoints | 2 |
 | Additional development-only operations | 9 |
 | Functional capabilities | 35 |
 | Banking roles / named banking and Gateway policies | 6 / 15 |
 | Proposed workspace modules | 8, plus common session and routing pages |
-| Pages / form specifications | 24 / 22 |
+| Pages / form specifications | 24 / 34 |
 | Business workflows / AI capabilities | 12 / 9 |
-| Open backend gaps | 1 P0, 6 P1, 4 P2, 2 P3 |
+| Open backend gaps | 1 P0, 3 P1, 4 P2, 2 P3 |
 
 ## Documentation
 
@@ -45,6 +45,8 @@ The first release can support authorized customer, account, transaction, fraud i
 4. Confirm React and TypeScript with Vite, React Router, TanStack Query/Table and React Hook Form. Confirm AI rollout eligibility for synthetic-only investigation contracts and approve source policy retention and tenancy.
 
 ## Evidence and verification
+
+On 2 December 2026, the solution build completed with zero warnings and errors, and all 203 tests passed across nine assemblies. Coverage includes the three operational workflows through SQL-backed HTTP, their role and resource boundaries, Gateway forwarding, and signed Entra write-grant isolation. EF found no pending model changes for the three services. The operational Postman requests, body templates and scripts were checked against the Gateway catalog.
 
 The checked-in Postman collection includes customer, account, transaction, fraud investigation, credit application and compliance case directory requests. On 30 November 2026, the solution build completed with zero warnings and errors, and `dotnet test BankSphereAI.slnx --no-build --no-restore -m:1 -v minimal` passed **191 tests across nine test assemblies**, including 35 Gateway tests. The SQL-backed fraud tests cover authorized search, filters, stable paging, and parent and case grant isolation. The synthetic dataset pipeline produced five cases and the directory returned only the explicitly selected case IDs. An Identity-backed HTTP test verified monitored-case visibility before and after provisioning its exact read grant. The credit directory test covers search, all supported filters, stable paging, and parent and application grant isolation with real Identity tokens and SQL Server. The Compliance directory SQL-backed HTTP test covers search, all supported filters, stable paging, safe summary fields, and case and parent grant isolation. Signed Entra fixture tests cover fraud, credit and compliance roles, tenant, app-only and parent grant checks. G02 is resolved at the backend level. [Historical verification](../verification.md)
 

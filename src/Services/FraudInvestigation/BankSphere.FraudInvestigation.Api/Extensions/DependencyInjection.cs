@@ -17,6 +17,8 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("Configure ConnectionStrings:Banking for the banking API.");
         builder.Services.AddDbContext<FraudInvestigationDbContext>(options => options.UseSqlServer(connection,
             sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "fraudinvestigation")));
+        builder.Services.AddScoped<WorkflowCommandHandler>();
+        builder.Services.AddScoped<WorkflowQueryHandler>();
         builder.Services.AddScoped<IFraudCaseRepository, FraudCaseRepository>();
         builder.Services.AddScoped<OpenFraudInvestigationHandler>();
         builder.Services.AddScoped<GetFraudInvestigationHandler>();

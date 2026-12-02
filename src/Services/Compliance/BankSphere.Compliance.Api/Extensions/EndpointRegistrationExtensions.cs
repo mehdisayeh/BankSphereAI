@@ -9,6 +9,7 @@ public static class EndpointRegistrationExtensions
     {
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var compliancecasesGroup = app.MapGroup("").RequireBankingResources();
+        compliancecasesGroup.MapOperationalWorkflow();
         compliancecasesGroup.MapOpenComplianceCase();
         compliancecasesGroup.MapGetComplianceCase();
         compliancecasesGroup.MapListComplianceCases();

@@ -9,6 +9,7 @@ public static class EndpointRegistrationExtensions
     {
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var creditapplicationsGroup = app.MapGroup("").RequireBankingResources();
+        creditapplicationsGroup.MapOperationalWorkflow();
         creditapplicationsGroup.MapSubmitCreditApplication();
         creditapplicationsGroup.MapGetCreditApplicationStatus();
         creditapplicationsGroup.MapListCreditApplications();

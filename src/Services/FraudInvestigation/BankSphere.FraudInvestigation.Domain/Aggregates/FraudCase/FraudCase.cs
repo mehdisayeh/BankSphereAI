@@ -73,11 +73,17 @@ public sealed class FraudCase : BankingAggregate
         Status = next; Changed(now);
     }
 
-    public void AssignInvestigator(string investigator, string team, DateTimeOffset now)
+    public void AssignInvestigator(string investigator, string team, DateTimeOffset now, string? actor = null, string? reason = null)
     {
         Editable();
-        AssignedInvestigatorId = Guard.Text(investigator, "Investigator"); AssignedTeamId = Guard.Text(team, "Team");
-        assignments.Add(new(Guid.NewGuid(), investigator, team, Guard.Utc(now))); Changed(now);
+        investigator = Guard.Text(investigator, "Investigator");
+        team = Guard.Text(team, "Team");
+        actor = actor is null ? null : Guard.Text(actor, "Actor");
+        reason = reason is null ? null : Guard.Text(reason, "Reason", 2000);
+        AssignedInvestigatorId = investigator;
+        AssignedTeamId = team;
+        assignments.Add(new(Guid.NewGuid(), investigator, team, Guard.Utc(now), actor, reason));
+        Changed(now);
     }
 
     public void AddFraudIndicator(string type, FraudSeverity severity, string reference, DateTimeOffset now)
@@ -86,11 +92,11 @@ public sealed class FraudCase : BankingAggregate
         indicators.Add(new(Guid.NewGuid(), Guard.Text(type, "Indicator"), Guard.Defined(severity), Guard.Text(reference, "Evidence reference"), Guard.Utc(now))); Changed(now);
     }
 
-    public void AttachEvidence(string type, string source, string description, string reference, string hash, DateTimeOffset now)
+    public void AttachEvidence(string type, string source, string description, string reference, string hash, DateTimeOffset now, string? actor = null)
     {
         Editable();
-        Guard.Against(hash.Length != 64 || !hash.All(Uri.IsHexDigit), "fraud.hash", "Evidence requires a SHA-256 hex digest.");
-        evidence.Add(new(Guid.NewGuid(), Guard.Text(type, "Evidence type"), Guard.Text(source, "Source"), Guard.Text(description, "Description", 2000), Guard.Text(reference, "Immutable reference"), hash.ToUpperInvariant(), Guard.Utc(now))); Changed(now);
+        Guard.Against(hash is null || hash.Length != 64 || !hash.All(Uri.IsHexDigit), "fraud.hash", "Evidence requires a SHA-256 hex digest.");
+        evidence.Add(new(Guid.NewGuid(), Guard.Text(type, "Evidence type"), Guard.Text(source, "Source"), Guard.Text(description, "Description", 2000), Guard.Text(reference, "Immutable reference"), hash!.ToUpperInvariant(), Guard.Utc(now), actor)); Changed(now);
     }
 
     public void AddNote(string author, string content, string visibility, DateTimeOffset now)
@@ -110,9 +116,11 @@ public sealed class FraudCase : BankingAggregate
     public void RecordHumanDecision(FraudDecisionClassification classification, string rationale, string reviewer, string evidenceReference, DateTimeOffset now)
     {
         Guard.Defined(classification); rationale = Guard.Text(rationale, "Rationale", 2000); evidenceReference = Guard.Text(evidenceReference, "Evidence reference");
-        Guard.Against(Status != InvestigationStatus.AwaitingHumanReview || humanReviews.Count == 0 || humanReviews[^1].Reviewer != reviewer, "fraud.reviewer", "Only the assigned reviewer can record a decision on a pending review.", FailureKind.Forbidden);
+        var pendingIndex = humanReviews.FindIndex(review => review.DecidedAtUtc is null);
+        Guard.Against(Status != InvestigationStatus.AwaitingHumanReview || pendingIndex < 0 || humanReviews[pendingIndex].Reviewer != reviewer,
+            "fraud.reviewer", "Only the assigned reviewer can record a decision on a pending review.", FailureKind.Forbidden);
         Guard.Against(!evidence.Any(item => item.ContentReference == evidenceReference), "fraud.evidence", "Decision must reference attached evidence.");
-        humanReviews[^1] = humanReviews[^1] with { Decision = classification.ToString(), DecidedAtUtc = Guard.Utc(now) };
+        humanReviews[pendingIndex] = humanReviews[pendingIndex] with { Decision = classification.ToString(), DecidedAtUtc = Guard.Utc(now) };
         decisions.Add(new(Guid.NewGuid(), classification, rationale, reviewer, evidenceReference, now));
         Transition(InvestigationStatus.Investigating, reviewer, "Human decision recorded", now, InvestigationStatus.AwaitingHumanReview);
     }

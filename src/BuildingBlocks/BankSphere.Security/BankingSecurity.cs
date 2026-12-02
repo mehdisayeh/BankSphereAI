@@ -25,13 +25,8 @@ public static class BankingSecurity
         {
             enterprise = configuration.GetSection("Authentication:Entra").Get<EnterpriseAccess>() ?? new EnterpriseAccess();
             enterprise.Validate();
-            foreach (var grant in configuration.GetSection("Authentication:Entra:Resources").GetChildren())
-            {
-                if (!Guid.TryParse(grant.Key, out var subject) || subject == Guid.Empty
-                    || grant.Get<EnterpriseResourceGrant>() is not { } resource)
-                    throw new InvalidOperationException("Invalid Entra resource grant.");
-                enterprise.Resources[subject] = resource;
-            }
+            LoadGrants(configuration.GetSection("Authentication:Entra:Resources"), enterprise.Resources);
+            LoadGrants(configuration.GetSection("Authentication:Entra:WriteResources"), enterprise.WriteResources);
             services.AddSingleton(enterprise);
         }
         var authority = configuration["Authentication:Authority"] ?? DefaultAuthority;
@@ -98,6 +93,17 @@ public static class BankingSecurity
             authorization.AddPolicy("permission:" + permission, policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(permission)));
         }
         return services;
+    }
+
+    private static void LoadGrants(IConfiguration section, Dictionary<Guid, EnterpriseResourceGrant> grants)
+    {
+        foreach (var entry in section.GetChildren())
+        {
+            if (!Guid.TryParse(entry.Key, out var subject) || subject == Guid.Empty
+                || entry.Get<EnterpriseResourceGrant>() is not { } grant)
+                throw new InvalidOperationException("Invalid Entra resource grant.");
+            grants[subject] = grant;
+        }
     }
 
     public static RequestActor BankingActor(this ClaimsPrincipal user) => new(

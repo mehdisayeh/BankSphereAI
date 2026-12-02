@@ -16,9 +16,34 @@ public sealed class EndpointContractTests
     [InlineData("Customers", "POST /customers banking-operator|GET /customers banking-reader|GET /customers/{id:guid} banking-reader|PUT /customers/{id:guid}/contact banking-operator|GET /customers/{id:guid}/eligibility banking-reader|GET /customers/{id:guid}/fraud-risk banking-reader+fraud-reviewer")]
     [InlineData("Accounts", "POST /accounts banking-operator|GET /accounts banking-reader|GET /accounts/{id:guid} banking-reader|GET /customers/{customerId:guid}/accounts banking-reader")]
     [InlineData("Transactions", "POST /simulation/transactions simulator|GET /transactions banking-reader|GET /customers/{customerId:guid}/transactions banking-reader|GET /transactions/{id:guid} banking-reader|GET /accounts/{accountId:guid}/transactions banking-reader|GET /transactions/{id:guid}/fraud-history banking-reader+fraud-reviewer")]
-    [InlineData("FraudInvestigation", "POST /investigations banking-operator|GET /investigations banking-reader|GET /transactions/{transactionId:guid}/investigations banking-reader|GET /investigations/{id:guid} banking-reader|POST /investigations/{id:guid}/reviews banking-operator|POST /investigations/{id:guid}/evidence banking-operator|POST /investigations/{id:guid}/decisions fraud-reviewer|GET /investigations/{id:guid}/analysis-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/mcp-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/analysis-status banking-reader+fraud-reviewer")]
-    [InlineData("Compliance", "POST /compliance-cases compliance-officer|GET /compliance-cases/{id:guid} compliance-officer|GET /compliance-cases compliance-officer|GET /customers/{customerId:guid}/compliance-cases compliance-officer")]
-    [InlineData("CreditAssessment", "POST /credit-applications banking-operator|GET /credit-applications banking-reader|GET /customers/{customerId:guid}/credit-applications banking-reader|GET /credit-applications/{id:guid}/status banking-reader|GET /credit-applications/{id:guid}/mcp-summary banking-reader+credit-officer")]
+    [InlineData("FraudInvestigation", "POST /investigations banking-operator|GET /investigations banking-reader|GET /transactions/{transactionId:guid}/investigations banking-reader|GET /investigations/{id:guid} banking-reader|POST /investigations/{id:guid}/reviews banking-operator|POST /investigations/{id:guid}/evidence banking-operator|POST /investigations/{id:guid}/decisions fraud-reviewer|GET /investigations/{id:guid}/analysis-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/mcp-evidence banking-reader+fraud-reviewer|GET /investigations/{id:guid}/analysis-status banking-reader+fraud-reviewer"
+        + "|POST /investigations/{id:guid}/assignments banking-operator"
+        + "|POST /investigations/{id:guid}/notes banking-operator"
+        + "|POST /investigations/{id:guid}/escalation banking-operator"
+        + "|POST /investigations/{id:guid}/resolution banking-operator"
+        + "|POST /investigations/{id:guid}/closure banking-operator"
+        + "|POST /investigations/{id:guid}/reopening banking-operator"
+        + "|GET /investigations/{id:guid}/timeline banking-reader")]
+    [InlineData("Compliance", "POST /compliance-cases compliance-officer|GET /compliance-cases/{id:guid} compliance-officer|GET /compliance-cases compliance-officer|GET /customers/{customerId:guid}/compliance-cases compliance-officer"
+        + "|POST /compliance-cases/{id:guid}/review-start compliance-officer"
+        + "|POST /compliance-cases/{id:guid}/evidence-requests compliance-officer"
+        + "|POST /compliance-cases/{id:guid}/documents compliance-officer"
+        + "|POST /compliance-cases/{id:guid}/screenings compliance-officer"
+        + "|POST /compliance-cases/{id:guid}/kyc-reviews compliance-officer"
+        + "|POST /compliance-cases/{id:guid}/due-diligence compliance-officer"
+        + "|POST /compliance-cases/{id:guid}/risk-assessments compliance-officer"
+        + "|POST /compliance-cases/{id:guid}/decisions compliance-officer"
+        + "|POST /compliance-cases/{id:guid}/closure compliance-officer")]
+    [InlineData("CreditAssessment", "POST /credit-applications banking-operator|GET /credit-applications banking-reader|GET /customers/{customerId:guid}/credit-applications banking-reader|GET /credit-applications/{id:guid}/status banking-reader|GET /credit-applications/{id:guid}/mcp-summary banking-reader+credit-officer"
+        + "|GET /credit-applications/{id:guid} credit-officer"
+        + "|POST /credit-applications/{id:guid}/document-requests credit-officer"
+        + "|POST /credit-applications/{id:guid}/documents banking-operator"
+        + "|POST /credit-applications/{id:guid}/resubmission banking-operator"
+        + "|POST /credit-applications/{id:guid}/assessment-start credit-officer"
+        + "|POST /credit-applications/{id:guid}/assessments credit-officer"
+        + "|POST /credit-applications/{id:guid}/recommendations credit-officer"
+        + "|POST /credit-applications/{id:guid}/reviews credit-officer"
+        + "|POST /credit-applications/{id:guid}/decisions credit-officer")]
     public async Task RoutesMethodsPoliciesAndHandlerRegistrationsRemainCompatible(string context, string expected)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });

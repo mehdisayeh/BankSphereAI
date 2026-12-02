@@ -15,6 +15,7 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("Configure ConnectionStrings:Banking for the banking API.");
         builder.Services.AddDbContext<ComplianceDbContext>(options => options.UseSqlServer(connection,
             sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "compliance")));
+        builder.Services.AddScoped<WorkflowCommandHandler>();
         builder.Services.AddScoped<IComplianceRepository, ComplianceRepository>();
         builder.Services.AddScoped<OpenComplianceCaseHandler>();
         builder.Services.AddScoped<GetComplianceCaseHandler>();

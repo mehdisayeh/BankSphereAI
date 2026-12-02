@@ -17,6 +17,7 @@ public sealed class EnterpriseAccess
     public Guid[] UserClients { get; set; } = [];
     public Guid[] ServiceClients { get; set; } = [];
     public Dictionary<Guid, EnterpriseResourceGrant> Resources { get; set; } = [];
+    public Dictionary<Guid, EnterpriseResourceGrant> WriteResources { get; set; } = [];
     public string Issuer => $"https://login.microsoftonline.com/{TenantId:D}/v2.0";
 
     public void Validate()
@@ -126,6 +127,9 @@ public sealed class EnterpriseAccess
             or "/api/approvals/{id:guid}/approve" or "/api/approvals/{id:guid}/reject" or "/api/approvals/{id:guid}/request-evidence")
             return Staff(context.User); // Protocol/task/approval handlers independently resolve scoped IDs.
 
+        if (context.GetEndpoint()?.Metadata.GetMetadata<OperationalWrite>() is not null)
+            return HttpMethods.IsPost(context.Request.Method) && WriteResources.ContainsKey(subject);
+
         if (!Resources.TryGetValue(subject, out var grant))
             return false;
         var key = route switch
@@ -148,7 +152,7 @@ public sealed class EnterpriseAccess
             "/transactions/{id:guid}" or "/transactions/{id:guid}/fraud-history" => read && grant.Transactions.Contains(id),
             "/transactions/{transactionId:guid}/investigations" => read && context.User.IsInRole("fraud-reviewer") && grant.Transactions.Contains(id),
             "/investigations/{id:guid}" or "/investigations/{id:guid}/analysis-evidence"
-                or "/investigations/{id:guid}/mcp-evidence" or "/investigations/{id:guid}/analysis-status"
+                or "/investigations/{id:guid}/timeline" or "/investigations/{id:guid}/mcp-evidence" or "/investigations/{id:guid}/analysis-status"
                 => read && context.User.IsInRole("fraud-reviewer") && grant.FraudCases.Contains(id),
             "/api/investigations/{id:guid}/status" or "/api/investigations/{id:guid}/report"
                 or "/api/fraud-cases/{id:guid}/analysis" => read && context.User.IsInRole("fraud-reviewer") && grant.FraudCases.Contains(id),
@@ -157,7 +161,7 @@ public sealed class EnterpriseAccess
             "/customers/{customerId:guid}/compliance-cases" => read && context.User.IsInRole("compliance-officer") && grant.Customers.Contains(id),
             "/compliance-cases/{id:guid}" => read && context.User.IsInRole("compliance-officer") && grant.ComplianceCases.Contains(id),
             "/customers/{customerId:guid}/credit-applications" => read && context.User.IsInRole("credit-officer") && grant.Customers.Contains(id),
-            "/credit-applications/{id:guid}/status" or "/credit-applications/{id:guid}/mcp-summary"
+            "/credit-applications/{id:guid}" or "/credit-applications/{id:guid}/status" or "/credit-applications/{id:guid}/mcp-summary"
                 => read && context.User.IsInRole("credit-officer") && grant.CreditApplications.Contains(id),
             _ => false
         };

@@ -17,6 +17,1120 @@
   },
   "item": [
     {
+      "name": "Operational banking workflows (Gateway)",
+      "description": "Run requests individually with synthetic records and the appropriate role and exact resource grant. See postman/README.md.",
+      "item": [
+        {
+          "name": "Fraud",
+          "item": [
+            {
+              "name": "Read investigation",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"fraudVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/investigations/{{fraudInvestigationId}}"
+              }
+            },
+            {
+              "name": "Assign or reassign investigator",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"fraudVersion\"))) throw new Error(\"Load or set fraudVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"fraudVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/investigations/{{fraudInvestigationId}}/assignments",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"investigator\": \"{{identityUserId}}\",\n  \"team\": \"fraud-triage\",\n  \"reason\": \"Synthetic queue handoff\",\n  \"expectedVersion\": {{fraudVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Add investigation note",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"fraudVersion\"))) throw new Error(\"Load or set fraudVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"fraudVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/investigations/{{fraudInvestigationId}}/notes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"content\": \"Reviewed test transaction.\",\n  \"visibility\": \"internal\",\n  \"expectedVersion\": {{fraudVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Escalate investigation",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"fraudVersion\"))) throw new Error(\"Load or set fraudVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"fraudVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/investigations/{{fraudInvestigationId}}/escalation",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Independent review required\",\n  \"expectedVersion\": {{fraudVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Resolve investigation",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"fraudVersion\"))) throw new Error(\"Load or set fraudVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"fraudVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/investigations/{{fraudInvestigationId}}/resolution",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"FalsePositive\",\n  \"summary\": \"Human review completed\",\n  \"expectedVersion\": {{fraudVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Close investigation",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"fraudVersion\"))) throw new Error(\"Load or set fraudVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"fraudVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/investigations/{{fraudInvestigationId}}/closure",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Resolution checked\",\n  \"expectedVersion\": {{fraudVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reopen investigation",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"fraudVersion\"))) throw new Error(\"Load or set fraudVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"fraudVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/investigations/{{fraudInvestigationId}}/reopening",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"New evidence\",\n  \"expectedVersion\": {{fraudVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Read investigation timeline",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Page returned\", () => pm.expect(pm.response.json().items).to.be.an(\"array\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/investigations/{{fraudInvestigationId}}/timeline?pageSize=25"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Credit",
+          "item": [
+            {
+              "name": "Read full application",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"creditVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/credit-applications/{{creditApplicationId}}"
+              }
+            },
+            {
+              "name": "Request additional documents",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"creditVersion\"))) throw new Error(\"Load or set creditVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"creditVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/credit-applications/{{creditApplicationId}}/document-requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Provide current income proof\",\n  \"expectedVersion\": {{creditVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Attach additional document",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"creditVersion\"))) throw new Error(\"Load or set creditVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"creditVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/credit-applications/{{creditApplicationId}}/documents",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"income\",\n  \"protectedReference\": \"{{creditEvidenceReference}}\",\n  \"expectedVersion\": {{creditVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Resubmit application",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"creditVersion\"))) throw new Error(\"Load or set creditVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"creditVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/credit-applications/{{creditApplicationId}}/resubmission",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{creditVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Assign officer and begin assessment",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"creditVersion\"))) throw new Error(\"Load or set creditVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"creditVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/credit-applications/{{creditApplicationId}}/assessment-start",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"officer\": \"{{creditAssessorSubject}}\",\n  \"reason\": \"Initial underwriting review\",\n  \"expectedVersion\": {{creditVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Calculate and record affordability",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"creditVersion\"))) throw new Error(\"Load or set creditVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"creditVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/credit-applications/{{creditApplicationId}}/assessments",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"factors\": [\n    {\n      \"code\": \"income\",\n      \"rationale\": \"Income evidence reviewed\",\n      \"evidenceReference\": \"{{creditEvidenceReference}}\"\n    }\n  ],\n  \"expectedVersion\": {{creditVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Record officer recommendation",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"creditVersion\"))) throw new Error(\"Load or set creditVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"creditVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/credit-applications/{{creditApplicationId}}/recommendations",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recommendation\": \"Approve\",\n  \"rationale\": \"Reviewed modeled assessment\",\n  \"evidenceReference\": \"{{creditEvidenceReference}}\",\n  \"expectedVersion\": {{creditVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Request independent human review",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"creditVersion\"))) throw new Error(\"Load or set creditVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"creditVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/credit-applications/{{creditApplicationId}}/reviews",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reviewer\": \"{{creditReviewerSubject}}\",\n  \"reason\": \"Independent decision required\",\n  \"expectedVersion\": {{creditVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Record credit decision",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"creditVersion\"))) throw new Error(\"Load or set creditVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"creditVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/credit-applications/{{creditApplicationId}}/decisions",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"approved\": true,\n  \"rationale\": \"Verified the submitted income evidence\",\n  \"evidenceReference\": \"{{creditEvidenceReference}}\",\n  \"expectedVersion\": {{creditVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Compliance",
+          "item": [
+            {
+              "name": "Read compliance case",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}"
+              }
+            },
+            {
+              "name": "Begin or resume review",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"complianceVersion\"))) throw new Error(\"Load or set complianceVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}/review-start",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{complianceVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Request evidence",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"complianceVersion\"))) throw new Error(\"Load or set complianceVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}/evidence-requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Provide identity verification reference\",\n  \"expectedVersion\": {{complianceVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Attach compliance evidence",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"complianceVersion\"))) throw new Error(\"Load or set complianceVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}/documents",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"identity\",\n  \"protectedReference\": \"protected:synthetic-identity\",\n  \"expectedVersion\": {{complianceVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Record screening result",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"complianceVersion\"))) throw new Error(\"Load or set complianceVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}/screenings",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"sanctions\",\n  \"source\": \"Internal synthetic fixture\",\n  \"protectedReference\": \"protected:synthetic-screening\",\n  \"match\": false,\n  \"disposition\": \"No match\",\n  \"expectedVersion\": {{complianceVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Record KYC review",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"complianceVersion\"))) throw new Error(\"Load or set complianceVersion first.\");",
+                      "pm.variables.set(\"complianceNextReviewAtUtc\", new Date(Date.now() + 86400000 * 365).toISOString());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}/kyc-reviews",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"findings\": \"Synthetic identity was reviewed\",\n  \"evidenceReference\": \"protected:synthetic-identity\",\n  \"nextReviewAtUtc\": \"{{complianceNextReviewAtUtc}}\",\n  \"expectedVersion\": {{complianceVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Record enhanced due diligence",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"complianceVersion\"))) throw new Error(\"Load or set complianceVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}/due-diligence",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"enhanced\": true,\n  \"reason\": \"High-risk synthetic review\",\n  \"sourceOfFunds\": \"Verified synthetic source\",\n  \"evidenceReference\": \"protected:synthetic-identity\",\n  \"expectedVersion\": {{complianceVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Assess compliance risk",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"complianceVersion\"))) throw new Error(\"Load or set complianceVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}/risk-assessments",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"risk\": \"High\",\n  \"code\": \"synthetic-manual-review\",\n  \"rationale\": \"Reviewed risk evidence\",\n  \"expectedVersion\": {{complianceVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Record compliance decision",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"complianceVersion\"))) throw new Error(\"Load or set complianceVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}/decisions",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"approved\": true,\n  \"rationale\": \"Required evidence and reviews completed\",\n  \"expectedVersion\": {{complianceVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Close compliance review",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get(\"allowBankingWrites\") !== \"true\") pm.execution.skipRequest();",
+                      "else if (!Number(pm.environment.get(\"complianceVersion\"))) throw new Error(\"Load or set complianceVersion first.\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"OK\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) pm.environment.set(\"complianceVersion\", pm.response.json().version);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{gatewayBaseUrl}}/compliance-cases/{{complianceCaseId}}/closure",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{complianceVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Development persona scope",
       "item": [
         {

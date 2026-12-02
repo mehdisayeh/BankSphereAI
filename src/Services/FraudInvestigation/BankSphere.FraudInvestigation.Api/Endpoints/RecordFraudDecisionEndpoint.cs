@@ -7,7 +7,13 @@ public static class RecordFraudDecisionEndpoint
 {
     public static void MapRecordFraudDecision(this RouteGroupBuilder group)
     {
-        group.MapPost("/investigations/{id:guid}/decisions", async (Guid id, RecordFraudDecision command, RecordFraudDecisionHandler handler, HttpContext http, CancellationToken ct) => Results.Ok(await handler.Handle(id, command, http.User.BankingActor(), ct))).RequireAuthorization("fraud-reviewer")
-            .RequireBankingResource(BankingResource.FraudCases, write: true);
+        group.MapPost("/investigations/{id:guid}/decisions",
+            async (Guid id, RecordFraudDecision command, RecordFraudDecisionHandler handler, HttpContext http, CancellationToken ct) =>
+            {
+                var details = await handler.Handle(id, command, http.User.BankingActor(), ct);
+                return await FraudMutationResponse.CreateAsync(http, details);
+            })
+            .RequireAuthorization("fraud-reviewer")
+            .RequireOperationalWrite(BankingResource.FraudCases);
     }
 }
