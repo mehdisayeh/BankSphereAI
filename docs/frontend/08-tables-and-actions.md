@@ -18,6 +18,8 @@
 | Investigation timeline / FR-08 | Time, event type, actor, note or rationale, before/after status and relevant reference | Page newest first. Show unknown actors on historical rows where absent. |
 | Credit officer details / CR-05 | Financial inputs, document metadata, assessment values and policy, recommendation, reviewer and decision history | Exact application read grant and credit-officer. Show review recommendations and final decisions in separate sections. |
 | Compliance case detail / CO-02 | Screening results, KYC, diligence, evidence, risk factors and review transitions | Exact case read grant and compliance-officer. Display protected references as text. |
+| Saved conversations / AI-07?09 | Title, retained message summary, last activity and expiry | Search titles, page by offset, restore, rename and delete. Use the current revision for each mutation. |
+| Workflow history / AW-12?15 | Execution and case IDs, state, start and last update, route | Filter by case, state and date. Open retained execution detail and follow observed progress. |
 | Pending AI approvals / AW-07 | Case, status, due time, workflow reference; checkpoint version | Server-defined order, before cursor, ≤25. Open drawer, fetch current item |
 | Policy results / KB-03 | Source, version, snippet, location; effective date/classification | Server-ranked, bounded result set; no full document browsing. Open status for known document |
 

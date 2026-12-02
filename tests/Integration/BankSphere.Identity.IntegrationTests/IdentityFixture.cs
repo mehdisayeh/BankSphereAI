@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -34,6 +35,7 @@ public sealed class IdentityFixture : IAsyncLifetime
     private readonly string databaseName = "BankSphereAI_IdentityTests_" + Guid.NewGuid().ToString("N");
     private readonly string directory = Path.Combine(Path.GetTempPath(), "BankSphereIdentityTests", Guid.NewGuid().ToString("N"));
     private readonly string certificatePassword = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    private int nextClientAddress;
     private X509Certificate2 signing = null!;
     private X509Certificate2 encryption = null!;
     public string Connection { get; private set; } = "";
@@ -89,10 +91,17 @@ public sealed class IdentityFixture : IAsyncLifetime
         await app.StartAsync(); return app;
     }
 
-    public HttpClient Browser() => new(new BrowserCookies(App.GetTestServer().CreateHandler())) { BaseAddress = new Uri("https://identity.test/") };
+    public HttpClient Browser() => new(new BrowserCookies(CreateClientHandler())) { BaseAddress = new Uri("https://identity.test/") };
+
+    private HttpMessageHandler CreateClientHandler()
+    {
+        // Keep one rate-limit partition per simulated client on the shared test server.
+        var address = IPAddress.Parse($"fd00::{Interlocked.Increment(ref nextClientAddress):x}");
+        return App.GetTestServer().CreateHandler(context => context.Connection.RemoteIpAddress = address);
+    }
     public HttpClient Client(string? accessToken = null)
     {
-        var client = App.GetTestClient(); client.BaseAddress = new Uri("https://identity.test/");
+        var client = new HttpClient(CreateClientHandler()) { BaseAddress = new Uri("https://identity.test/") };
         if (accessToken is not null) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return client;
     }

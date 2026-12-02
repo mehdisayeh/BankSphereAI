@@ -269,4 +269,57 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
         }
         await fixture.StreamCancelled.WaitAsync(timeout.Token);
     }
+    [Fact]
+    public async Task GatewayForwardsWorkflowEventCursorAndFlushesBeforeDisconnect()
+    {
+        using var client = fixture.Client();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var path = $"/api/investigations/{Guid.NewGuid():D}/executions/{Guid.NewGuid():D}/events";
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fixture.Token("banking-reader", additionalRole: "fraud-reviewer"));
+        request.Headers.Add("Last-Event-ID", "11");
+        using (var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
+            using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(timeout.Token));
+            Assert.Equal("id: 21", await reader.ReadLineAsync(timeout.Token));
+            Assert.Equal("event: stage.started", await reader.ReadLineAsync(timeout.Token));
+            Assert.Equal("data: 11", await reader.ReadLineAsync(timeout.Token));
+            Assert.False(fixture.WorkflowStreamCancelled.IsCompleted);
+        }
+        await fixture.WorkflowStreamCancelled.WaitAsync(timeout.Token);
+    }
+
+    [Fact]
+    public async Task WorkspaceServesTheShellAndAssetsWithoutOpeningApiRoutes()
+    {
+        var root = Directory.CreateTempSubdirectory("banksphere-workspace-");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(root.FullName, "index.html"), "<title>BankSphere</title>");
+            var assets = root.CreateSubdirectory("assets");
+            await File.WriteAllTextAsync(Path.Combine(assets.FullName, "index-abc123.js"), "export {};");
+            await using var gateway = fixture.WorkspaceGateway(root.FullName);
+            using var client = gateway.CreateClient(new() { BaseAddress = new("https://gateway.test"), AllowAutoRedirect = false });
+            foreach (var route in new[] { "/app", "/app/auth/callback" })
+            {
+                using var shell = await client.GetAsync(route);
+                Assert.Equal(HttpStatusCode.OK, shell.StatusCode);
+                Assert.True(shell.Headers.CacheControl!.NoStore);
+                Assert.Contains("connect-src 'self'", Assert.Single(shell.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
+            }
+            using var asset = await client.GetAsync("/app/assets/index-abc123.js");
+            Assert.Equal(HttpStatusCode.OK, asset.StatusCode);
+            Assert.Equal("text/javascript", asset.Content.Headers.ContentType?.MediaType);
+            using var unknown = await client.GetAsync("/app/assets/index.html");
+            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+            using var api = await client.GetAsync("/api/ai/sessions");
+            Assert.Equal(HttpStatusCode.Unauthorized, api.StatusCode);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
 }

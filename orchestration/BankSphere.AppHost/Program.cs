@@ -23,6 +23,7 @@ var identity = AddApi<Projects.BankSphere_Identity_Api>("banksphere-identity-api
     .WithHttpHealthCheck("/health/ready");
 var identityEndpoint = identity.GetEndpoint("https");
 var publicIssuer = builder.Configuration["Authentication:Authority"];
+var workspaceDirectory = builder.Configuration["Gateway:WorkspaceDirectory"];
 var browserHarness = builder.Configuration.GetValue<bool>("Gateway:EnableBrowserAuthHarness");
 if (browserHarness && !builder.Environment.IsDevelopment())
     throw new InvalidOperationException("The browser authentication harness is development-only.");
@@ -33,7 +34,8 @@ if (browserPort is { } port)
     if (publicIssuer is { Length: > 0 } && publicIssuer != browserOrigin + "/")
         throw new InvalidOperationException("The browser harness requires the Gateway HTTPS origin as its issuer.");
     publicIssuer = browserOrigin + "/";
-    identity.WithEnvironment("Identity__Clients__BrowserHarness__ClientId", "banksphere-browser-harness")
+    identity.WithEnvironment("Identity__Clients__BrowserHarness__ClientId",
+        string.IsNullOrWhiteSpace(workspaceDirectory) ? "banksphere-browser-harness" : "banksphere-workspace")
         .WithEnvironment("Identity__Clients__BrowserHarness__RedirectUris__0", browserOrigin + "/app/auth/callback");
 }
 if (!string.IsNullOrWhiteSpace(publicIssuer))

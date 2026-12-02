@@ -11,19 +11,35 @@ public sealed record ConcurrentEvidence(HistoryObservation? History, RiskObserva
 
 public sealed class ConcurrentEvidenceWorkflow(IFraudReadGateway reads, TimeProvider clock)
 {
-    public async Task<ConcurrentEvidence> RunAsync(WorkflowExecutionContext input, CancellationToken cancellationToken)
+    public Task<ConcurrentEvidence> RunAsync(WorkflowExecutionContext input, CancellationToken cancellationToken) =>
+        RunAsync(input, null, cancellationToken);
+
+    internal async Task<ConcurrentEvidence> RunAsync(WorkflowExecutionContext input,
+        Func<WorkflowActivity, CancellationToken, Task>? record, CancellationToken cancellationToken)
     {
         var start = ((Func<WorkflowExecutionContext, WorkflowExecutionContext>)(item => item)).BindAsExecutor("evidence-start");
         var history = ((Func<WorkflowExecutionContext, CancellationToken, ValueTask<BranchResult>>)(async (item, token) =>
         {
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, token);
-            return await ReadHistory(item, cancellation.Token);
+            return await ObserveAsync("read_transaction_history", ReadHistory, item, cancellation.Token);
         })).BindAsExecutor("history");
         var risk = ((Func<WorkflowExecutionContext, CancellationToken, ValueTask<BranchResult>>)(async (item, token) =>
         {
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, token);
-            return await ReadRisk(item, cancellation.Token);
+            return await ObserveAsync("read_customer_risk", ReadRisk, item, cancellation.Token);
         })).BindAsExecutor("risk");
+        async ValueTask<BranchResult> ObserveAsync(string tool,
+            Func<WorkflowExecutionContext, CancellationToken, ValueTask<BranchResult>> read,
+            WorkflowExecutionContext item, CancellationToken token)
+        {
+            if (record is not null)
+                await record(new("tool.started", "collect_evidence", tool), token);
+            var result = await read(item, token);
+            if (record is not null && (result.History is not null || result.Risk is not null))
+                await record(new("tool.completed", "collect_evidence", tool), token);
+            return result;
+        }
+
         var policy = ((Func<WorkflowExecutionContext, BranchResult>)(_ =>
             new(EvidenceBranch.Policy, PolicyVersion: FraudAnalysisValidator.PolicyVersion))).BindAsExecutor("policy");
         var workflow = new WorkflowBuilder(start).AddFanOutEdge(start, [history, risk, policy])

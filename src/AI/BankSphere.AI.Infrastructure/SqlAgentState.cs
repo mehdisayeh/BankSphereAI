@@ -8,7 +8,7 @@ using Microsoft.Data.SqlClient;
 namespace BankSphere.AI.Infrastructure;
 
 internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProtectionProvider protection,
-    PersistentStatePolicy policy, TimeProvider clock) : IWorkflowStateRepository, IApprovalRepository, IWorkflowDashboardRepository, IAgentSessionRepository, IDisposable
+    PersistentStatePolicy policy, TimeProvider clock) : IWorkflowStateRepository, IApprovalRepository, IWorkflowDashboardRepository, IWorkflowExecutionHistory, IAgentSessionRepository, IDisposable
 {
     private readonly SemaphoreSlim initialization = new(1, 1);
     private volatile bool initialized;
@@ -61,7 +61,13 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
                                 messages varbinary(max) NOT NULL);
                             CREATE INDEX ai_sessions_expiry ON dbo.ai_sessions(expires_at);
                         END;
-                        """, connection, transaction);
+                        IF COL_LENGTH('dbo.ai_sessions', 'title') IS NULL
+                        BEGIN
+                            ALTER TABLE dbo.ai_sessions ADD title nvarchar(120) NOT NULL DEFAULT N'New conversation',
+                                last_activity datetimeoffset NULL, message_count int NULL;
+                            EXEC(N'CREATE INDEX ai_sessions_owner_activity ON dbo.ai_sessions(owner,last_activity DESC,id DESC)');
+                        END;
+                        """ + ExecutionSchema, connection, transaction);
                     await schema.ExecuteNonQueryAsync(token);
                     await transaction.CommitAsync(token);
                     initialized = true;
@@ -112,11 +118,13 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
     {
         const string insert = """
             INSERT INTO dbo.ai_workflows (case_id,execution_id,revision,state,updated_at,checkpoint_payload)
+            OUTPUT inserted.execution_id
             SELECT @id,@execution,@revision,@state,@updated,@payload
             WHERE NOT EXISTS (SELECT 1 FROM dbo.ai_workflows WITH (UPDLOCK,HOLDLOCK) WHERE case_id=@id)
             """;
         const string update = """
             UPDATE dbo.ai_workflows SET execution_id=@execution,revision=@revision,state=@state,updated_at=@updated,checkpoint_payload=@payload
+            OUTPUT deleted.execution_id
             WHERE case_id=@id AND revision=@expected
             """;
         var status = checkpoint.Status;
@@ -124,7 +132,12 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
             ("id", status.CaseId), ("execution", status.ExecutionId), ("revision", status.Revision),
             ("state", status.State.ToString()), ("updated", status.UpdatedAtUtc), ("expected", expected ?? 0),
             ("payload", Protect("workflow", status.CaseId, checkpoint)));
-        return await command.ExecuteNonQueryAsync(token) == 1;
+        if (await command.ExecuteScalarAsync(token) is not Guid previousExecution)
+            return false;
+        if (previousExecution != status.ExecutionId)
+            await SupersedeExecutionAsync(connection, transaction, status.CaseId, previousExecution, status.UpdatedAtUtc, token);
+        await WriteExecutionAsync(connection, transaction, checkpoint, token);
+        return true;
     }
 
     private const string ApprovalColumns = """
@@ -155,7 +168,7 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
         return list;
     }
 
-    public async Task<WorkflowDashboard> ReadDashboardAsync(Guid[] caseIds, bool compliance, CancellationToken token)
+    public async Task<WorkflowDashboard> ReadDashboardAsync(Guid[] caseIds, bool compliance, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken token)
     {
         await using var connection = await OpenAsync(token);
         await using var command = Command(connection, null, """
@@ -165,8 +178,15 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
             LEFT JOIN dbo.ai_approvals a ON a.id=w.execution_id AND a.case_id=w.case_id AND a.revision=w.revision
             WHERE w.case_id IN (SELECT TRY_CONVERT(uniqueidentifier,[value]) FROM OPENJSON(@cases))
                 AND (@compliance=1 OR a.route IS NULL OR a.route <> 'EnhancedCompliance')
-            GROUP BY w.state ORDER BY w.state
-            """, ("cases", JsonSerializer.Serialize(caseIds)), ("compliance", compliance), ("now", clock.GetUtcNow()));
+            GROUP BY w.state ORDER BY w.state;
+            SELECT DATEDIFF(day,@anchor,started_at), COUNT_BIG(*)
+            FROM dbo.ai_executions
+            WHERE started_at >= @from AND started_at < @to
+                AND case_id IN (SELECT TRY_CONVERT(uniqueidentifier,[value]) FROM OPENJSON(@cases))
+                AND (@compliance=1 OR route IS NULL OR route <> 'EnhancedCompliance')
+            GROUP BY DATEDIFF(day,@anchor,started_at);
+            """, ("cases", JsonSerializer.Serialize(caseIds)), ("compliance", compliance), ("now", clock.GetUtcNow()),
+            ("from", fromUtc), ("to", toUtc), ("anchor", new DateTimeOffset(fromUtc.UtcDateTime.Date, TimeSpan.Zero)));
         await using var rows = await command.ExecuteReaderAsync(token);
         var workflows = new List<WorkflowStateCount>();
         long pending = 0;
@@ -175,7 +195,11 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
             workflows.Add(new(rows.GetString(0), rows.GetInt64(1)));
             pending += rows.GetInt64(2);
         }
-        return new(workflows, pending);
+        await rows.NextResultAsync(token);
+        var starts = new Dictionary<int, long>();
+        while (await rows.ReadAsync(token))
+            starts.Add(rows.GetInt32(0), rows.GetInt64(1));
+        return new(workflows, pending, starts);
     }
 
     public async Task<WorkflowStatus> DecideAsync(ApprovalRequestView requested, long caseVersion, ApprovalDecision decision,
@@ -236,7 +260,7 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
         };
         var status = checkpoint.Status with { State = next, Revision = checkpoint.Status.Revision + 1,
             UpdatedAtUtc = now, CurrentStep = next == WorkflowState.NeedsMoreEvidence ? "evidence_resolution" : "finished" };
-        if (!await WriteCheckpointAsync(connection, transaction, checkpoint with { Status = status, DecidedBy = actor },
+        if (!await WriteCheckpointAsync(connection, transaction, checkpoint with { Status = status, DecidedBy = actor, Activities = null },
             checkpoint.Status.Revision, token))
             throw Failure(409, "approval.conflict");
         await using var save = Command(connection, transaction, """
@@ -259,10 +283,11 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
     {
         await using var connection = await OpenAsync(token);
         await using var insert = Command(connection, null, """
-            INSERT INTO dbo.ai_sessions (id,owner,revision,created_at,expires_at,messages)
-            VALUES (@id,@owner,@revision,@created,@expires,@messages)
+            INSERT INTO dbo.ai_sessions (id,owner,revision,created_at,expires_at,messages,title,last_activity,message_count)
+            VALUES (@id,@owner,@revision,@created,@expires,@messages,@title,@activity,@count)
             """, ("id", session.Id), ("owner", session.AuthorizedUserId), ("revision", session.Revision),
-            ("created", session.CreatedAtUtc), ("expires", session.ExpiresAtUtc),
+            ("created", session.CreatedAtUtc), ("expires", session.ExpiresAtUtc), ("title", session.Title),
+            ("activity", session.LastActivityAtUtc ?? session.CreatedAtUtc), ("count", session.Messages.Count),
             ("messages", Protect("session", session.Id, session.Messages)));
         await insert.ExecuteNonQueryAsync(token);
     }
@@ -271,21 +296,23 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
     {
         await using var connection = await OpenAsync(token);
         await using var query = Command(connection, null, """
-            SELECT revision,created_at,expires_at,messages FROM dbo.ai_sessions WHERE id=@id AND owner=@owner AND DATALENGTH(owner)=DATALENGTH(@owner) AND expires_at>@now
+            SELECT revision,created_at,expires_at,messages,title,COALESCE(last_activity,created_at) FROM dbo.ai_sessions WHERE id=@id AND owner=@owner AND DATALENGTH(owner)=DATALENGTH(@owner) AND expires_at>@now
             """, ("id", id), ("owner", owner), ("now", clock.GetUtcNow()));
         await using var rows = await query.ExecuteReaderAsync(token);
         return await rows.ReadAsync(token) ? new AgentSession(id, owner, rows.GetInt64(0), rows.GetFieldValue<DateTimeOffset>(1),
-            rows.GetFieldValue<DateTimeOffset>(2), Read<AgentSessionMessage[]>("session", id, rows.GetFieldValue<byte[]>(3))) : null;
+            rows.GetFieldValue<DateTimeOffset>(2), Read<AgentSessionMessage[]>("session", id, rows.GetFieldValue<byte[]>(3)))
+            { Title = rows.GetString(4), LastActivityAtUtc = rows.GetFieldValue<DateTimeOffset>(5) } : null;
     }
 
     public async Task<bool> TryUpdateAsync(AgentSession session, long expectedRevision, CancellationToken token)
     {
         await using var connection = await OpenAsync(token);
         await using var update = Command(connection, null, """
-            UPDATE dbo.ai_sessions SET revision=@revision,messages=@messages
+            UPDATE dbo.ai_sessions SET revision=@revision,messages=@messages,title=@title,last_activity=@activity,message_count=@count
             WHERE id=@id AND owner=@owner AND DATALENGTH(owner)=DATALENGTH(@owner) AND revision=@expected AND expires_at>@now
             """, ("id", session.Id), ("owner", session.AuthorizedUserId), ("expected", expectedRevision),
-            ("revision", session.Revision), ("now", clock.GetUtcNow()), ("messages", Protect("session", session.Id, session.Messages)));
+            ("revision", session.Revision), ("now", clock.GetUtcNow()), ("title", session.Title),
+            ("activity", session.LastActivityAtUtc ?? session.CreatedAtUtc), ("count", session.Messages.Count), ("messages", Protect("session", session.Id, session.Messages)));
         return await update.ExecuteNonQueryAsync(token) == 1;
     }
 
@@ -310,6 +337,10 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
             DELETE TOP (1000) w FROM dbo.ai_workflows w
             WHERE w.updated_at <= @cutoff AND w.state IN ('Completed','Rejected','Failed','Cancelled')
               AND NOT EXISTS (SELECT 1 FROM dbo.ai_approvals a WHERE a.id=w.execution_id);
+            DELETE TOP (1000) e FROM dbo.ai_executions e
+            WHERE e.updated_at <= @cutoff
+              AND NOT EXISTS (SELECT 1 FROM dbo.ai_workflows w WHERE w.execution_id=e.execution_id)
+              AND NOT EXISTS (SELECT 1 FROM dbo.ai_approvals a WHERE a.id=e.execution_id);
             """, ("cutoff", cutoff));
         await delete.ExecuteNonQueryAsync(token);
     }

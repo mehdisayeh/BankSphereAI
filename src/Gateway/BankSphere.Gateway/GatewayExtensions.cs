@@ -134,7 +134,9 @@ internal static class GatewayExtensions
                 pages.Enabled = true;
         });
         app.MapBankSphereHealthChecks();
-        if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Gateway:EnableBrowserAuthHarness"))
+        if (app.Configuration["Gateway:WorkspaceDirectory"] is { Length: > 0 } workspace)
+            app.MapWorkspace(workspace);
+        else if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Gateway:EnableBrowserAuthHarness"))
             app.MapBrowserAuthHarness();
         if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Gateway:EnableApiDescriptions"))
         {
@@ -185,8 +187,8 @@ internal static class GatewayExtensions
 
             options.AddPolicy(CorsPolicy, policy => policy
                 .WithOrigins(origins)
-                .WithMethods("GET", "POST", "PUT")
-                .WithHeaders("Authorization", "Content-Type", "X-CSRF-TOKEN", "Idempotency-Key", "Idempotency-Reconcile", CorrelationHeader)
+                .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+                .WithHeaders("Authorization", "Content-Type", "X-CSRF-TOKEN", "Idempotency-Key", "Idempotency-Reconcile", "Last-Event-ID", CorrelationHeader)
                 .WithExposedHeaders(CorrelationHeader, "Retry-After", "Location", "WWW-Authenticate", "Idempotency-Replayed")
                 .AllowCredentials());
         });

@@ -13,10 +13,11 @@ internal static class InvestigationWorkflowEndpoints
     {
         var investigations = app.MapGroup("/api/investigations/{id:guid}")
             .RequireAuthorization("banking-reader", "fraud-reviewer").RequireBankingResources();
+        app.MapWorkflowExecutionHistory(investigations);
         investigations.MapPost("/start", (Guid id, FraudInvestigationWorkflow workflow, HttpContext http) =>
             PersistentStateEndpoints.ExecuteAsync(http, async () =>
             {
-                var state = await workflow.StartAsync(id, http.RequestAborted, http.User.FindFirstValue("sub"));
+                var state = await workflow.StartAsync(id, http.User.FindFirstValue("sub"), http.TraceIdentifier, http.RequestAborted);
                 return state.State is WorkflowState.Running or WorkflowState.AwaitingApproval
                     ? Results.Accepted($"/api/investigations/{id:D}/status", state) : Results.Ok(state);
             })).RequireBankingResource(BankingResource.FraudCases, write: true);

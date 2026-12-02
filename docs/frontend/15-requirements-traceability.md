@@ -54,8 +54,11 @@ For CU?CR and AW, the role or policy column governs entry. Resource grants gover
 | AI-02 | ai | R | P20 | Send one-shot question | POST `/api/ai/chat` | ChatRequest | BankingSupportAnswer | 200; Use supported stream or session mode and revision | Existing API | G11 |
 | AI-03 | ai | R | P20 | Stream answer | POST `/api/ai/chat/stream` | ChatRequest | SSE delta / done / error | 200; Use supported stream or session mode and revision | Existing API | G11 |
 | AI-04 | ai | R | P20 | Start saved session | POST `/api/ai/sessions` | - | AgentSession | 201; Use supported stream or session mode and revision | Existing API | G11 |
-| AI-05 | ai | R | P20 | Restore known session | GET `/api/ai/sessions/{id:guid}` | - | AgentSession | 200; Use supported stream or session mode and revision | Existing API | G11 |
+| AI-05 | ai | R | P20 | Read saved transcript | GET `/api/ai/sessions/{id:guid}` | - | AgentSession | 200; Use supported stream or session mode and revision | Existing API | G11 |
 | AI-06 | ai | R | P20 | Send saved turn | POST `/api/ai/sessions/{id:guid}/chat` | SessionChatRequest | SessionChatResponse | 200; Use supported stream or session mode and revision | Existing API | G11 |
+| AI-07 | ai | R | P20 | Search own conversations | GET `/api/ai/sessions` | search, offset, limit | ConversationPage | 200; owner-only | Implemented | G11 |
+| AI-08 | ai | R | P20 | Rename conversation | PATCH `/api/ai/sessions/{id:guid}` | RenameConversationRequest | ConversationSummary | 200 or 409 on stale revision | Implemented | G11 |
+| AI-09 | ai | R | P20 | Delete conversation | DELETE `/api/ai/sessions/{id:guid}` | revision | - | 204 or 409 on stale revision | Implemented | G11 |
 | AW-01 | ai | I | P15 | Run analysis | POST `/api/fraud-cases/{id:guid}/analyze` | - | FraudAnalysisResult | 200; Honor scope, checkpoint and human approval state | Existing API | G07/G11 |
 | AW-02 | ai | I | P15 | Read analysis | GET `/api/fraud-cases/{id:guid}/analysis` | - | FraudAnalysisResult | 200; Honor scope, checkpoint and human approval state | Existing API | G07/G11 |
 | AW-03 | ai | I | P15 | Start workflow | POST `/api/investigations/{id:guid}/start` | - | WorkflowStatus | 200 / 202; Honor scope, checkpoint and human approval state | Existing API | G07/G11 |
@@ -67,6 +70,10 @@ For CU?CR and AW, the role or policy column governs entry. Resource grants gover
 | AW-09 | ai | I | P21 | Approve AI report | POST `/api/approvals/{id:guid}/approve` | ApprovalDecisionRequest | WorkflowStatus | 200; Honor scope, checkpoint and human approval state | Existing API | G07/G11 |
 | AW-10 | ai | I | P21 | Reject AI report | POST `/api/approvals/{id:guid}/reject` | ApprovalDecisionRequest | WorkflowStatus | 200; Honor scope, checkpoint and human approval state | Existing API | G07/G11 |
 | AW-11 | ai | I | P21 | Request more evidence | POST `/api/approvals/{id:guid}/request-evidence` | ApprovalDecisionRequest | WorkflowStatus | 200; Honor scope, checkpoint and human approval state | Existing API | G07/G11 |
+| AW-12 | ai | I | P15 | Find authorized executions | GET `/api/ai/workflow-executions` | case, state, time, offset, limit | WorkflowExecutionPage | 200; exact read scope | Implemented | G07/G11 |
+| AW-13 | ai | I | P15 | List case executions | GET `/api/investigations/{id:guid}/executions` | state, time, offset, limit | WorkflowExecutionPage | 200; exact case read grant | Implemented | G07/G11 |
+| AW-14 | ai | I | P15 | Read execution | GET `/api/investigations/{id:guid}/executions/{executionId:guid}` | - | WorkflowExecutionDetails | 200; project evidence and approvals to current grants | Implemented | G07/G11 |
+| AW-15 | ai | I | P15 | Follow or replay progress | GET `/api/investigations/{id:guid}/executions/{executionId:guid}/events` | Last-Event-ID | SSE WorkflowProgressEvent | 200; recover via detail | Implemented | G07/G11 |
 | KB-01 | ai | K | P22 | Index policy | POST `/api/knowledge/documents` | multipart policy upload | KnowledgeUploadResult | 200 / 201; Respect tenant/ACL and render only returned metadata or citations | Existing API | G12 |
 | KB-02 | ai | R | P22 | Read indexing result | GET `/api/knowledge/documents/{id:guid}/status` | - | KnowledgeDocumentStatus | 200; Respect tenant/ACL and render only returned metadata or citations | Existing API | G12 |
 | KB-03 | ai | R | P22 | Search policy excerpts | POST `/api/knowledge/search` | KnowledgeQuery | KnowledgeSearchHit array | 200; Respect tenant/ACL and render only returned metadata or citations | Existing API | G12 |

@@ -5,7 +5,9 @@ namespace BankSphere.AI.Application;
 public sealed record WorkflowExecutionContext(Guid ExecutionId, FraudCaseEvidence Case, FraudTransaction Transaction);
 
 public sealed record WorkflowCheckpoint(WorkflowStatus Status, long CaseVersion, DateTimeOffset? LeaseUntilUtc,
-    WorkflowResult? Report, string? DecidedBy, string? RequestedBy = null);
+    WorkflowResult? Report, string? DecidedBy, string? RequestedBy = null,
+    string? CorrelationId = null, IReadOnlyList<InvestigationStageResult>? Stages = null,
+    IReadOnlyList<WorkflowActivity>? Activities = null, IReadOnlyList<FraudEvidenceReference>? Evidence = null);
 
 public interface IWorkflowCheckpointRepository
 {

@@ -15378,7 +15378,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.environment.set(\"aiSessionRevision\", pm.response.json().revision);"
                 ]
               }
             }
@@ -15405,11 +15406,175 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.environment.set(\"aiSessionRevision\", pm.response.json().revision);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List saved conversations",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/api/ai/sessions?offset=0&limit=25&search=",
+            "description": "Use the same banking reader token used to create the saved session. Search matches titles."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "Rename saved conversation",
+          "request": {
+            "method": "PATCH",
+            "url": "{{gatewayBaseUrl}}/api/ai/sessions/{{aiSessionId}}",
+            "description": "Uses the current saved revision and captures the resulting revision.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Postman follow-up\",\"revision\":{{aiSessionRevision}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.environment.set(\"aiSessionRevision\", pm.response.json().revision);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete saved conversation",
+          "request": {
+            "method": "DELETE",
+            "url": "{{gatewayBaseUrl}}/api/ai/sessions/{{aiSessionId}}?revision={{aiSessionRevision}}",
+            "description": "Permanently deletes the selected disposable conversation when the revision matches."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start investigation workflow",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayBaseUrl}}/api/investigations/{{fraudInvestigationId}}/start",
+            "description": "Use a synthetic case and a fraud reviewer with the exact write grant. Leave this request open and use a separate tab to list the active execution and observe progress."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 or 202\", () => pm.expect([200, 202]).to.include(pm.response.code));",
+                  "if ([200, 202].includes(pm.response.code)) pm.environment.set(\"aiExecutionId\", pm.response.json().executionId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List authorized workflow executions",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/api/ai/workflow-executions?offset=0&limit=25",
+            "description": "Optional filters are caseId, state, fromUtc and toUtc. Use a fraud reviewer with exact case read grants."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List investigation executions",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/api/investigations/{{fraudInvestigationId}}/executions?offset=0&limit=25",
+            "description": "Captures the first execution ID on this case. Run after starting an investigation or in a second tab while start is pending."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200 && pm.response.json().items.length) pm.environment.set(\"aiExecutionId\", pm.response.json().items[0].status.executionId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read investigation execution",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/api/investigations/{{fraudInvestigationId}}/executions/{{aiExecutionId}}",
+            "description": "Read a retained execution, agent results, permitted evidence references, approval and advisory report."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stream workflow progress",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayBaseUrl}}/api/investigations/{{fraudInvestigationId}}/executions/{{aiExecutionId}}/events",
+            "description": "Open in a separate tab. Use Send to observe incremental SSE. Resume with the last processed event ID; use 0 for a full replay. A terminal event or the stream time limit closes the response.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              },
+              {
+                "key": "Last-Event-ID",
+                "value": "{{aiLastEventId}}"
+              }
+            ]
+          }
         },
         {
           "name": "List pending approvals",
@@ -15657,6 +15822,16 @@
           "pm.variables.set(\"aiDiagnosticUrl\", direct ? pm.variables.get(\"aiBaseUrl\") + \"/\" : gateway + \"/api/ai\");"
         ]
       }
+    }
+  ],
+  "variable": [
+    {
+      "key": "aiExecutionId",
+      "value": ""
+    },
+    {
+      "key": "aiLastEventId",
+      "value": "0"
     }
   ]
 }

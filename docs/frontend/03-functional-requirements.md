@@ -11,8 +11,8 @@
 | FR | Discover granted cases, assign investigators, inspect evidence and history, complete assigned reviews and manage the investigation lifecycle | Exact case grants scope rows and totals, and transaction lookups require a parent read grant. Version and state constrain actions. The assigned reviewer records a decision that returns the case to Investigating. |
 | CO | Open and review compliance cases using screening, evidence, KYC, diligence and risk records | Exact case grants and officer role. Apply version and state checks to all review actions. Record the human decision and close after review. |
 | CR | Discover and submit applications, inspect financials and evidence, assess affordability and make an independent human decision | Exact application grants scope list, status and officer details. Versioned commands govern document requests, assessment and review. Display persisted policy outputs and decision rationale. |
-| AI | Ask support questions or explicitly opt into persisted history | Distinct stateless stream and saved conversation contracts |
-| AW | Run scoped analysis and collect a human disposition on an AI report | Report approval and banking decision use separate actions and records |
+| AI | Ask support questions and manage opt-in saved conversations | Owner-scoped list, search and retained transcript. Rename and delete use optimistic revision checks. |
+| AW | Run scoped analysis, inspect retained executions and follow observed progress | Replay persisted progress at the execution scope. Report approval and banking decisions have separate actions and records. |
 | KB | Retrieve authorized policy excerpts, ask grounded questions and index approved policy material | Tenant/ACL enforced by service; citations and no-answer behavior follow response |
 | G01–G15 | Close identified operational or security gaps | Enable each proposed interaction only once its API and permission checks pass acceptance |
 

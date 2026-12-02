@@ -31,7 +31,7 @@ public sealed class HumanApprovalService(IApprovalRepository approvals, IFraudRe
         return allowed;
     }
 
-    public async Task<WorkflowDashboard> DashboardAsync(string actor, bool compliance, CancellationToken token)
+    public async Task<WorkflowDashboard> DashboardAsync(string actor, bool compliance, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken token)
     {
         if (approvals is not IWorkflowDashboardRepository dashboard)
             throw new InvestigationWorkflowException(503, "approval.storage_unavailable");
@@ -46,7 +46,7 @@ public sealed class HumanApprovalService(IApprovalRepository approvals, IFraudRe
             }
             catch (InvestigationWorkflowException error) when (error.Status is 403 or 404) { }
         }
-        return await dashboard.ReadDashboardAsync(readable.ToArray(), compliance, token);
+        return await dashboard.ReadDashboardAsync(readable.ToArray(), compliance, fromUtc, toUtc, token);
     }
 
     public async Task<WorkflowStatus> DecideAsync(Guid id, long version, ApprovalDecision decision, string actor,

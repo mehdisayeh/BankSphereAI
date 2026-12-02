@@ -6,17 +6,21 @@ namespace BankSphere.AI.Orchestration;
 
 public sealed class SequentialInvestigationWorkflow(IInvestigationAgentRunner agents, TimeProvider clock, IInvestigationStageAudit? audit = null)
 {
-    public async Task<WorkflowResult> RunAsync(WorkflowExecutionContext input, ConcurrentEvidence evidence, CancellationToken token)
+    public Task<WorkflowResult> RunAsync(WorkflowExecutionContext input, ConcurrentEvidence evidence, CancellationToken token) =>
+        RunAsync(input, evidence, null, token);
+
+    internal async Task<WorkflowResult> RunAsync(WorkflowExecutionContext input, ConcurrentEvidence evidence,
+        Func<WorkflowActivity, InvestigationStageResult?, CancellationToken, Task>? record, CancellationToken token)
     {
         var assessment = evidence.History is { } history && evidence.Risk is { } risk && evidence.PolicyVersion is not null
             ? FraudAnalysisValidator.Assess(input.Transaction, history.Records, risk.Profile, input.Case, clock.GetUtcNow()) : null;
         var route = InvestigationRouter.Choose(evidence, assessment);
         var state = new InvestigationProgress(input, evidence, assessment, route, null, []);
-        var transaction = Stage(InvestigationStage.Transaction, TransactionInput, token);
-        var compliance = Stage(InvestigationStage.Compliance, ComplianceInput, token);
-        var review = Stage(InvestigationStage.Evidence, ReviewInput, token);
-        var supervisor = Stage(InvestigationStage.Supervisor, SupervisorInput, token);
-        var report = Stage(InvestigationStage.Report, ReportInput, token);
+        var transaction = Stage(InvestigationStage.Transaction, TransactionInput, record, token);
+        var compliance = Stage(InvestigationStage.Compliance, ComplianceInput, record, token);
+        var review = Stage(InvestigationStage.Evidence, ReviewInput, record, token);
+        var supervisor = Stage(InvestigationStage.Supervisor, SupervisorInput, record, token);
+        var report = Stage(InvestigationStage.Report, ReportInput, record, token);
         var workflow = new WorkflowBuilder(transaction).AddEdge(transaction, compliance).AddEdge(compliance, review)
             .AddEdge(review, supervisor);
         foreach (var candidate in Enum.GetValues<InvestigationRoute>())
@@ -37,12 +41,15 @@ public sealed class SequentialInvestigationWorkflow(IInvestigationAgentRunner ag
             clock.GetUtcNow());
     }
 
-    private ExecutorBinding Stage(InvestigationStage stage, Func<InvestigationProgress, InvestigationStageInput> request, CancellationToken runToken) =>
+    private ExecutorBinding Stage(InvestigationStage stage, Func<InvestigationProgress, InvestigationStageInput> request,
+        Func<WorkflowActivity, InvestigationStageResult?, CancellationToken, Task>? record, CancellationToken runToken) =>
         ((Func<InvestigationProgress, CancellationToken, ValueTask<InvestigationProgress>>)(async (progress, token) =>
         {
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(runToken, token);
             cancellation.Token.ThrowIfCancellationRequested();
             var input = request(progress) with { ExecutionId = progress.Context.ExecutionId, CaseId = progress.Context.Case.CaseId };
+            if (record is not null)
+                await record(new("stage.started", stage.ToString()), null, cancellation.Token);
             var answer = await agents.RunAsync(input, cancellation.Token);
             if (answer.Stage != input.Stage || answer.Conclusion != input.ExpectedConclusion || answer.EvidenceIds is null
                 || answer.EvidenceIds.Distinct().Count() != answer.EvidenceIds.Count
@@ -51,6 +58,8 @@ public sealed class SequentialInvestigationWorkflow(IInvestigationAgentRunner ag
                 throw new InvestigationWorkflowException(502, "workflow.invalid_agent_output");
             if (audit is not null)
                 await audit.RecordAsync(input, answer, cancellation.Token);
+            if (record is not null)
+                await record(new("stage.completed", stage.ToString()), answer, cancellation.Token);
             return progress with { Stages = [.. progress.Stages, answer] };
         })).BindAsExecutor(stage.ToString());
 

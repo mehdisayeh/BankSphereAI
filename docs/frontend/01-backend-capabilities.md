@@ -34,7 +34,8 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Credit application directory | Credit | CR-03 and CR-04 | Implemented with SQL | Exact application grants, customer-scoped history and a lightweight summary |
 | Credit submission, assessment and decision | Credit | CR-01–02, CR-05–13 | Implemented for modeled workflow | Full application, configured affordability and DTI, document requests, independent human decision and audit |
 | Direct banking chat and SSE | AI | AI-02–03 | Implemented with provider configuration | Stateless; no workflow telemetry |
-| Saved agent sessions | AI | AI-04–06 | Partial | SQL-backed, owner/revision-bound; known-ID restore |
+| Saved agent sessions | AI | AI-04 through AI-09 | Available | SQL-backed owner directory, retained history, rename and deletion with revision checks |
+| Workflow execution history and progress | AI | AW-12 through AW-15 | Available | Authorized execution archive and replayable Gateway SSE |
 | Fraud case analysis | AI | AW-01–02 | Implemented with scoped resources | Structured result; banking evidence via protected tools |
 | Multi-agent investigation and report | AI | AW-03–06 | Implemented with scoped resources | Case/version and checkpoint state; SQL or development legacy |
 | Human approval queue | AI | AW-07–11 | Implemented with SQL | Explicit grants, versioning, expiration, human decision |

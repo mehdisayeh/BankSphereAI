@@ -317,3 +317,9 @@ The customer creation example uses the operator role in local Identity. **Submit
 ## Operations Dashboard and Monitoring
 
 Use the collection's Operations Dashboard and Monitoring folder with the Gateway and an access token for the selected section. Set `monitoringAlertId` from the alert directory and use a granted `transactionId` for detection history. A monitoring-only outage can be verified by comparing a 503 from its section with a successful transaction dashboard request.
+
+### Saved conversations and execution progress
+
+The **AI APIs** folder contains Gateway requests for owner-scoped conversation lists, rename and delete. Use the same token that created the session. Create, read, chat and rename capture the latest saved revision. Use a disposable session for deletion.
+
+Use **List investigation executions** to populate `aiExecutionId`. Start an investigation in a separate tab to observe live execution. Send **Stream workflow progress** with the investigator token and `aiLastEventId=0` for replay from the beginning. On reconnect set `aiLastEventId` to the last processed SSE ID. View **Read investigation execution** to recover the saved state. Approve with the separate authorized reviewer identity through the existing approval API to observe completion.

@@ -165,13 +165,19 @@ internal static class GatewayRoutes
         Map("ai", "POST", "/api/ai/chat", reader, "ai", timeoutSeconds: 120);
         Map("ai", "POST", "/api/ai/chat/stream", reader, "ai", timeoutSeconds: 600);
         Map("ai", "POST", "/api/ai/sessions", reader, "ai");
+        Map("ai", "GET", "/api/ai/sessions", reader, "ai");
         Map("ai", "GET", "/api/ai/sessions/{id:guid}", reader, "ai");
+        Map("ai", "PATCH", "/api/ai/sessions/{id:guid}", reader, "writes");
+        Map("ai", "DELETE", "/api/ai/sessions/{id:guid}", reader, "writes");
+        Map("ai", "GET", "/api/ai/workflow-executions", investigator, "ai");
+        Map("ai", "GET", "/api/investigations/{id:guid}/executions/{executionId:guid}", investigator, "ai");
+        Map("ai", "GET", "/api/investigations/{id:guid}/executions/{executionId:guid}/events", investigator, "ai", timeoutSeconds: 65);
         Map("ai", "POST", "/api/ai/sessions/{id:guid}/chat", reader, "ai", timeoutSeconds: 120);
         Map("ai", "POST", "/api/fraud-cases/{id:guid}/analyze", investigator, "ai", timeoutSeconds: 120);
         Map("ai", "GET", "/api/fraud-cases/{id:guid}/analysis", investigator, "ai");
         foreach (var suffix in new[] { "start", "decision" })
             Map("ai", "POST", $"/api/investigations/{{id:guid}}/{suffix}", investigator, "writes", timeoutSeconds: 120);
-        foreach (var suffix in new[] { "status", "report" })
+        foreach (var suffix in new[] { "status", "report", "executions" })
             Map("ai", "GET", $"/api/investigations/{{id:guid}}/{suffix}", investigator, "ai");
         Map("ai", "GET", "/api/approvals/pending", investigator, "ai");
         Map("ai", "GET", "/api/approvals/{id:guid}", investigator, "ai");

@@ -82,8 +82,11 @@ The listed policy is required for entry. Banking record routes and linked create
 | AI-02 | ai | POST | `/api/ai/chat` | R | ChatRequest | BankingSupportAnswer | 200 | Send one-shot question |
 | AI-03 | ai | POST | `/api/ai/chat/stream` | R | ChatRequest | SSE delta / done / error | 200 | Stream answer |
 | AI-04 | ai | POST | `/api/ai/sessions` | R | - | AgentSession | 201 | Start saved session |
-| AI-05 | ai | GET | `/api/ai/sessions/{id:guid}` | R | - | AgentSession | 200 | Restore known session |
+| AI-05 | ai | GET | `/api/ai/sessions/{id:guid}` | R | - | AgentSession | 200 | Read saved conversation and retained transcript |
 | AI-06 | ai | POST | `/api/ai/sessions/{id:guid}/chat` | R | SessionChatRequest | SessionChatResponse | 200 | Send saved turn |
+| AI-07 | ai | GET | `/api/ai/sessions` | R | search, offset, limit | ConversationPage | 200 | List own saved conversations |
+| AI-08 | ai | PATCH | `/api/ai/sessions/{id:guid}` | R | RenameConversationRequest | ConversationSummary | 200 | Rename saved conversation |
+| AI-09 | ai | DELETE | `/api/ai/sessions/{id:guid}` | R | revision query | - | 204 | Delete saved conversation |
 | AW-01 | ai | POST | `/api/fraud-cases/{id:guid}/analyze` | I | - | FraudAnalysisResult | 200 | Run analysis |
 | AW-02 | ai | GET | `/api/fraud-cases/{id:guid}/analysis` | I | - | FraudAnalysisResult | 200 | Read analysis |
 | AW-03 | ai | POST | `/api/investigations/{id:guid}/start` | I | - | WorkflowStatus | 200 / 202 | Start workflow |
@@ -95,6 +98,10 @@ The listed policy is required for entry. Banking record routes and linked create
 | AW-09 | ai | POST | `/api/approvals/{id:guid}/approve` | I | ApprovalDecisionRequest | WorkflowStatus | 200 | Approve AI report |
 | AW-10 | ai | POST | `/api/approvals/{id:guid}/reject` | I | ApprovalDecisionRequest | WorkflowStatus | 200 | Reject AI report |
 | AW-11 | ai | POST | `/api/approvals/{id:guid}/request-evidence` | I | ApprovalDecisionRequest | WorkflowStatus | 200 | Request more evidence |
+| AW-12 | ai | GET | `/api/ai/workflow-executions` | I | caseId, state, fromUtc, toUtc, offset, limit | WorkflowExecutionPage | 200 | List readable executions |
+| AW-13 | ai | GET | `/api/investigations/{id:guid}/executions` | I | state, fromUtc, toUtc, offset, limit | WorkflowExecutionPage | 200 | List case executions |
+| AW-14 | ai | GET | `/api/investigations/{id:guid}/executions/{executionId:guid}` | I | - | WorkflowExecutionDetails | 200 | Open a retained execution |
+| AW-15 | ai | GET | `/api/investigations/{id:guid}/executions/{executionId:guid}/events` | I | Last-Event-ID header | SSE WorkflowProgressEvent | 200 | Follow or replay execution activity |
 | KB-01 | ai | POST | `/api/knowledge/documents` | K | multipart policy upload | KnowledgeUploadResult | 200 / 201 | Index policy |
 | KB-02 | ai | GET | `/api/knowledge/documents/{id:guid}/status` | R | - | KnowledgeDocumentStatus | 200 | Read indexing result |
 | KB-03 | ai | POST | `/api/knowledge/search` | R | KnowledgeQuery | KnowledgeSearchHit array | 200 | Search policy excerpts |
@@ -276,9 +283,11 @@ The index identifies checked-in examples, including negative requests. Collectio
 | AI-04 | Create chat session |
 | AI-05 | Read chat session |
 | AI-06 | Chat in session |
+| AI-07 through AI-09 | List saved conversations, Rename saved conversation, Delete saved conversation |
+| AW-12 through AW-15 | List authorized workflow executions, List investigation executions, Read investigation execution, Stream workflow progress |
 | AW-01 | No matching template located |
 | AW-02 | No matching template located |
-| AW-03 | No matching template located |
+| AW-03 | Start investigation workflow |
 | AW-04 | No matching template located |
 | AW-05 | Read investigation workflow status |
 | AW-06 | No matching template located |
@@ -559,3 +568,30 @@ Alert IDs are detection event IDs. Alert details include customer, account and t
 Search accepts an alert or transaction UUID or a rule prefix. Filter on `transactionId`, `accountId`, `customerId`, `minRiskScore`, `maxRiskScore`, inclusive `fromUtc` and exclusive `toUtc`. Sort by `date`, `riskScore` or `rule`, with ID as the tie-breaker. Paging uses `pageNumber`, `pageSize` and `descending`. Filter errors return 400, source unavailability returns 503, and these responses are non-cacheable.
 
 Transactions owns the `AddMonitoringProjection` migration. It creates the alert and case-link tables, a transactional inbox, and indexes for alert time, transaction history and case correlation. Dedicated RabbitMQ subscriptions preserve the existing fraud consumer's delivery. Case outcomes can arrive before their detections and become visible once both events are recorded.
+
+## Saved conversations
+
+`ConversationPage` contains `items` and nullable `nextOffset`. Each `ConversationSummary` contains `id`, `title`, `summary`, `revision`, `createdAtUtc`, `lastActivityAtUtc` and `expiresAtUtc`. The summary describes retained messages. `search` matches a literal, case-insensitive title substring up to 120 characters. Both list APIs in this section and the next default to `offset=0&limit=25`, with a maximum limit of 100. Conversation ordering is last activity descending, then ID descending. A successful turn updates last activity. Renames change the revision and preserve the activity timestamp. Lists reflect current data and concurrent changes can shift offset pages.
+
+`GET /api/ai/sessions/{id}` returns the existing `AgentSession` with title, activity and the bounded, redacted user/assistant transcript. PATCH takes `{ "title": "New title", "revision": 2 }`. Titles are trimmed, redacted and bounded to 120 characters. DELETE takes the current revision in the query string and removes the active session immediately. Rename, delete and saved chat check the same revision. A stale revision yields 409. Unknown, expired and foreign sessions yield 404. The original expiry still governs availability. Saved chat returns the structured answer only after committing its turn. The stateless SSE chat path continues to deliver incremental output.
+
+## Investigation execution history
+
+`WorkflowExecutionPage` returns `items` and nullable `nextOffset`. Each `WorkflowExecutionSummary` has `status` (the `WorkflowStatus` contract), `caseVersion`, nullable `startedAtUtc` and nullable `correlationId`. Filter on the current state of each execution and its recorded start in `[fromUtc,toUtc)`. Rows sort by last update descending and execution ID descending. Older checkpoints imported at upgrade can have an unknown start and are omitted by date-bounded queries. The same execution ID can resume after an expired lease. A newer case version can create another execution while preserving the previous record.
+
+`WorkflowExecutionDetails` contains `execution`, validated `stages`, typed `evidence` references, `approvals` and a nullable advisory `report`. References are restricted to currently readable banking records and current case evidence. Policy citations from internal delegation are omitted. Approval detail requires the existing interactive approval case grant. Enhanced compliance execution reads require the compliance policy in addition to the investigator policies and the exact case read grant. An unavailable or inaccessible execution or mismatched case/execution pair returns 404. SQL-unavailable installations return 503.
+
+## Investigation SSE
+
+Use a bearer-authenticated GET and an incremental SSE parser. Run it independently of the start POST. While the start request is pending, discover the execution ID via the case execution list. The event frame uses `id: <sequence>`, `event: <type>` and JSON `data`. The data contains `sequence`, `executionId`, `caseId`, nullable `correlationId`, `occurredAtUtc`, `type`, `state`, nullable `stage`, nullable `tool`, and `terminal`.
+
+| Event types | Meaning |
+| --- | --- |
+| `workflow.started`, `workflow.resumed` | A new run or recovery attempt acquired a checkpoint lease |
+| `stage.started`, `stage.completed` | Evidence collection or a named agent stage began or produced a validated result |
+| `tool.started`, `tool.completed` | A scoped banking read was dispatched or returned validated data. Tool names are limited to `read_transaction`, `read_transaction_history` and `read_customer_risk`. A failed read can have only a start event. |
+| `evidence.collected` | Evidence gathering returned. Reports may still identify unavailable sources. |
+| `approval.required` | The report and approval request were committed together. The execution remains open. |
+| `workflow.completed`, `workflow.rejected`, `workflow.evidence_requested`, `workflow.failed`, `workflow.cancelled` | Terminal events for this execution. A request for more evidence requires a newer case version for a new run. |
+
+Persist the last processed ID per execution and send it as `Last-Event-ID` on reconnect. Deduplicate by execution ID and sequence. IDs increase with committed revisions and can contain gaps. SSE comments are connection and heartbeat frames. Reads are bounded to 64 events per batch and connections rotate after about 55 seconds. Closing the GET stops observation only. Cancelling the initiating POST while it is running can cancel the workflow and persist its cancellation under the existing start semantics. Recover with AW-14 after network loss, rotation, or a terminal stream with no replayable events. Legacy records can have no journal. Events carry operation labels and states only. They contain no model prompts, reasoning, credentials, tool inputs or tool outputs.

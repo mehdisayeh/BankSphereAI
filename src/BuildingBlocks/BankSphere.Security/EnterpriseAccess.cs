@@ -126,6 +126,8 @@ public sealed class EnterpriseAccess
             return read && context.User.IsInRole("credit-officer");
         if (route == "/operations/dashboard/compliance")
             return read && context.User.IsInRole("compliance-officer");
+        if (route == "/api/ai/workflow-executions")
+            return read && context.User.IsInRole("fraud-reviewer");
         if (route == "/operations/dashboard/ai")
             return read && Staff(context.User);
         if (route is "/compliance-cases")
@@ -174,6 +176,8 @@ public sealed class EnterpriseAccess
                 or "/investigations/{id:guid}/timeline" or "/investigations/{id:guid}/mcp-evidence" or "/investigations/{id:guid}/analysis-status"
                 => read && context.User.IsInRole("fraud-reviewer") && grant.FraudCases.Contains(id),
             "/api/investigations/{id:guid}/status" or "/api/investigations/{id:guid}/report"
+                or "/api/investigations/{id:guid}/executions" or "/api/investigations/{id:guid}/executions/{executionId:guid}"
+                or "/api/investigations/{id:guid}/executions/{executionId:guid}/events"
                 or "/api/fraud-cases/{id:guid}/analysis" => read && context.User.IsInRole("fraud-reviewer") && grant.FraudCases.Contains(id),
             "/api/investigations/{id:guid}/start" or "/api/investigations/{id:guid}/decision" or "/api/fraud-cases/{id:guid}/analyze"
                 => HttpMethods.IsPost(context.Request.Method) && context.User.IsInRole("fraud-reviewer") && grant.FraudCases.Contains(id),

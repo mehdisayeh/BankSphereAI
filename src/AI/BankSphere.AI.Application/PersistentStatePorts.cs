@@ -13,11 +13,11 @@ public interface IApprovalRepository
 }
 
 public sealed record WorkflowStateCount(string State, long Count);
-public sealed record WorkflowDashboard(IReadOnlyList<WorkflowStateCount> Workflows, long PendingApprovals);
+public sealed record WorkflowDashboard(IReadOnlyList<WorkflowStateCount> Workflows, long PendingApprovals, IReadOnlyDictionary<int, long> DailyStarts);
 
 public interface IWorkflowDashboardRepository
 {
-    Task<WorkflowDashboard> ReadDashboardAsync(Guid[] caseIds, bool compliance, CancellationToken token);
+    Task<WorkflowDashboard> ReadDashboardAsync(Guid[] caseIds, bool compliance, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken token);
 }
 
 public interface IAgentSessionRepository
@@ -25,6 +25,8 @@ public interface IAgentSessionRepository
     Task CreateAsync(AgentSession session, CancellationToken token);
     Task<AgentSession?> GetAsync(Guid id, string owner, CancellationToken token);
     Task<bool> TryUpdateAsync(AgentSession session, long expectedRevision, CancellationToken token);
+    Task<ConversationPage> ListAsync(string owner, string search, int offset, int limit, CancellationToken token);
+    Task<bool> TryDeleteAsync(Guid id, string owner, long revision, CancellationToken token);
     Task<int> PurgeExpiredAsync(DateTimeOffset now, CancellationToken token);
 }
 

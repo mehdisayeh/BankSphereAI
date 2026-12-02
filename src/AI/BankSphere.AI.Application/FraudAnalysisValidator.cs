@@ -59,7 +59,7 @@ public static class FraudAnalysisValidator
     {
         var draft = output.Draft;
         var expected = context.PolicyAssessment;
-        var available = Evidence(context).ToLookup(reference => reference.Id);
+        var available = Evidence(context.Transaction, context.Case, context.History, context.Customer).ToLookup(reference => reference.Id);
         if (draft is null || draft.CaseId != expected.CaseId || draft.RiskLevel != expected.RiskLevel
             || draft.Recommendation != expected.Recommendation || !draft.RequiresHumanApproval
             || draft.Findings is null || !expected.Findings.Order().SequenceEqual(draft.Findings.Order())
@@ -76,19 +76,26 @@ public static class FraudAnalysisValidator
             ids.SelectMany(id => available[id]).Distinct().ToArray());
     }
 
-    private static IEnumerable<FraudEvidenceReference> Evidence(FraudAnalysisContext context)
+    public static IEnumerable<FraudEvidenceReference> Evidence(FraudTransaction transaction, FraudCaseEvidence fraudCase,
+        FraudHistory? history, FraudCustomerRisk? customer)
     {
-        yield return new(context.Transaction.Id, FraudEvidenceKind.Transaction);
-        yield return new(context.Customer.CustomerId, FraudEvidenceKind.Customer);
-        if (context.Customer.RiskProfileId is { } profile)
-            yield return new(profile, FraudEvidenceKind.CustomerRiskProfile);
-        foreach (var item in context.History.Items)
-            yield return new(item.Id, FraudEvidenceKind.HistoricalTransaction);
-        if (context.History.PriorBeneficiaryTransactionId is { } prior)
-            yield return new(prior, FraudEvidenceKind.HistoricalTransaction);
-        foreach (var id in context.Case.AttachedEvidenceIds)
+        yield return new(transaction.Id, FraudEvidenceKind.Transaction);
+        if (customer is not null)
+        {
+            yield return new(customer.CustomerId, FraudEvidenceKind.Customer);
+            if (customer.RiskProfileId is { } profile)
+                yield return new(profile, FraudEvidenceKind.CustomerRiskProfile);
+        }
+        if (history is not null)
+        {
+            foreach (var item in history.Items)
+                yield return new(item.Id, FraudEvidenceKind.HistoricalTransaction);
+            if (history.PriorBeneficiaryTransactionId is { } prior)
+                yield return new(prior, FraudEvidenceKind.HistoricalTransaction);
+        }
+        foreach (var id in fraudCase.AttachedEvidenceIds)
             yield return new(id, FraudEvidenceKind.CaseAttachment);
-        foreach (var indicator in context.Case.Indicators)
+        foreach (var indicator in fraudCase.Indicators)
             yield return new(indicator.Id, FraudEvidenceKind.CaseIndicator);
     }
 }

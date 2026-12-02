@@ -17,6 +17,10 @@ The first release can support authorized customer, account, transaction, fraud i
 | Business workflows / AI capabilities | 12 / 9 |
 | Open backend gaps | 1 P0, 3 P1, 3 P2, 2 P3 |
 
+## Implemented workspace
+
+The Gateway-hosted G11 workspace offers saved conversations, authorized execution history and replayable workflow observation. See the [build and deployment instructions](../../frontend/README.md) and [G11 status](14-backend-gap-analysis.md).
+
 ## Documentation
 
 - [Backend capabilities](01-backend-capabilities.md)

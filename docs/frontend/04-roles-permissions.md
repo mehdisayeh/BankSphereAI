@@ -37,3 +37,5 @@ Account balance and history require R with the exact account read grant. Activat
 | AI | Interactive `banking-reader` and `fraud-reviewer` | Existing approval grants and live banking case authorization; enhanced-compliance approvals require their existing compliance policy |
 
 The Gateway and owning API enforce role policies. Entra continues to validate the configured tenant and human identity. Write grants do not confer dashboard access.
+
+Saved conversation creation, discovery, transcript, rename and deletion use R and the authenticated owner. Entra conversation ownership includes the validated tenant. Workflow history, execution detail and SSE require I and the exact case read grant. Enhanced compliance history requires C in addition to I. Approval history also requires the existing human and approval case grants. A report reference carries only the read access of its underlying resource and case evidence. Existing write, requester/reviewer separation and approval deadlines govern decisions.

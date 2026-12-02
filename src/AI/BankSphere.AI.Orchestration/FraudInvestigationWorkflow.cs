@@ -5,9 +5,12 @@ namespace BankSphere.AI.Orchestration;
 
 public sealed class FraudInvestigationWorkflow(IFraudReadGateway reads, WorkflowCheckpointService checkpoints,
     ConcurrentEvidenceWorkflow concurrent, SequentialInvestigationWorkflow sequential, TimeProvider clock,
-    InvestigationWorkflowLimits limits)
+    InvestigationWorkflowLimits limits, IWorkflowExecutionHistory? history = null)
 {
-    public async Task<WorkflowStatus> StartAsync(Guid caseId, CancellationToken token, string? actor = null)
+    public Task<WorkflowStatus> StartAsync(Guid caseId, CancellationToken token, string? actor = null) =>
+        StartAsync(caseId, actor, null, token);
+
+    public async Task<WorkflowStatus> StartAsync(Guid caseId, string? actor, string? correlationId, CancellationToken token)
     {
         var evidence = await AuthorizedCaseAsync(caseId, token);
         var current = await checkpoints.GetAsync(caseId, token);
@@ -18,27 +21,59 @@ public sealed class FraudInvestigationWorkflow(IFraudReadGateway reads, Workflow
 
         var revision = (current?.Status.Revision ?? 0) + 1;
         var running = new WorkflowCheckpoint(new WorkflowStatus(sameCaseVersion ? current!.Status.ExecutionId : Guid.NewGuid(), caseId,
-            WorkflowState.Running, revision, null, null, now, "collect_evidence"), evidence.CaseVersion, now + limits.Timeout + TimeSpan.FromSeconds(15), null, null, sameCaseVersion ? current!.RequestedBy ?? actor : actor);
+            WorkflowState.Running, revision, null, null, now, "collect_evidence"), evidence.CaseVersion, now + limits.Timeout + TimeSpan.FromSeconds(15), null, null,
+            sameCaseVersion ? current!.RequestedBy ?? actor : actor,
+            sameCaseVersion ? current!.CorrelationId ?? correlationId : correlationId,
+            Activities: [new(sameCaseVersion ? "workflow.resumed" : "workflow.started"), new("stage.started", "collect_evidence")]);
         if (!await checkpoints.TrySaveAsync(running, current?.Status.Revision, token))
             return (await checkpoints.GetAsync(caseId, token))!.Status;
 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(limits.Timeout);
+        using var recording = new SemaphoreSlim(1);
+        async Task RecordAsync(WorkflowActivity activity, InvestigationStageResult? stage, CancellationToken cancellation)
+        {
+            if (history is null)
+                return;
+            await recording.WaitAsync(cancellation);
+            try
+            {
+                var updated = running with
+                {
+                    Status = running.Status with { Revision = running.Status.Revision + 1, UpdatedAtUtc = clock.GetUtcNow() },
+                    Stages = stage is null ? running.Stages : [.. running.Stages ?? [], stage],
+                    Activities = [activity]
+                };
+                if (!await checkpoints.TrySaveAsync(updated, running.Status.Revision, cancellation))
+                    throw new InvestigationWorkflowException(409, "workflow.execution_superseded");
+                running = updated;
+            }
+            finally
+            {
+                recording.Release();
+            }
+        }
+
         WorkflowCheckpoint next;
         try
         {
+            await RecordAsync(new("tool.started", "collect_evidence", "read_transaction"), null, deadline.Token);
             var transaction = await reads.GetTransactionDetailsAsync(evidence.TransactionId, deadline.Token);
             if (!transaction.IsSynthetic || transaction.Id != evidence.TransactionId || transaction.CustomerId != evidence.CustomerId
                 || transaction.AccountId != evidence.AccountId)
                 throw new FraudAnalysisException(FraudAnalysisFailure.InvalidSource);
+            await RecordAsync(new("tool.completed", "collect_evidence", "read_transaction"), null, deadline.Token);
             var context = new WorkflowExecutionContext(running.Status.ExecutionId, evidence, transaction);
-            var gathered = await concurrent.RunAsync(context, deadline.Token);
+            var gathered = await concurrent.RunAsync(context, (activity, cancellation) => RecordAsync(activity, null, cancellation), deadline.Token);
             var reviewing = running with { Status = running.Status with { Revision = running.Status.Revision + 1,
-                CurrentStep = "agent_review", UpdatedAtUtc = clock.GetUtcNow() } };
+                CurrentStep = "agent_review", UpdatedAtUtc = clock.GetUtcNow() },
+                Activities = [new("evidence.collected", "collect_evidence"), new("stage.completed", "collect_evidence")],
+                Evidence = FraudAnalysisValidator.Evidence(transaction, evidence, gathered.History?.Records, gathered.Risk?.Profile)
+                    .Distinct().ToArray() };
             if (!await checkpoints.TrySaveAsync(reviewing, running.Status.Revision, deadline.Token))
                 return (await checkpoints.GetAsync(caseId, deadline.Token))!.Status;
             running = reviewing;
-            var report = await sequential.RunAsync(context, gathered, deadline.Token);
+            var report = await sequential.RunAsync(context, gathered, RecordAsync, deadline.Token);
             deadline.Token.ThrowIfCancellationRequested();
             next = Move(running, WorkflowState.AwaitingApproval, route: report.Route) with { Report = report };
         }
@@ -120,7 +155,8 @@ public sealed class FraudInvestigationWorkflow(IFraudReadGateway reads, Workflow
             Status = previous.Status with { State = state, Route = route, Failure = failure,
                 Revision = previous.Status.Revision + 1, UpdatedAtUtc = clock.GetUtcNow(),
                 CurrentStep = state == WorkflowState.AwaitingApproval ? "human_approval" : "finished" },
-            LeaseUntilUtc = null
+            LeaseUntilUtc = null,
+            Activities = null
         };
 
     private async Task<WorkflowCheckpoint> GetAuthorizedAsync(Guid caseId, CancellationToken token)

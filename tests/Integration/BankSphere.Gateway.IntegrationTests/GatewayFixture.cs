@@ -31,6 +31,9 @@ public sealed class GatewayFixture : IAsyncLifetime
     private WebApplicationFactory<Program>? gateway;
     private readonly TaskCompletionSource streamCancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    private readonly TaskCompletionSource workflowStreamCancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    internal Task WorkflowStreamCancelled => workflowStreamCancelled.Task;
     internal Task StreamCancelled => streamCancelled.Task;
 
     public async Task InitializeAsync()
@@ -69,6 +72,21 @@ public sealed class GatewayFixture : IAsyncLifetime
             catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
             {
                 streamCancelled.TrySetResult();
+            }
+        });
+        downstream.MapGet("/api/investigations/{id:guid}/executions/{executionId:guid}/events", async (HttpContext context) =>
+        {
+            context.Response.ContentType = "text/event-stream";
+            try
+            {
+                var cursor = context.Request.Headers["Last-Event-ID"].ToString();
+                await context.Response.WriteAsync($"id: 21\nevent: stage.started\ndata: {cursor}\n\n", context.RequestAborted);
+                await context.Response.Body.FlushAsync(context.RequestAborted);
+                await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
+            }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                workflowStreamCancelled.TrySetResult();
             }
         });
         downstream.MapGet("/identity/me", () => Results.StatusCode(404));
@@ -122,6 +140,10 @@ public sealed class GatewayFixture : IAsyncLifetime
     private Dictionary<string, string?> UnavailableSettings { get; set; } = [];
 
     internal HttpClient Client() => gateway!.CreateClient(new() { BaseAddress = new("https://gateway.test"), AllowAutoRedirect = false, HandleCookies = false });
+
+    internal WebApplicationFactory<Program> WorkspaceGateway(string directory) =>
+        gateway!.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration(configuration =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Gateway:WorkspaceDirectory"] = directory })));
 
     internal WebApplicationFactory<Program> UnavailableGateway() => MakeGateway(UnavailableSettings);
 

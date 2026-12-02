@@ -189,9 +189,10 @@ public sealed partial class ChatTests
         private readonly TaskCompletionSource riskEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Guid CaseId { get; } = Guid.NewGuid();
         public Guid TransactionId { get; } = Guid.NewGuid();
+        public long CaseVersion { get; set; } = 1;
 
         public Task<FraudCaseEvidence> GetFraudCaseEvidenceAsync(Guid id, CancellationToken token) =>
-            Task.FromResult(new FraudCaseEvidence(CaseId, TransactionId, customer, account, 1, [], []));
+            Task.FromResult(new FraudCaseEvidence(CaseId, TransactionId, customer, account, CaseVersion, [], []));
 
         public Task<FraudTransaction> GetTransactionDetailsAsync(Guid id, CancellationToken token) =>
             Task.FromResult(new FraudTransaction(TransactionId, customer, account, scenario == "amount" ? 12000 : 100, "EUR", Date, true));

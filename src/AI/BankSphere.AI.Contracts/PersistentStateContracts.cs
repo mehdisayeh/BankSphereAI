@@ -14,6 +14,15 @@ public sealed record ApprovalDecisionRequest(long CheckpointVersion);
 
 public sealed record AgentSessionMessage(string Role, string Text);
 public sealed record AgentSession(Guid Id, string AuthorizedUserId, long Revision, DateTimeOffset CreatedAtUtc,
-    DateTimeOffset ExpiresAtUtc, IReadOnlyList<AgentSessionMessage> Messages);
+    DateTimeOffset ExpiresAtUtc, IReadOnlyList<AgentSessionMessage> Messages)
+{
+    public string Title { get; init; } = "New conversation";
+    public DateTimeOffset? LastActivityAtUtc { get; init; }
+}
+
+public sealed record ConversationSummary(Guid Id, string Title, string Summary, long Revision,
+    DateTimeOffset CreatedAtUtc, DateTimeOffset LastActivityAtUtc, DateTimeOffset ExpiresAtUtc);
+public sealed record ConversationPage(IReadOnlyList<ConversationSummary> Items, int? NextOffset);
+public sealed record RenameConversationRequest(string? Title, long Revision);
 public sealed record SessionChatRequest(string? Message, long Revision);
 public sealed record SessionChatResponse(BankingSupportAnswer Answer, long Revision);

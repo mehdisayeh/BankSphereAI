@@ -60,6 +60,7 @@ public static class PersistentStateRegistration
         builder.Services.AddSingleton<SqlAgentState>();
         builder.Services.AddSingleton<IWorkflowCheckpointRepository>(sp => sp.GetRequiredService<SqlAgentState>());
         builder.Services.AddSingleton<IWorkflowStateRepository>(sp => sp.GetRequiredService<SqlAgentState>());
+        builder.Services.AddSingleton<IWorkflowExecutionHistory>(sp => sp.GetRequiredService<SqlAgentState>());
         builder.Services.AddSingleton<IApprovalRepository>(sp => sp.GetRequiredService<SqlAgentState>());
         builder.Services.AddSingleton<IAgentSessionRepository>(sp => sp.GetRequiredService<SqlAgentState>());
         builder.Services.AddScoped<HumanApprovalService>();
