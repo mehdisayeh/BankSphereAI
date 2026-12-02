@@ -237,7 +237,11 @@ dotnet run --project src/Services/Identity/BankSphere.Identity.Api --no-launch-p
 The design-time factory retains the same BANKSPHERE_SQL_CONNECTION override and local
 SQL Express default as the banking factories. Runtime uses ConnectionStrings:Banking.
 AppHost includes Identity on HTTPS port 7100, runs its migrations at startup, and supplies
-its authority to the banking APIs. See [local infrastructure](local-infrastructure.md).
+its authority to the banking APIs. In opt-in browser harness mode the Gateway is the
+public issuer and the private Identity endpoint remains the session validation origin.
+The Identity login cookie is Secure, HttpOnly, SameSite Lax and host-only. The
+antiforgery cookie is Secure, HttpOnly, SameSite Strict and host-only.
+[Browser authentication](frontend/browser-authentication.md) · [Local infrastructure](local-infrastructure.md)
 SMTP, production signing keys, and client credentials remain external.
 
 Configure deployment monitoring, backups, audit retention/export, token-store maintenance,

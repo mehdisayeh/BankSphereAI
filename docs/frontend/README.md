@@ -20,6 +20,7 @@ The first release can support authorized customer, account, transaction, fraud i
 ## Documentation
 
 - [Backend capabilities](01-backend-capabilities.md)
+- [Browser authentication and local verification](browser-authentication.md)
 - [API contracts](02-api-contracts.md)
 - [Functional requirements](03-functional-requirements.md)
 - [Roles and permissions](04-roles-permissions.md)

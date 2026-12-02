@@ -134,6 +134,8 @@ internal static class GatewayExtensions
                 pages.Enabled = true;
         });
         app.MapBankSphereHealthChecks();
+        if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Gateway:EnableBrowserAuthHarness"))
+            app.MapBrowserAuthHarness();
         if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Gateway:EnableApiDescriptions"))
         {
             app.MapGet("/openapi", (IProxyConfigProvider provider) => provider.GetConfig().Routes.Select(route => new

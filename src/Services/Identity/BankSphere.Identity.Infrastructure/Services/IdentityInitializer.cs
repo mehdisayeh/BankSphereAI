@@ -53,7 +53,8 @@ public sealed class IdentityInitializer(IServiceProvider services, IConfiguratio
             foreach (var redirect in client.GetSection("RedirectUris").GetChildren())
             {
                 if (!Uri.TryCreate(redirect.Value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps
-                    || !string.IsNullOrEmpty(uri.Fragment)) throw new InvalidOperationException("Client redirect URIs must use HTTPS and have no fragment.");
+                    || uri.Fragment.Length != 0 || uri.UserInfo.Length != 0 || redirect.Value!.Contains('*'))
+                    throw new InvalidOperationException("Client redirect URIs must be exact HTTPS URLs without fragments or user information.");
                 descriptor.RedirectUris.Add(uri);
             }
             if (descriptor.RedirectUris.Count == 0) throw new InvalidOperationException("A registered redirect URI is required.");

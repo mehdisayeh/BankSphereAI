@@ -35,8 +35,9 @@ public static class BankingSecurity
             services.AddSingleton(enterprise);
         }
         var authority = configuration["Authentication:Authority"] ?? DefaultAuthority;
-        if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Scheme != Uri.UriSchemeHttps)
-            throw new InvalidOperationException("Authentication:Authority must be an absolute HTTPS issuer URI.");
+        if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Scheme != Uri.UriSchemeHttps
+            || issuer.AbsolutePath != "/" || issuer.Query.Length != 0 || issuer.UserInfo.Length != 0 || issuer.Fragment.Length != 0)
+            throw new InvalidOperationException("Authentication:Authority must be an absolute HTTPS root issuer URI.");
         var sessionOrigin = issuer;
         if (configuration["Authentication:SessionCheckOrigin"] is { } sessionAddress)
         {

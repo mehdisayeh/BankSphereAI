@@ -3,6 +3,7 @@ using BankSphere.Identity.Application;
 using BankSphere.Identity.Infrastructure;
 using BankSphere.Persistence;
 using BankSphere.ServiceDefaults;
+using Microsoft.AspNetCore.HttpOverrides;
 
 namespace BankSphere.Identity.Api.Extensions;
 
@@ -14,9 +15,13 @@ public static class DependencyInjection
         builder.Services.AddIdentityInfrastructure(builder.Configuration, builder.Environment);
         builder.Services.Configure<ForwardedHeadersOptions>(options =>
         {
-            options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
-                | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-            foreach (var proxy in builder.Configuration.GetSection("Identity:TrustedProxies").GetChildren())
+            options.KnownNetworks.Clear();
+            options.KnownProxies.Clear();
+            var proxies = builder.Configuration.GetSection("Identity:TrustedProxies").GetChildren().ToArray();
+            options.ForwardedHeaders = proxies.Length == 0
+                ? ForwardedHeaders.None
+                : ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            foreach (var proxy in proxies)
             {
                 if (!System.Net.IPAddress.TryParse(proxy.Value, out var address)) throw new InvalidOperationException("An identity trusted proxy must be an IP address.");
                 options.KnownProxies.Add(address);
@@ -31,6 +36,7 @@ public static class DependencyInjection
         {
             options.HeaderName = "X-CSRF-TOKEN";
             options.Cookie.Name = "__Host-BankSphere.Csrf";
+            options.Cookie.Path = "/";
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Strict;

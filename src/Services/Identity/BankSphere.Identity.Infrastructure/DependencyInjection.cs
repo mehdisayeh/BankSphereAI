@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.ConfigureApplicationCookie(options =>
         {
             options.Cookie.Name = "__Host-BankSphere.Identity"; options.Cookie.HttpOnly = true;
+            options.Cookie.Path = "/";
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always; options.Cookie.SameSite = SameSiteMode.Lax;
             options.ExpireTimeSpan = TimeSpan.FromMinutes(10); options.SlidingExpiration = false;
             options.Events.OnRedirectToLogin = context => { context.Response.StatusCode = 401; return Task.CompletedTask; };
@@ -76,8 +77,15 @@ public static class DependencyInjection
         services.AddOpenIddict().AddCore(options => options.UseEntityFrameworkCore().UseDbContext<IdentityDbContext>())
             .AddServer(options =>
             {
-                options.SetIssuer(new Uri(configuration["Authentication:Authority"] ?? BankingSecurity.DefaultAuthority));
-                options.SetAuthorizationEndpointUris("connect/authorize").SetTokenEndpointUris("connect/token");
+                var issuer = new Uri(configuration["Authentication:Authority"] ?? BankingSecurity.DefaultAuthority);
+                options.SetIssuer(issuer);
+                // Advertise the public URL first while matching the private HTTPS listener behind the Gateway.
+                options.SetAuthorizationEndpointUris(EndpointUris("connect/authorize"))
+                    .SetTokenEndpointUris(EndpointUris("connect/token"))
+                    .SetConfigurationEndpointUris(EndpointUris(".well-known/openid-configuration"))
+                    .SetJsonWebKeySetEndpointUris(EndpointUris(".well-known/jwks"));
+
+                Uri[] EndpointUris(string path) => [new(issuer, path), new(path, UriKind.Relative)];
                 options.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().RequireProofKeyForCodeExchange();
                 options.Configure(server => server.CodeChallengeMethods.Remove(CodeChallengeMethods.Plain));
                 options.RegisterScopes(Scopes.OpenId, Scopes.Profile, Scopes.Email, Scopes.OfflineAccess, BankingPermissions.Scope);

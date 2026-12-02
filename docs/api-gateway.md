@@ -99,12 +99,14 @@ forwarded client IP and scheme. Use the existing secret providers for
 Identity private keys and provider credentials. The Gateway needs public
 verification keys and has no direct database connections.
 
-Development retains the issuer at `https://localhost:7100/`, which is also
-the origin advertised by Identity metadata. For a production issuer hosted
+Ordinary Development runs retain the issuer at `https://localhost:7100/`.
+The opt-in browser harness uses the Gateway at `https://localhost:7143/`
+as issuer and serves its authentication test pages under `/app`.
+For a production issuer hosted
 on the Gateway, set `Authentication:Authority` to its canonical HTTPS origin
 in Identity and the validators. Configure `Authentication:SessionCheckOrigin`
 on the validators to point directly to private HTTPS Identity and avoid a
-recursive session check. AppHost injects that private endpoint.
+recursive session check. AppHost injects that private endpoint. [Browser authentication](frontend/browser-authentication.md)
 
 ## Rate limiting and resilience
 

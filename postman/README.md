@@ -13,8 +13,18 @@ Gateway URL from the Aspire dashboard. The environment defaults to
 `apiRoutingMode=gateway`, which sends client-facing requests through the
 Gateway. Keep `identityIssuer` aligned with Identity's advertised issuer
 (the default local issuer is `https://localhost:7100`).
+For the opt-in browser topology, use `https://localhost:7143` for both
+`gatewayBaseUrl` and `gatewayIdentityIssuer`. Use the registered
+`banksphere-browser-harness` client and its exact
+`https://localhost:7143/app/auth/callback` for the manual PKCE workflow.
+Keep automatic authorization redirects disabled so Postman can compare state
+and redeem the code itself. Run this workflow with disposable local credentials.
 Use `apiRoutingMode=direct` and set the individual service URLs to debug a
-service directly. Infrastructure health and per-service Swagger checks use
+service directly. In direct mode, `identityIssuer` remains the expected advertised
+issuer. If the running Identity advertises the Gateway in browser mode, set
+`identityIssuer` to that Gateway issuer while retaining the direct
+`identityBaseUrl` and a registered callback for the chosen client.
+Infrastructure health and per-service Swagger checks use
 the individual project URLs in either mode.
 
 Use the URL shown for each project under **Resources** in the Aspire dashboard.
@@ -98,7 +108,8 @@ HTTPS certificate. The authentication workflow gets the antiforgery token and
 secure cookie, signs in, generates PKCE S256 and state, validates the redirect
 and exchanges the code. It stores `accessToken` and `refreshToken` automatically.
 **Rotate refresh token** replaces both. The reduced-scope branch stores a
-separate pair for its 403 assertion.
+separate pair for its 403 assertion, with the direct-service error code
+checked in direct mode.
 
 The Newman sandbox may lack Web Crypto. Set a fresh host-generated
 `pkceEntropy` before each authenticated Newman run. To enter credentials

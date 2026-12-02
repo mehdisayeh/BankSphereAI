@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BankSphere browser authentication harness</title>
+    <script type="module" src="/app/auth-harness.js"></script>
+</head>
+<body>
+    <h1>BankSphere browser authentication harness</h1>
+    <p id="status" role="status">Initializing</p>
+    <form id="login" hidden>
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <label>Authenticator code <input name="authenticatorCode" autocomplete="one-time-code"></label>
+        <button>Sign in</button>
+    </form>
+    <section id="session" hidden>
+        <pre id="profile"></pre>
+        <button id="refresh" type="button">Refresh session</button>
+        <button id="logout" type="button">Sign out</button>
+    </section>
+</body>
+</html>

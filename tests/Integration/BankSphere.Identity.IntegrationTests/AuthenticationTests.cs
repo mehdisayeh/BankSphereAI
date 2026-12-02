@@ -28,6 +28,21 @@ public sealed partial class AuthenticationTests(IdentityFixture fixture) : IClas
     private static readonly string[] CustomerSummaryProperties = ["customerNumber", "displayName", "id", "kycStatus", "segment", "status", "type"];
 
     [Fact]
+    public async Task DiscoveryAdvertisesPublicEndpointsWhenServedOnPrivateIdentityOrigin()
+    {
+        using var client = fixture.Client();
+        client.BaseAddress = new Uri("https://private-identity.test/");
+        var metadata = await client.GetFromJsonAsync<JsonElement>("/.well-known/openid-configuration");
+        Assert.Equal("https://identity.test/", metadata.GetProperty("issuer").GetString());
+        Assert.Equal("https://identity.test/connect/authorize", metadata.GetProperty("authorization_endpoint").GetString());
+        Assert.Equal("https://identity.test/connect/token", metadata.GetProperty("token_endpoint").GetString());
+        Assert.Equal("https://identity.test/.well-known/jwks", metadata.GetProperty("jwks_uri").GetString());
+        Assert.Equal("S256", Assert.Single(metadata.GetProperty("code_challenge_methods_supported").EnumerateArray()).GetString());
+        var keys = await client.GetFromJsonAsync<JsonElement>("/.well-known/jwks");
+        Assert.NotEmpty(keys.GetProperty("keys").EnumerateArray());
+    }
+
+    [Fact]
     public async Task PkceVerifierIsRequiredAndCodeReplayRevokesTheSession()
     {
         var (user, password) = await fixture.UserAsync("banking-reader");

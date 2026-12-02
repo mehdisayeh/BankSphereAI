@@ -95,7 +95,8 @@
                       "  let data;",
                       "  try { data = pm.response.json(); } catch (_) { pm.execution.setNextRequest(null); return; }",
                       "  pm.test(\"Response contains the contract fields\", function () { pm.expect(data).to.include.keys([\"issuer\",\"authorization_endpoint\",\"token_endpoint\",\"jwks_uri\"]); });",
-                      "  const origin = (pm.variables.get(\"identityIssuer\") || pm.variables.get(\"identityBaseUrl\")).replace(/\\/$/, \"\");",
+                      "  const gatewayIssuer = pm.variables.get(\"apiRoutingMode\") !== \"direct\" && pm.variables.get(\"gatewayIdentityIssuer\");",
+                      "  const origin = (gatewayIssuer || pm.variables.get(\"identityIssuer\") || pm.variables.get(\"identityBaseUrl\")).replace(/\\/$/, \"\");",
                       "  pm.test(\"Advertised endpoints belong to Identity\", function () { pm.expect(data.issuer.replace(/\\/$/, \"\")).to.eql(origin); pm.expect(data.authorization_endpoint).to.eql(origin + \"/connect/authorize\"); pm.expect(data.token_endpoint).to.eql(origin + \"/connect/token\"); pm.expect(data.jwks_uri).to.eql(origin + \"/.well-known/jwks\"); });",
                       "  if (data.jwks_uri === origin + \"/.well-known/jwks\") pm.environment.set(\"jwksUrl\", data.jwks_uri);",
                       "})();"
@@ -3128,8 +3129,8 @@
                       "  pm.test(\"Response is JSON\", function () { pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.match(/(?:\\/|\\+)json\\b/i); });",
                       "  let data;",
                       "  try { data = pm.response.json(); } catch (_) { pm.execution.setNextRequest(null); return; }",
-                      "  pm.test(\"Response contains the contract fields\", function () { pm.expect(data).to.include.keys([\"status\",\"title\",\"code\",\"correlationId\"]); });",
-                      "  pm.test(\"data.code\", function () { pm.expect(data.code).to.eql(\"authorization.denied\"); });",
+                      "  pm.test(\"Response contains the contract fields\", function () { pm.expect(data).to.include.keys([\"status\",\"title\",\"correlationId\"]); });",
+                      "  if (pm.variables.get(\"apiRoutingMode\") === \"direct\") pm.test(\"Direct service authorization code\", function () { pm.expect(data.code).to.eql(\"authorization.denied\"); });",
                       "  pm.test(\"Problem status matches HTTP response\", function () { pm.expect(data.status).to.eql(pm.response.code); });",
                       "})();"
                     ]
@@ -5168,8 +5169,8 @@
                       "  pm.test(\"Response is JSON\", function () { pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.match(/(?:\\/|\\+)json\\b/i); });",
                       "  let data;",
                       "  try { data = pm.response.json(); } catch (_) { pm.execution.setNextRequest(null); return; }",
-                      "  pm.test(\"Response contains the contract fields\", function () { pm.expect(data).to.include.keys([\"status\",\"title\",\"code\",\"correlationId\"]); });",
-                      "  pm.test(\"data.code\", function () { pm.expect(data.code).to.eql(\"authorization.denied\"); });",
+                      "  pm.test(\"Response contains the contract fields\", function () { pm.expect(data).to.include.keys([\"status\",\"title\",\"correlationId\"]); });",
+                      "  if (pm.variables.get(\"apiRoutingMode\") === \"direct\") pm.test(\"Direct service authorization code\", function () { pm.expect(data.code).to.eql(\"authorization.denied\"); });",
                       "  pm.test(\"Problem status matches HTTP response\", function () { pm.expect(data.status).to.eql(pm.response.code); });",
                       "})();"
                     ]
@@ -9501,7 +9502,8 @@
                           "  let data;",
                           "  try { data = pm.response.json(); } catch (_) { pm.execution.setNextRequest(null); return; }",
                           "  pm.test(\"Response contains the contract fields\", function () { pm.expect(data).to.include.keys([\"issuer\",\"authorization_endpoint\",\"token_endpoint\",\"jwks_uri\"]); });",
-                          "  const origin = (pm.variables.get(\"identityIssuer\") || pm.variables.get(\"identityBaseUrl\")).replace(/\\/$/, \"\");",
+                          "  const gatewayIssuer = pm.variables.get(\"apiRoutingMode\") !== \"direct\" && pm.variables.get(\"gatewayIdentityIssuer\");",
+                          "  const origin = (gatewayIssuer || pm.variables.get(\"identityIssuer\") || pm.variables.get(\"identityBaseUrl\")).replace(/\\/$/, \"\");",
                           "  pm.test(\"Advertised endpoints belong to Identity\", function () { pm.expect(data.issuer.replace(/\\/$/, \"\")).to.eql(origin); pm.expect(data.authorization_endpoint).to.eql(origin + \"/connect/authorize\"); pm.expect(data.token_endpoint).to.eql(origin + \"/connect/token\"); pm.expect(data.jwks_uri).to.eql(origin + \"/.well-known/jwks\"); });",
                           "  if (data.jwks_uri === origin + \"/.well-known/jwks\") pm.environment.set(\"jwksUrl\", data.jwks_uri);",
                           "})();"

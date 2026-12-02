@@ -19,8 +19,24 @@ var identity = AddApi<Projects.BankSphere_Identity_Api>("banksphere-identity-api
     .WithHttpHealthCheck("/health/ready");
 var identityEndpoint = identity.GetEndpoint("https");
 var publicIssuer = builder.Configuration["Authentication:Authority"];
+var browserHarness = builder.Configuration.GetValue<bool>("Gateway:EnableBrowserAuthHarness");
+if (browserHarness && !builder.Environment.IsDevelopment())
+    throw new InvalidOperationException("The browser authentication harness is development-only.");
+var browserPort = browserHarness ? builder.Configuration.GetValue("Gateway:BrowserAuthHarnessPort", 7143) : (int?)null;
+if (browserPort is { } port)
+{
+    var browserOrigin = $"https://localhost:{port}";
+    if (publicIssuer is { Length: > 0 } && publicIssuer != browserOrigin + "/")
+        throw new InvalidOperationException("The browser harness requires the Gateway HTTPS origin as its issuer.");
+    publicIssuer = browserOrigin + "/";
+    identity.WithEnvironment("Identity__Clients__BrowserHarness__ClientId", "banksphere-browser-harness")
+        .WithEnvironment("Identity__Clients__BrowserHarness__RedirectUris__0", browserOrigin + "/app/auth/callback");
+}
 if (!string.IsNullOrWhiteSpace(publicIssuer))
     identity.WithEnvironment("Authentication__Authority", publicIssuer);
+foreach (var setting in builder.Configuration.GetSection("Identity").AsEnumerable(makePathsRelative: true))
+    if (setting.Value is { } value && !(browserHarness && setting.Key.StartsWith("Clients:BrowserHarness:", StringComparison.OrdinalIgnoreCase)))
+        identity.WithEnvironment($"Identity__{setting.Key.Replace(":", "__", StringComparison.Ordinal)}", value);
 
 var ai = AddApi<Projects.BankSphere_AI_Api>("banksphere-ai-api")
     .WithReference(identity)
@@ -159,7 +175,7 @@ foreach (var setting in builder.Configuration.GetSection("BankingA2A").AsEnumera
         ai.WithEnvironment(name, value);
 }
 
-var gateway = AddApi<Projects.BankSphere_Gateway>("banksphere-gateway", https: true)
+var gateway = AddApi<Projects.BankSphere_Gateway>("banksphere-gateway", https: true, httpsPort: browserPort)
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health/ready", endpointName: "https");
 foreach (var api in new[] { identity, customers, accounts, transactions, fraud, compliance, credit, ai })
