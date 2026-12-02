@@ -8,7 +8,7 @@ using Microsoft.Data.SqlClient;
 namespace BankSphere.AI.Infrastructure;
 
 internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProtectionProvider protection,
-    PersistentStatePolicy policy, TimeProvider clock) : IWorkflowStateRepository, IApprovalRepository, IWorkflowDashboardRepository, IWorkflowExecutionHistory, IAgentSessionRepository, IDisposable
+    PersistentStatePolicy policy, TimeProvider clock) : IWorkflowStateRepository, IApprovalRepository, IApprovalAuditRepository, IWorkflowDashboardRepository, IWorkflowExecutionHistory, IAgentSessionRepository, IDisposable
 {
     private readonly SemaphoreSlim initialization = new(1, 1);
     private volatile bool initialized;
@@ -271,6 +271,40 @@ internal sealed partial class SqlAgentState(SqlStateConnection source, IDataProt
         await save.ExecuteNonQueryAsync(token);
         await transaction.CommitAsync(token);
         return status;
+    }
+
+    public async Task<ApprovalAuditPage> ReadAuditAsync(Guid[] caseIds, bool compliance, ApprovalAuditFilter filter, CancellationToken token)
+    {
+        if (caseIds.Length == 0) return new([], null);
+        await using var connection = await OpenAsync(token);
+        await using var command = Command(connection, null, """
+            SELECT id, case_id, decided_by, decision, decided_at, correlation_id
+            FROM dbo.ai_approvals
+            WHERE case_id IN (SELECT TRY_CONVERT(uniqueidentifier,[value]) FROM OPENJSON(@cases))
+                AND decision IS NOT NULL AND decided_by IS NOT NULL AND decided_at IS NOT NULL AND correlation_id IS NOT NULL
+                AND (@compliance=1 OR route<>@enhanced)
+                AND (@actor IS NULL OR decided_by=@actor)
+                AND (@entity IS NULL OR id=@entity)
+                AND (@action IS NULL OR CONCAT(N'approval.',decision)=@action)
+                AND (@from IS NULL OR decided_at>=@from)
+                AND (@to IS NULL OR decided_at<=@to)
+                AND (@correlation IS NULL OR correlation_id=@correlation)
+            ORDER BY decided_at DESC, id
+            OFFSET @offset ROWS FETCH NEXT @count ROWS ONLY
+            """, ("cases", JsonSerializer.Serialize(caseIds)), ("compliance", compliance),
+            ("enhanced", nameof(InvestigationRoute.EnhancedCompliance)), ("actor", (object?)filter.Actor ?? DBNull.Value), ("entity", (object?)filter.Entity ?? DBNull.Value),
+            ("action", (object?)filter.Action ?? DBNull.Value), ("from", (object?)filter.From ?? DBNull.Value), ("to", (object?)filter.To ?? DBNull.Value), ("correlation", (object?)filter.Correlation ?? DBNull.Value),
+            ("offset", filter.Offset), ("count", filter.Limit + 1));
+        await using var rows = await command.ExecuteReaderAsync(token);
+        var items = new List<ApprovalAuditEntry>();
+        while (await rows.ReadAsync(token))
+        {
+            var id = rows.GetGuid(0);
+            var outcome = rows.GetString(3);
+            items.Add(new(id, rows.GetString(2), "ai-approvals", "approval." + outcome, "approval", id, rows.GetGuid(1),
+                rows.GetFieldValue<DateTimeOffset>(4), "succeeded", rows.GetString(5), "Pending", outcome));
+        }
+        return new(items.Take(filter.Limit).ToArray(), items.Count > filter.Limit ? filter.Offset + filter.Limit : null);
     }
 
     private static ApprovalRequestView ReadApproval(SqlDataReader row) => new(row.GetGuid(0), row.GetGuid(1), row.GetGuid(0),

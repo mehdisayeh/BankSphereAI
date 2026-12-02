@@ -34,6 +34,23 @@ internal static class PersistentStateEndpoints
             }));
         })).RequireAuthorization("banking-reader", "fraud-reviewer").Produces<DashboardSection>();
 
+        app.MapGroup("").RequireBankingResources().MapGet("/operations/audit/ai-approvals",
+            ([AsParameters] OperationalAuditEndpoints.OperationalAuditFilters filters, HttpContext http) => ExecuteAsync(http, async () =>
+        {
+            var offset = filters.Offset ?? 0;
+            var limit = filters.Limit ?? 25;
+            Guard.Against(offset is < 0 or > 1_000_000 || limit is < 1 or > 100 || filters.From > filters.To
+                || filters.Actor?.Length > 256 || filters.Action?.Length > 80 || filters.Correlation?.Length > 128,
+                "audit.filters", "Invalid audit filters.");
+            if (filters.Domain is not (null or "ai-approvals") || filters.EntityType is not (null or "approval")
+                || filters.Outcome is not (null or "succeeded"))
+                return Results.Ok(new ApprovalAuditPage([], null));
+
+            var (actor, compliance) = await InvestigatorAsync(http);
+            return Results.Ok(await ApprovalService(http).AuditAsync(actor, compliance, http.BankingCollectionReadIds(BankingResource.FraudCases),
+                new(filters.Actor, filters.Entity, filters.Action, filters.From, filters.To, filters.Correlation, offset, limit), http.RequestAborted));
+        })).RequireAuthorization("banking-reader", "fraud-reviewer").RequiresScopedBankingCollection(BankingResource.FraudCases);
+
         var approvals = app.MapGroup("/api/approvals").RequireAuthorization("banking-reader", "fraud-reviewer");
         approvals.MapGet("/pending", (Guid? before, HttpContext http) => ExecuteAsync(http, async () =>
         {

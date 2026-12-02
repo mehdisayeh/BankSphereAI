@@ -1,5 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react"
+﻿import { useEffect, useState, type FormEvent } from "react"
 import { createRoot } from "react-dom/client"
+import { Administration, AuditLog, adminPath, type Capabilities } from "./Administration"
+import { useRead, RequestState } from "./shared"
 import { Assistant } from "./Assistant"
 import { allows, BrowserSession, type Profile } from "./auth"
 import { uuid } from "./api"
@@ -11,7 +13,7 @@ function route() {
   const params = new URLSearchParams(location.search)
   const id = params.get("case") ?? ""
   const view = params.get("view")
-  return { view: view === "investigations" || view === "knowledge" ? view : "assistant", caseId: uuid.test(id) ? id : "" }
+  return { view: view === "investigations" || view === "knowledge" || view === "administration" || view === "audit" ? view : "assistant", caseId: uuid.test(id) ? id : "" }
 }
 
 function App() {
@@ -59,8 +61,15 @@ function App() {
     catch { setError("Sign-in failed. Check your credentials and authenticator code."); setBusy(false) }
   }
 
+  const [adminRevision, setAdminRevision] = useState(0)
+  const admin = useRead<Capabilities>(auth.send, profile ? adminPath + "/capabilities" : null, adminRevision)
+  const canAdminister = admin.data && Object.values(admin.data).some(Boolean)
   const reader = profile && allows(profile, "banking-reader")
   const investigator = profile && reader && allows(profile, "fraud-reviewer")
+  const domains = reader ? ["customers", "accounts", "fraud"] : []
+  if (investigator) domains.push("ai-approvals")
+  if (reader && allows(profile, "credit-officer")) domains.push("credit")
+  if (profile && allows(profile, "compliance-officer")) domains.push("compliance")
   return <>
     <a className="skip" href="#main">Skip to content</a>
     <header className="top"><div className="brand"><span className="mark" aria-hidden="true">B</span>BankSphere <span className="brand-ai">AI</span></div>
@@ -73,6 +82,8 @@ function App() {
       {reader && <button aria-current={page.view === "assistant" ? "page" : undefined} onClick={() => navigate("assistant")}>AI Assistant</button>}
       {reader && <button aria-current={page.view === "knowledge" ? "page" : undefined} onClick={() => navigate("knowledge")}>Knowledge Base</button>}
       {investigator && <button aria-current={page.view === "investigations" ? "page" : undefined} onClick={() => navigate("investigations")}>Investigations</button>}
+      {domains.length > 0 && <button aria-current={page.view === "audit" ? "page" : undefined} onClick={() => navigate("audit")}>Audit logs</button>}
+      {canAdminister && <button aria-current={page.view === "administration" ? "page" : undefined} onClick={() => navigate("administration")}>Administration</button>}
     </nav>}
     <main id="main">
       {error && <p role="alert" className="notice">{error}</p>}
@@ -84,8 +95,16 @@ function App() {
           <button className="primary">Sign in</button>
         </form>}
       </section> : <div key={profile.id}>
-        <h1>{page.view === "investigations" ? "Investigation workspace" : page.view === "knowledge" ? "Knowledge Base" : "AI Assistant"}</h1>
-        {page.view === "investigations" ? investigator ?
+        <h1>{page.view === "audit" ? "Audit logs" : page.view === "administration" ? "Administration" : page.view === "investigations" ? "Investigation workspace" : page.view === "knowledge" ? "Knowledge Base" : "AI Assistant"}</h1>
+        {page.view === "audit" ? domains.length > 0 ?
+          <section className="panel"><AuditLog send={auth.send} domains={domains}
+            openCase={investigator ? id => navigate("investigations", id) : undefined} /></section> :
+          <p role="alert" className="notice">Access denied.</p> :
+          page.view === "administration" ? canAdminister && admin.data ?
+          <Administration send={auth.send} capabilities={admin.data} /> : admin.data || admin.denied ?
+          <p role="alert" className="notice">Access denied.</p> :
+          <RequestState error={admin.error} retry={() => setAdminRevision(value => value + 1)} /> :
+          page.view === "investigations" ? investigator ?
           <Investigations key={page.caseId} send={auth.send} caseScope={page.caseId} openCase={id => navigate("investigations", id)} /> :
           <p role="alert" className="notice">Access denied.</p> : reader ? page.view === "knowledge" ?
           <Knowledge send={auth.send} canWrite={allows(profile, "compliance-officer")} /> : <Assistant send={auth.send} /> :

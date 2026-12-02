@@ -165,43 +165,65 @@ namespace BankSphere.FraudInvestigation.Infrastructure.Migrations
                     b.ToTable("InboxMessages", "fraudinvestigation");
                 });
 
-            modelBuilder.Entity("BankSphere.SharedKernel.MutationOutcome", b =>
+            modelBuilder.Entity("BankSphere.SharedKernel.OperationalAuditEntry", b =>
                 {
-                    b.Property<string>("Scope")
-                        .HasMaxLength(2000)
-                        .HasColumnType("char(64)");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<byte[]>("Body")
+                    b.Property<string>("Action")
                         .IsRequired()
-                        .HasColumnType("varbinary(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("ContentType")
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
-                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                    b.Property<string>("Domain")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<string>("Fingerprint")
+                    b.Property<string>("Outcome")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("char(64)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("Location")
-                        .HasMaxLength(512)
-                        .HasColumnType("nvarchar(512)");
+                    b.Property<string>("PreviousState")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
-                    b.Property<bool>("RequiresRead")
-                        .HasColumnType("bit");
+                    b.Property<string>("ResultingState")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
-                    b.Property<int>("StatusCode")
-                        .HasColumnType("int");
+                    b.HasKey("Id");
 
-                    b.HasKey("Scope");
+                    b.HasIndex("CorrelationId");
 
-                    b.HasIndex("ExpiresAtUtc");
+                    b.HasIndex("ActorId", "OccurredAtUtc");
 
-                    b.ToTable("MutationOutcomes", "fraudinvestigation");
+                    b.HasIndex("EntityId", "OccurredAtUtc", "Id");
+
+                    b.ToTable("OperationalAudit", "fraudinvestigation");
                 });
 
             modelBuilder.Entity("BankSphere.Persistence.OutboxMessage", b =>
@@ -245,6 +267,45 @@ namespace BankSphere.FraudInvestigation.Infrastructure.Migrations
                     b.HasIndex("PublishedAtUtc", "OccurredAtUtc");
 
                     b.ToTable("OutboxMessages", "fraudinvestigation");
+                });
+
+            modelBuilder.Entity("BankSphere.SharedKernel.MutationOutcome", b =>
+                {
+                    b.Property<string>("Scope")
+                        .HasMaxLength(2000)
+                        .HasColumnType("char(64)");
+
+                    b.Property<byte[]>("Body")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<bool>("RequiresRead")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Scope");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.ToTable("MutationOutcomes", "fraudinvestigation");
                 });
 
             modelBuilder.Entity("BankSphere.FraudInvestigation.Domain.FraudCase", b =>

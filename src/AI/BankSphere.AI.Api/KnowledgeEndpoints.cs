@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using BankSphere.ServiceDefaults;
 using System.Globalization;
 using BankSphere.AI.Contracts;
 using BankSphere.AI.Domain;
@@ -16,6 +18,12 @@ internal static class KnowledgeEndpoints
     public static void MapPolicyKnowledge(this WebApplication app)
     {
         var group = app.MapGroup("/api/knowledge").RequireAuthorization("banking-reader").WithTags("Policy Knowledge");
+        group.MapGet("/audit", ([AsParameters] OperationalAuditEndpoints.OperationalAuditFilters filters,
+            HttpContext http, KnowledgeCaller caller, PolicyIngestion ingestion) =>
+            ExecuteAsync(http, caller, async (access, token) => Results.Ok(await ingestion.AuditAsync(access,
+                new(filters.Actor, filters.Entity, filters.Domain, filters.EntityType, filters.Action, filters.From,
+                    filters.To, filters.Outcome, filters.Correlation, filters.Offset ?? 0, filters.Limit ?? 25), token))))
+            .RequireAuthorization("compliance-officer");
         group.MapGet("/documents", (string? search, KnowledgeClassification? classification, KnowledgeLifecycle? lifecycle,
             KnowledgeIndexState? indexState, int? offset, int? limit, string? sort,
             HttpContext http, KnowledgeCaller caller, PolicyIngestion ingestion) =>
@@ -106,7 +114,8 @@ internal static class KnowledgeEndpoints
         try
         {
             var access = await caller.ResolveAsync(http.User) ?? throw new KnowledgeException(403, "knowledge.tenant_required");
-            return await run(access, http.RequestAborted);
+            return await run(access with { ActorId = http.User.FindFirstValue("sub"), CorrelationId = http.TraceIdentifier },
+                http.RequestAborted);
         }
         catch (KnowledgeException error) { return Problem(http, error.Status, error.Code); }
         catch (ChatFailureException error) { return ChatEndpoints.Problem(error.Failure, http); }

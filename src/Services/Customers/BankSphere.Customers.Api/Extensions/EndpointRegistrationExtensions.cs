@@ -1,3 +1,4 @@
+using BankSphere.Customers.Infrastructure;
 using BankSphere.Customers.Domain;
 using BankSphere.ServiceDefaults;
 using BankSphere.SharedKernel;
@@ -19,6 +20,7 @@ public static class EndpointRegistrationExtensions
         });
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var customersGroup = app.MapGroup("").RequireBankingResources();
+        customersGroup.MapOperationalAudit<CustomersDbContext>("customers", "customer", BankingResource.Customers, "banking-reader");
         customersGroup.MapDashboard();
         customersGroup.MapCreateCustomer();
         customersGroup.MapListCustomers();

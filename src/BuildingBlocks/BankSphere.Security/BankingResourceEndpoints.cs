@@ -18,7 +18,8 @@ public enum BankingResource
     FraudCases,
     CreditApplications,
     ComplianceCases,
-    FraudHistories
+    FraudHistories,
+    AiApprovals
 }
 
 public static class BankingResourceEndpoints
@@ -119,7 +120,7 @@ public static class BankingResourceEndpoints
         var section = configuration.GetSection("BankingResources:Subjects").GetChildren()
             .SingleOrDefault(item => string.Equals(item.Key, subject, StringComparison.Ordinal));
         grants = new(section?.GetSection("Read").Get<EnterpriseResourceGrant>(),
-            section?.GetSection("Write").Get<EnterpriseResourceGrant>());
+            section?.GetSection("Write").Get<EnterpriseResourceGrant>(), http.Features.Get<ManagedResourceScope>());
         return true;
     }
 
@@ -128,14 +129,14 @@ public static class BankingResourceEndpoints
     private sealed record CollectionReadRule(BankingResource Resource);
     private sealed record CollectionReadScope(BankingResource Resource, IReadOnlyCollection<Guid> Ids);
 
-    private readonly record struct GrantScope(EnterpriseResourceGrant? Read, EnterpriseResourceGrant? Write)
+    private readonly record struct GrantScope(EnterpriseResourceGrant? Read, EnterpriseResourceGrant? Write, ManagedResourceScope? Managed = null)
     {
         public bool Allows(BankingResource resource, Guid id, bool write) => Ids(resource, write).Contains(id);
 
         public Guid[] Ids(BankingResource resource, bool write)
         {
             var grant = write ? Write : Read;
-            return (resource switch
+            var configured = (resource switch
             {
                 BankingResource.Customers => grant?.Customers,
                 BankingResource.Accounts => grant?.Accounts,
@@ -146,6 +147,8 @@ public static class BankingResourceEndpoints
                 BankingResource.FraudHistories => grant?.FraudHistories,
                 _ => null
             }) ?? [];
+            return Managed is null ? configured : configured.Concat(Managed.Grants
+                .Where(item => item.Resource == resource && item.Write == write).Select(item => item.ResourceId)).Distinct().ToArray();
         }
     }
 }

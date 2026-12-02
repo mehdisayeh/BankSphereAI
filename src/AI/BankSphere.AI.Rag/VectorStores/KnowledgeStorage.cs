@@ -7,7 +7,7 @@ namespace BankSphere.AI.Rag.VectorStores;
 public sealed record IndexedDocument(KnowledgeDocumentStatus Status, Guid Generation, string Profile, IReadOnlyList<Guid> StaleGenerations,
     Guid Revision = default, KnowledgeLifecycle Lifecycle = KnowledgeLifecycle.Active, DateTimeOffset? ArchivedAtUtc = null,
     IReadOnlyList<KnowledgeDocumentStatus>? History = null, IReadOnlyList<PolicyChunk>? Chunks = null,
-    PendingKnowledgeIndex? Pending = null)
+    PendingKnowledgeIndex? Pending = null, bool Deleted = false, IReadOnlyList<StoredKnowledgeAudit>? Audit = null)
 {
     [JsonIgnore]
     public Guid CurrentRevision => Revision == Guid.Empty ? Generation : Revision;

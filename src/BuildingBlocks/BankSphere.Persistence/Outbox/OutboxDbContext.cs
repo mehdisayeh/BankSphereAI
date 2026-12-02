@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BankSphere.Persistence;
 
-public abstract class OutboxDbContext(DbContextOptions options) : DbContext(options)
+public abstract class OutboxDbContext(DbContextOptions options) : DbContext(options), IOperationalAuditStore
 {
     protected static void ConfigureOutbox(ModelBuilder modelBuilder, string schema, bool transport = false, bool inbox = false)
     {
@@ -37,6 +37,25 @@ public abstract class OutboxDbContext(DbContextOptions options) : DbContext(opti
         }
     }
 
+    private OperationalAuditCommand? auditCommand;
+
+    public void SetAuditCommand(OperationalAuditCommand command) => auditCommand = command;
+
+    public async Task<OperationalAuditPage> ReadAuditAsync(IReadOnlyCollection<Guid> ids, OperationalAuditQuery filter, CancellationToken token)
+    {
+        var query = Set<OperationalAuditEntry>().AsNoTracking().Where(item => ids.Contains(item.EntityId));
+        if (filter.Actor is not null) query = query.Where(item => item.ActorId == filter.Actor);
+        if (filter.Entity.HasValue) query = query.Where(item => item.EntityId == filter.Entity.Value);
+        if (filter.Action is not null) query = query.Where(item => item.Action == filter.Action);
+        if (filter.From.HasValue) query = query.Where(item => item.OccurredAtUtc >= filter.From.Value);
+        if (filter.To.HasValue) query = query.Where(item => item.OccurredAtUtc <= filter.To.Value);
+        if (filter.Outcome is not null) query = query.Where(item => item.Outcome == filter.Outcome);
+        if (filter.Correlation is not null) query = query.Where(item => item.CorrelationId == filter.Correlation);
+        var rows = await query.OrderByDescending(item => item.OccurredAtUtc).ThenBy(item => item.Id)
+            .Skip(filter.Offset).Take(filter.Limit + 1).ToArrayAsync(token);
+        return new(rows.Take(filter.Limit).ToArray(), rows.Length > filter.Limit ? filter.Offset + filter.Limit : null);
+    }
+
     public EventEnvelope? IncomingEvent { get; internal set; }
 
     public void Enqueue(EventEnvelope message) => Set<OutboxMessage>().Add(new()
@@ -48,7 +67,14 @@ public abstract class OutboxDbContext(DbContextOptions options) : DbContext(opti
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        var roots = ChangeTracker.Entries<BankingAggregate>().Select(entry => entry.Entity).ToArray();
+        var entries = ChangeTracker.Entries<BankingAggregate>().ToArray();
+        if (auditCommand is { } command)
+        {
+            foreach (var entry in entries.Where(item => item.State == EntityState.Added ||
+                item.State == EntityState.Modified && item.Property(nameof(BankingAggregate.Version)).IsModified))
+                Set<OperationalAuditEntry>().Add(OperationalAuditMapping.Capture(entry, command));
+        }
+        var roots = entries.Select(entry => entry.Entity).ToArray();
         var events = roots.SelectMany(root => root.DomainEvents).ToArray();
         foreach (var domainEvent in events)
         {

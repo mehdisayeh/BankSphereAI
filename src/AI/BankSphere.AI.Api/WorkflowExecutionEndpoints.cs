@@ -42,11 +42,12 @@ internal static class WorkflowExecutionEndpoints
 
                 var approvals = http.RequestServices.GetRequiredService<HumanApprovalGrants>();
                 var subject = http.User.FindFirstValue("sub") ?? "";
+                var managed = http.RequestServices.GetService<IManagedApprovalGrants>();
                 return Results.Ok(result with
                 {
                     Stages = result.Stages.Select(Project).ToArray(),
                     Evidence = allowed,
-                    Approvals = EnterpriseAccess.IsHuman(http.User) && approvals.Cases(subject).Contains(id) ? result.Approvals : [],
+                    Approvals = EnterpriseAccess.IsHuman(http.User) && (approvals.Cases(subject).Contains(id) || managed?.Cases(subject, write: false).Contains(id) == true) ? result.Approvals : [],
                     Report = report is null ? null : report with
                     {
                         Stages = report.Stages.Select(Project).ToArray(),

@@ -72,6 +72,16 @@ public sealed partial class ChatTests
         Assert.Equal("test-investigator", audit!.DecidedBy);
         Assert.NotNull(audit.DecidedAtUtc);
         Assert.True(Guid.TryParse(audit.DecisionCorrelationId, out _));
+        var auditPath = $"/operations/audit/ai-approvals?entity={execution:D}&actor=test-investigator&correlation={audit.DecisionCorrelationId}";
+        var records = await first.GetFromJsonAsync<ApprovalAuditPage>(auditPath);
+        var entry = Assert.Single(records!.Items);
+        Assert.Equal(fixture.Reads.CaseId, entry.CaseId);
+        Assert.Equal("Pending", entry.PreviousState);
+        Assert.Equal(audit.Status.ToString(), entry.ResultingState);
+        Assert.Equal("succeeded", entry.Outcome);
+        using var unscopedHost = fixture.Host(grant: false);
+        using var unscoped = SqlStateFixture.Investigator(unscopedHost);
+        Assert.Empty((await unscoped.GetFromJsonAsync<ApprovalAuditPage>(auditPath))!.Items);
         Assert.Equal(5, fixture.Provider.Calls);
     }
 

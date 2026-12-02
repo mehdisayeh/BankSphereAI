@@ -41,6 +41,10 @@ public sealed partial class AuthenticationTests
         Assert.Equal(1, await verify.Customers.CountAsync(row => row.Contacts.Any(contact => contact.Value == customer.Email)));
         var stored = await verify.Set<MutationOutcome>().SingleAsync(outcome => outcome.Location == $"/customers/{id}");
         Assert.Equal(201, stored.StatusCode);
+        var audit = await verify.Set<OperationalAuditEntry>().SingleAsync(item => item.EntityId == id);
+        Assert.Equal("POST /customers", audit.Action);
+        Assert.Null(audit.PreviousState);
+        Assert.Equal("succeeded", audit.Outcome);
 
         using var mismatch = await SubmitAsync(customer with { PreferredLanguage = "fr" }, reconcile: true);
         Assert.Equal(HttpStatusCode.Conflict, mismatch.StatusCode);
@@ -48,6 +52,7 @@ public sealed partial class AuthenticationTests
         client.DefaultRequestHeaders.Authorization = new("Bearer", other);
         using var crossSubject = await SubmitAsync(customer, reconcile: true);
         Assert.Equal(HttpStatusCode.NotFound, crossSubject.StatusCode);
+        Assert.Equal(1, await verify.Set<OperationalAuditEntry>().CountAsync(item => item.EntityId == id));
 
         async Task<HttpResponseMessage> SubmitAsync(CreateCustomer command, bool reconcile = false)
         {

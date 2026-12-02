@@ -1,3 +1,4 @@
+using BankSphere.Transactions.Infrastructure;
 using BankSphere.Transactions.Domain;
 using BankSphere.ServiceDefaults;
 using BankSphere.SharedKernel;
@@ -17,6 +18,7 @@ public static class EndpointRegistrationExtensions
         });
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var simulationGroup = app.MapGroup("").RequireBankingResources();
+        simulationGroup.MapOperationalAudit<TransactionsDbContext>("transactions", "transaction", BankingResource.Transactions, "banking-reader");
         simulationGroup.MapIngestSimulation();
         var transactionsGroup = app.MapGroup("").RequireBankingResources();
         transactionsGroup.MapDashboard();

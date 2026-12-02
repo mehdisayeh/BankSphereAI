@@ -9,7 +9,10 @@ public sealed class KnowledgeCatalog(KnowledgeOptions options) : IDisposable
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BankSphereAI", "knowledge"));
     internal SemaphoreSlim UploadGate { get; } = new(1, 1);
 
-    public async Task<IndexedDocument?> FindAsync(string tenant, Guid id, CancellationToken token)
+    public async Task<IndexedDocument?> FindAsync(string tenant, Guid id, CancellationToken token) =>
+        await FindStoredAsync(tenant, id, token) is { Deleted: false } document ? document : null;
+
+    internal async Task<IndexedDocument?> FindStoredAsync(string tenant, Guid id, CancellationToken token)
     {
         try
         {
@@ -22,7 +25,10 @@ public sealed class KnowledgeCatalog(KnowledgeOptions options) : IDisposable
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException) { throw Unavailable(); }
     }
 
-    public async Task<IReadOnlyList<IndexedDocument>> ListAsync(string tenant, CancellationToken token)
+    public async Task<IReadOnlyList<IndexedDocument>> ListAsync(string tenant, CancellationToken token) =>
+        (await ListStoredAsync(tenant, token)).Where(document => !document.Deleted).ToArray();
+
+    internal async Task<IReadOnlyList<IndexedDocument>> ListStoredAsync(string tenant, CancellationToken token)
     {
         var directory = TenantDirectory(tenant);
         var documents = new List<IndexedDocument>();
@@ -34,7 +40,7 @@ public sealed class KnowledgeCatalog(KnowledgeOptions options) : IDisposable
             {
                 token.ThrowIfCancellationRequested();
                 if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(file), "N", out var id)
-                    && await FindAsync(tenant, id, token) is { } document)
+                    && await FindStoredAsync(tenant, id, token) is { } document)
                     documents.Add(document);
             }
             return documents;
@@ -80,12 +86,6 @@ public sealed class KnowledgeCatalog(KnowledgeOptions options) : IDisposable
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { throw Unavailable(); }
         }
-    }
-
-    internal void Delete(string tenant, Guid id)
-    {
-        try { File.Delete(PathFor(tenant, id)); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { throw Unavailable(); }
     }
 
     private string PathFor(string tenant, Guid id) => Path.Combine(TenantDirectory(tenant), $"{id:N}.json");

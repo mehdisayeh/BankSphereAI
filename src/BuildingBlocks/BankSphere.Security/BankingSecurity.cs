@@ -1,4 +1,7 @@
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using System.Security.Claims;
 using BankSphere.SharedKernel;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -71,13 +74,25 @@ public static class BankingSecurity
                 // Independently validate JWTs here, then fail closed on revoked sessions or stale grants.
                 var client = context.HttpContext.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient(SessionClient);
                 using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(sessionOrigin, "identity/sessions/validate"));
+                request.Headers.Add(ManagedResourceScope.Header, "1");
                 request.Headers.Authorization = AuthenticationHeaderValue.Parse(context.Request.Headers.Authorization.ToString());
                 try
                 {
                     using var response = await client.SendAsync(request, context.HttpContext.RequestAborted);
                     if (!response.IsSuccessStatusCode) context.Fail("The identity session is no longer valid.");
+                    else if (response.Headers.TryGetValues(ManagedResourceScope.Header, out var versions))
+                    {
+                        if (response.StatusCode != HttpStatusCode.OK || !versions.SequenceEqual(["1"], StringComparer.Ordinal))
+                        {
+                            context.Fail("The identity resource scope is unavailable.");
+                            return;
+                        }
+                        var scope = await response.Content.ReadFromJsonAsync<ManagedResourceScope>(context.HttpContext.RequestAborted);
+                        if (scope?.Grants is null) context.Fail("The identity resource scope is unavailable.");
+                        else context.HttpContext.Features.Set(scope);
+                    }
                 }
-                catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+                catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
                 {
                     context.Fail("Identity session verification is unavailable.");
                 }

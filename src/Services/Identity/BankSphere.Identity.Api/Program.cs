@@ -1,5 +1,6 @@
 using BankSphere.Persistence;
 using BankSphere.Identity.Api;
+using BankSphere.Identity.Api.Endpoints;
 using BankSphere.Identity.Api.Extensions;
 using BankSphere.Identity.Application;
 using BankSphere.Identity.Infrastructure;
@@ -14,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args.Where(argument => argument is no
 if (developmentIdentity)
     DevelopmentAccess.RequireLocalDatabase(builder.Environment, builder.Configuration, "BankSphere_Identity");
 builder.AddIdentityServices();
+builder.Services.AddAdministration(builder.Configuration);
 builder.AddBankSphereSwagger();
 var app = builder.Build();
 if (developmentIdentity)
@@ -38,4 +40,5 @@ app.UseIdentityApi();
 app.UseBankSphereSwagger();
 app.MapBankSphereHealthChecks();
 app.MapIdentityEndpoints();
+app.MapAdministration();
 app.Run();

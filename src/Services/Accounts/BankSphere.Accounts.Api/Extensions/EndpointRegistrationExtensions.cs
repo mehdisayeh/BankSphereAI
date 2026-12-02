@@ -1,3 +1,4 @@
+using BankSphere.Accounts.Infrastructure;
 using BankSphere.Accounts.Domain;
 using BankSphere.ServiceDefaults;
 using BankSphere.SharedKernel;
@@ -21,6 +22,7 @@ public static class EndpointRegistrationExtensions
         });
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var accountsGroup = app.MapGroup("").RequireBankingResources();
+        accountsGroup.MapOperationalAudit<AccountsDbContext>("accounts", "account", BankingResource.Accounts, "banking-reader");
         accountsGroup.MapDashboard();
         accountsGroup.MapOpenAccount();
         accountsGroup.MapListAccounts();

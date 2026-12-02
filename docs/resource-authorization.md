@@ -119,3 +119,13 @@ The FraudInvestigation, CreditAssessment and Compliance operational commands che
 Account balance and history require an exact Accounts read grant with the reader policy. Versioned account commands require an exact Accounts write grant with the operator policy for activation, suspension and closure, or the compliance officer policy for freeze, unfreeze and restriction changes. The command receipt includes full account details only when the account read policy and grant also apply. Retained mutation responses remain subject to the original route’s current authorization and any read permission needed to disclose the stored response.
 
 Service reference endpoints publish non-record selections under their named policies. They confer no access to the records selected in a form.
+
+### Native Identity managed grants
+
+Approved single-boundary native Identity deployments can opt in to persistent grants. Identity owns the exact subject, resource type, UUID and independent read or write assignment. Banking APIs obtain the current subject's managed scope from the existing trusted HTTPS session validation call and combine it with their configured native grants. Resource checks still run at the owning service. Managed AI approval grants use the case UUID and retain the existing human and workflow checks. Entra and development provisioning follow their existing rules. See [administration workspace and bootstrap](frontend/17-administration.md).
+
+### Operational audit scope
+
+Resource audit access follows the owning service's exact read grants and named policy. A write grant alone leaves audit records inaccessible. AI approval rows additionally require approval-read scope for the case and downstream evidence access. The existing enhanced-compliance restriction applies to those rows. Revoking a managed resource or approval grant removes that authorization through live session validation and invalidates the target sessions. Independent configured grants must be removed through their original provisioning channel.
+
+Identity administrative mutation records and banking operational records are written with the corresponding mutation. AI approval decisions follow AI state retention. Knowledge Base audit follows the catalog tenant, current document ACL and the ACLs at the recorded transition. Document deletion removes content and vector generations while retaining minimal ACL and audit metadata. Approve explicit audit retention, backup and database write privileges before production use.

@@ -190,3 +190,38 @@ the centralized API index and schemas in Development. They require a
 banking-reader token.
 
 The Copilot route forwards structured SSE over POST. The AI API checks the exact entity read grant before flushing the first status frame. The stream can send evidence and policy citations before its terminal result. Use `fetch` with `Accept: text/event-stream` and an abort signal. Gateway forwards the disconnect downstream. Policy catalog endpoints apply tenant and ACL checks in the AI API, including when narrowing a page or viewing a revision. The catalog write routes use the write rate limit. See [policy persistence and retention](policy-knowledge.md) and [frontend API contracts](frontend/02-api-contracts.md).
+
+## Native Identity administration
+
+The explicit allowlist includes the following Bearer routes in native Identity mode. Identity independently checks the live session and administration duty. Requests from an authenticated subject without the required duty receive 403.
+
+| Method | Route under /identity/administration |
+| --- | --- |
+| GET | /capabilities |
+| GET | /users, /users/{id}, /roles |
+| GET | /users/{id}/sessions |
+| PUT | /users/{id}/enabled, /users/{id}/lockout |
+| DELETE | /users/{id}/sessions/{session} |
+| PUT, DELETE | /users/{id}/roles/{role} |
+| GET | /resource-catalog, /users/{id}/grants, /users/{id}/grant-history |
+| PUT, DELETE | /users/{id}/grants/{resource}/{resourceId}/{mode} |
+| GET | /audit |
+
+The managed-resource scope request header is removed from inbound proxy requests. Downstream services request the scope directly from their trusted HTTPS Identity session endpoint. See [administration workspace and bootstrap](frontend/17-administration.md).
+
+## Operational audit
+
+The explicit GET allowlist exposes service-owned queries. Each service applies its own policy and current exact read grants before filtering and pagination. Identity administration audit uses its separate Audit duty. The policy catalog applies its existing tenant and document ACL checks.
+
+| Route | Authorization |
+| --- | --- |
+| `/operations/audit/customers`, `/operations/audit/accounts`, `/operations/audit/transactions`, `/operations/audit/fraud` | Banking reader and exact read grant |
+| `/operations/audit/credit` | Banking reader, credit officer and exact application read grant |
+| `/operations/audit/compliance` | Compliance officer and exact case read grant |
+| `/operations/audit/ai-approvals` | Human banking reader and fraud reviewer, exact case and approval read scope, downstream case access, and compliance officer for enhanced-compliance decisions |
+| `/api/knowledge/audit` | Banking reader and compliance officer in the resolved catalog tenant, with document ACL access |
+| `/identity/administration/audit` | Native Identity Audit duty |
+
+Operational audit accepts `actor`, `domain`, `action`, `entityType`, `entity`, inclusive ISO-8601 `from` and `to`, `outcome`, `correlation`, `offset` and `limit` (1?100, default 25). It returns `items` and `nextOffset`. Queries sort newest first with a stable ID tie-breaker. For AI approvals, filter `entity` by approval ID. The response includes the associated fraud `caseId`. Audit routes are outside the existing Entra allowlist pending separate approval.
+
+Banking writes record the authenticated actor, route operation, resource ID, correlation ID and bounded before/after status and version in the business transaction. Transaction audit covers simulator ingestion. Existing approved idempotent replays do not create a second audit entry. AI approval audit reads the committed, retained decisions from AI-owned state. Knowledge Base audit is committed with the catalog revision and uses a minimal ACL-protected record after document deletion. The API returns committed business changes. Denied requests and technical failures remain in the separate security and observability records. Historical records absent from the source stores are outside query coverage.

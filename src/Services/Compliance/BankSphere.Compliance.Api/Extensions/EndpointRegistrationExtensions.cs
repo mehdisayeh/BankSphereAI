@@ -1,3 +1,4 @@
+using BankSphere.Compliance.Infrastructure;
 using BankSphere.Compliance.Domain;
 using BankSphere.ServiceDefaults;
 using BankSphere.SharedKernel;
@@ -18,6 +19,7 @@ public static class EndpointRegistrationExtensions
         });
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var compliancecasesGroup = app.MapGroup("").RequireBankingResources();
+        compliancecasesGroup.MapOperationalAudit<ComplianceDbContext>("compliance", "compliance-case", BankingResource.ComplianceCases, "compliance-officer");
         compliancecasesGroup.MapDashboard();
         compliancecasesGroup.MapOperationalWorkflow();
         compliancecasesGroup.MapOpenComplianceCase();

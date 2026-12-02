@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using BankSphere.Identity.Api;
 using BankSphere.Identity.Api.Extensions;
+using BankSphere.Identity.Api.Endpoints;
 using BankSphere.Identity.Application;
 using BankSphere.Identity.Infrastructure;
 using BankSphere.Security;
@@ -63,7 +64,7 @@ public sealed class IdentityFixture : IAsyncLifetime
         await SeedBankingAsync();
     }
 
-    public async Task<WebApplication> CreateIdentityAppAsync(int permitLimit = 300)
+    public async Task<WebApplication> CreateIdentityAppAsync(int permitLimit = 300, Dictionary<string, string?>? administration = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing", ApplicationName = typeof(IdentityApiMarker).Assembly.GetName().Name });
         builder.WebHost.UseTestServer(); builder.Logging.ClearProviders();
@@ -79,7 +80,9 @@ public sealed class IdentityFixture : IAsyncLifetime
             ["Identity:Clients:0:RedirectUris:0"] = "https://client.test/callback",
             ["Identity:RateLimit:PermitLimit"] = permitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)
         });
+        if (administration is not null) builder.Configuration.AddInMemoryCollection(administration);
         builder.AddIdentityServices();
+        builder.Services.AddAdministration(builder.Configuration);
         builder.Services.RemoveAll<IIdentityNotificationSender>(); builder.Services.AddSingleton<IIdentityNotificationSender>(Notifications);
         builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
         {
@@ -87,7 +90,7 @@ public sealed class IdentityFixture : IAsyncLifetime
             metadata.SigningKeys.Add(new X509SecurityKey(signing));
             options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(metadata);
         });
-        var app = builder.Build(); app.UseIdentityApi(); app.MapIdentityEndpoints();
+        var app = builder.Build(); app.UseIdentityApi(); app.MapIdentityEndpoints(); app.MapAdministration();
         await app.StartAsync(); return app;
     }
 
@@ -99,9 +102,9 @@ public sealed class IdentityFixture : IAsyncLifetime
         var address = IPAddress.Parse($"fd00::{Interlocked.Increment(ref nextClientAddress):x}");
         return App.GetTestServer().CreateHandler(context => context.Connection.RemoteIpAddress = address);
     }
-    public HttpClient Client(string? accessToken = null)
+    public HttpClient Client(string? accessToken = null, WebApplication? app = null)
     {
-        var client = new HttpClient(CreateClientHandler()) { BaseAddress = new Uri("https://identity.test/") };
+        var client = new HttpClient(app?.GetTestServer().CreateHandler() ?? CreateClientHandler()) { BaseAddress = new Uri("https://identity.test/") };
         if (accessToken is not null) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return client;
     }
@@ -129,6 +132,11 @@ public sealed class IdentityFixture : IAsyncLifetime
     public async Task<JsonElement> TokensAsync(params string[] roles)
     {
         var (user, password) = await UserAsync(roles);
+        return await TokensForAsync(user, password);
+    }
+
+    public async Task<JsonElement> TokensForAsync(ApplicationUser user, string password)
+    {
         using var browser = Browser(); await AddCsrfAsync(browser);
         using var login = await browser.PostAsJsonAsync("/identity/login", new { user.Email, password });
         Assert.Equal(System.Net.HttpStatusCode.NoContent, login.StatusCode);
@@ -166,7 +174,7 @@ public sealed class IdentityFixture : IAsyncLifetime
 
     public async Task<WebApplication> BankingAppAsync(string context, bool sessionUnavailable = false,
         Dictionary<string, string?>? resourceSettings = null, TestServer? customersServer = null,
-        Action<IServiceCollection>? configureServices = null)
+        Action<IServiceCollection>? configureServices = null, WebApplication? identityApp = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.WebHost.UseTestServer(); builder.Logging.ClearProviders();
@@ -188,7 +196,7 @@ public sealed class IdentityFixture : IAsyncLifetime
         builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme,
             options => options.BackchannelHttpHandler = App.GetTestServer().CreateHandler());
         builder.Services.AddHttpClient(BankingSecurity.SessionClient).ConfigurePrimaryHttpMessageHandler(() =>
-            sessionUnavailable ? new UnavailableIdentityHandler() : App.GetTestServer().CreateHandler());
+            sessionUnavailable ? new UnavailableIdentityHandler() : (identityApp ?? App).GetTestServer().CreateHandler());
         if (customersServer is not null)
             builder.Services.AddHttpClient(nameof(BankSphere.Accounts.Application.ICustomerEligibilityGateway))
                 .ConfigureHttpClient(client => client.BaseAddress = new Uri("https://customers.test/"))

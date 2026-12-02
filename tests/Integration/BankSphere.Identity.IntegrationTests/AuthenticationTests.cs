@@ -171,7 +171,9 @@ public sealed partial class AuthenticationTests(IdentityFixture fixture) : IClas
         var database = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         var result = await SqlSchemaVerifier.VerifyAsync(database, "identity");
         Assert.NotEmpty(result.Tables);
-        Assert.Single(result.AppliedMigrations);
+        Assert.Equal(database.Database.GetMigrations(), result.AppliedMigrations);
+        Assert.Contains(result.AppliedMigrations, migration => migration.EndsWith("_AddAdministrationAudit", StringComparison.Ordinal));
+        Assert.Contains(result.AppliedMigrations, migration => migration.EndsWith("_AddManagedResourceGrants", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -442,6 +444,18 @@ public sealed partial class AuthenticationTests(IdentityFixture fixture) : IClas
         var next = command with { Email = "write-only@example.invalid", ExpectedVersion = current.GetProperty("version").GetInt64() };
         using var written = await writer.PutAsJsonAsync($"/customers/{id}/contact", next);
         Assert.Equal(HttpStatusCode.OK, written.StatusCode);
+        var correlation = written.Headers.GetValues("X-Correlation-ID").Single();
+        var auditPath = $"/operations/audit/customers?actor={subject}&correlation={correlation}&entity={id}";
+        var records = await authorized.GetFromJsonAsync<JsonElement>(auditPath);
+        var record = Assert.Single(records.GetProperty("items").EnumerateArray());
+        Assert.Equal(subject, record.GetProperty("actorId").GetString());
+        Assert.Equal(id, record.GetProperty("entityId").GetString());
+        Assert.Equal("PUT /customers/{id:guid}/contact", record.GetProperty("action").GetString());
+        Assert.Equal("succeeded", record.GetProperty("outcome").GetString());
+        Assert.NotEqual(record.GetProperty("previousState").GetString(), record.GetProperty("resultingState").GetString());
+        Assert.DoesNotContain("write-only@example.invalid", record.ToString(), StringComparison.Ordinal);
+        var inaccessibleAudit = await writer.GetFromJsonAsync<JsonElement>(auditPath);
+        Assert.Empty(inaccessibleAudit.GetProperty("items").EnumerateArray());
 
         settings.Remove($"BankingResources:Subjects:{subject}:Write:Customers:0");
         await using var revoked = await fixture.BankingAppAsync("Customers", resourceSettings: settings);

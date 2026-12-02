@@ -9,6 +9,7 @@ using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddBankingApi();
+builder.Services.AddScoped<IManagedApprovalGrants, ManagedApprovalGrants>();
 builder.AddBankingAi();
 if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(IAppendOnlySecurityAudit)))
     builder.Services.AddScoped<IInvestigationStageAudit, InvestigationStageAudit>();

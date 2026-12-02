@@ -57,3 +57,5 @@ The checked-in Postman collection includes customer, account, transaction, fraud
 On 2 December 2026 the solution built with zero warnings and errors, and all 217 tests across nine assemblies passed. SQL-backed tests covered account projections, versioned lifecycle and audit, duplicate create and command reconciliation, authorization changes, expiry and cleanup. EF reported no pending model changes for the five updated service databases. The new Postman bodies and scripts were checked locally. [G06 and G14 acceptance](14-backend-gap-analysis.md)
 
 The full Aspire stack, Postman/Newman, deployed browser login, Azure AI and embeddings, and production ingress were not exercised together. Validation still needed includes authenticated forwarding with the selected issuer topology, large multipart uploads, real-provider latency and streaming, effective case/tenant grants, and production data isolation. [Roadmap](16-implementation-roadmap.md)
+
+[Administration workspace and bootstrap](17-administration.md) documents the Identity administration capabilities, resource catalog and deployment approvals.

@@ -1,3 +1,4 @@
+using BankSphere.FraudInvestigation.Infrastructure;
 using BankSphere.FraudInvestigation.Domain;
 using BankSphere.ServiceDefaults;
 using BankSphere.SharedKernel;
@@ -18,6 +19,7 @@ public static class EndpointRegistrationExtensions
         });
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var investigationsGroup = app.MapGroup("").RequireBankingResources();
+        investigationsGroup.MapOperationalAudit<FraudInvestigationDbContext>("fraud", "fraud-case", BankingResource.FraudCases, "banking-reader");
         investigationsGroup.MapDashboard();
         investigationsGroup.MapOperationalWorkflow();
         investigationsGroup.MapOpenFraudInvestigation();

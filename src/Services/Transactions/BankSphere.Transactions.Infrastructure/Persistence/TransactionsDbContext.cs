@@ -14,6 +14,7 @@ public sealed class TransactionsDbContext(DbContextOptions<TransactionsDbContext
     {
         modelBuilder.HasDefaultSchema("transactions");
         ConfigureOutbox(modelBuilder, "transactions", transport: true, inbox: true);
+        OperationalAuditMapping.Configure(modelBuilder, "transactions");
         var alerts = modelBuilder.Entity<MonitoringAlert>();
         alerts.Property(row => row.Rule).HasMaxLength(100);
         alerts.HasIndex(row => new { row.TransactionId, row.DetectedAtUtc, row.Id });

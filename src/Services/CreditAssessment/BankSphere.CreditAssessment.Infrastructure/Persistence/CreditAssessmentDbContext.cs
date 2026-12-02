@@ -12,6 +12,7 @@ public sealed class CreditAssessmentDbContext(DbContextOptions<CreditAssessmentD
         modelBuilder.HasDefaultSchema("credit");
         ConfigureOutbox(modelBuilder, "credit");
         MutationOutcomeMapping.Configure(modelBuilder, "credit");
+        OperationalAuditMapping.Configure(modelBuilder, "credit");
         modelBuilder.ApplyConfiguration(new CreditApplicationConfiguration());
         BankingMapping.Conventions(modelBuilder);
     }

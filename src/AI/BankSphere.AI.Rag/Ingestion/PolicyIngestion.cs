@@ -21,7 +21,8 @@ public sealed class PolicyIngestion(KnowledgeCatalog catalog, IKnowledgeVectorSt
             PolicyDocumentReader.ValidateFile(fileName, content);
             var metadata = Normalize(access, input);
             var hash = Convert.ToHexString(SHA256.HashData(content));
-            var existing = await catalog.FindAsync(access.Tenant, metadata.DocumentId, work);
+            var stored = await catalog.FindStoredAsync(access.Tenant, metadata.DocumentId, work);
+            var existing = stored is { Deleted: false } ? stored : null;
             if (existing is not null)
             {
                 EnsureVisible(access, existing);
@@ -43,8 +44,8 @@ public sealed class PolicyIngestion(KnowledgeCatalog catalog, IKnowledgeVectorSt
             var chunks = PolicyChunker.Split(PolicyDocumentReader.Read(fileName, content, work), generation);
             var pending = new PendingKnowledgeIndex(metadata, hash, chunks, generation);
             var document = existing ?? new IndexedDocument(
-                new KnowledgeDocumentStatus(metadata, "", 0, default), Guid.Empty, "", []);
-            return await IndexAsync(access.Tenant, document, pending, work);
+                new KnowledgeDocumentStatus(metadata, "", 0, default), Guid.Empty, "", [], Audit: stored?.Audit);
+            return await IndexAsync(access, document, pending, existing is null ? "knowledge.created" : "knowledge.replaced", work);
         }, token);
 
     public async Task<KnowledgeDocumentStatus> StatusAsync(KnowledgeAccess access, Guid id, CancellationToken token)
@@ -94,8 +95,8 @@ public sealed class PolicyIngestion(KnowledgeCatalog catalog, IKnowledgeVectorSt
                 throw Missing();
             var chunks = document.Pending?.Chunks ?? document.Chunks
                 ?? throw new KnowledgeException(409, "knowledge.source_reupload_required");
-            return await IndexAsync(access.Tenant, document,
-                Rebuild(metadata, document.Pending?.ContentHash ?? document.Status.ContentHash, chunks), work);
+            return await IndexAsync(access, document,
+                Rebuild(metadata, document.Pending?.ContentHash ?? document.Status.ContentHash, chunks), "knowledge.reindexed", work);
         }, token);
 
     public Task<KnowledgeUploadResult> UpdateMetadataAsync(KnowledgeAccess access, Guid id, KnowledgeMetadataRequest request,
@@ -114,7 +115,7 @@ public sealed class PolicyIngestion(KnowledgeCatalog catalog, IKnowledgeVectorSt
                 return new KnowledgeUploadResult(document.Status, false);
             ValidateReplacement(document, metadata, document.Status.ContentHash);
             var chunks = document.Chunks ?? throw new KnowledgeException(409, "knowledge.source_reupload_required");
-            return await IndexAsync(access.Tenant, document, Rebuild(metadata, document.Status.ContentHash, chunks), work);
+            return await IndexAsync(access, document, Rebuild(metadata, document.Status.ContentHash, chunks), "knowledge.metadata_changed", work);
         }, token);
 
     public Task<KnowledgeDocument> SetLifecycleAsync(KnowledgeAccess access, Guid id, KnowledgeLifecycleRequest request, CancellationToken token) =>
@@ -128,8 +129,10 @@ public sealed class PolicyIngestion(KnowledgeCatalog catalog, IKnowledgeVectorSt
                 return View(document, access);
             if (document.Lifecycle == KnowledgeLifecycle.Archived)
                 throw new KnowledgeException(409, "knowledge.archived");
+            var previous = document.Lifecycle.ToString();
             document = document with { Revision = Guid.NewGuid(), Lifecycle = request.Lifecycle,
                 ArchivedAtUtc = request.Lifecycle == KnowledgeLifecycle.Archived ? clock.GetUtcNow() : null };
+            document = WithAudit(document, access, "knowledge.lifecycle_changed", previous, request.Lifecycle.ToString());
             await catalog.SaveAsync(access.Tenant, document, work);
             return View(document, access);
         }, token);
@@ -147,9 +150,49 @@ public sealed class PolicyIngestion(KnowledgeCatalog catalog, IKnowledgeVectorSt
             foreach (var generation in generations.Where(value => value != Guid.Empty).Distinct())
                 await vectors.DeleteAsync(access.Tenant, generation, work);
             work.ThrowIfCancellationRequested();
-            catalog.Delete(access.Tenant, id);
+            var metadata = document.Status.Metadata with { Source = "", Version = "", EffectiveDate = default };
+            var deleted = new IndexedDocument(new(metadata, "", 0, default), Guid.Empty, "", [],
+                Revision: Guid.NewGuid(), Lifecycle: KnowledgeLifecycle.Archived, Deleted: true, Audit: document.Audit);
+            await catalog.SaveAsync(access.Tenant,
+                WithAudit(deleted, access, "knowledge.deleted", document.Lifecycle.ToString(), "Deleted"), work);
             return true;
         }, token);
+
+    public async Task<KnowledgeAuditPage> AuditAsync(KnowledgeAccess access, KnowledgeAuditFilter filter, CancellationToken token)
+    {
+        if (filter.Offset is < 0 or > 1_000_000 || filter.Limit is < 1 or > 100 || filter.From > filter.To
+            || filter.Actor?.Length > 256 || filter.Action?.Length > 80 || filter.Correlation?.Length > 128)
+            throw new KnowledgeException(400, "knowledge.invalid_audit_query");
+        if (filter.Domain is not (null or "knowledge") || filter.EntityType is not (null or "knowledge-document")
+            || filter.Outcome is not (null or "succeeded"))
+            return new([], null);
+
+        var documents = await catalog.ListStoredAsync(access.Tenant, token);
+        var rows = documents.Where(document => access.Allows(document.Status.Metadata)
+                && (!filter.Entity.HasValue || document.Status.Metadata.DocumentId == filter.Entity))
+            .SelectMany(document => document.Audit ?? [])
+            .Where(item => item.Policies.Any(access.Policies.Contains) && item.PreviousPolicies.Any(access.Policies.Contains))
+            .Select(item => item.Entry)
+            .Where(item => (filter.Actor is null || item.ActorId == filter.Actor)
+                && (filter.Action is null || item.Action == filter.Action)
+                && (!filter.From.HasValue || item.OccurredAtUtc >= filter.From)
+                && (!filter.To.HasValue || item.OccurredAtUtc <= filter.To)
+                && (filter.Correlation is null || item.CorrelationId == filter.Correlation))
+            .OrderByDescending(item => item.OccurredAtUtc).ThenBy(item => item.Id)
+            .Skip(filter.Offset).Take(filter.Limit + 1).ToArray();
+        return new(rows.Take(filter.Limit).ToArray(), rows.Length > filter.Limit ? filter.Offset + filter.Limit : null);
+    }
+
+    private IndexedDocument WithAudit(IndexedDocument document, KnowledgeAccess access, string action, string? previous,
+        string resulting, IReadOnlyList<string>? previousPolicies = null)
+    {
+        if (access.ActorId is not { Length: > 0 } actor || access.CorrelationId is not { Length: > 0 } correlation)
+            return document;
+        var policies = document.Status.Metadata.AccessPolicies;
+        var entry = new KnowledgeAuditEntry(Guid.NewGuid(), actor, "knowledge", action, "knowledge-document",
+            document.Status.Metadata.DocumentId, clock.GetUtcNow(), "succeeded", correlation, previous, resulting);
+        return document with { Audit = [.. document.Audit ?? [], new(entry, policies, previousPolicies ?? policies)] };
+    }
 
     private DateTimeOffset? DeleteEligibleAt(IndexedDocument document) =>
         options.ArchiveRetentionDays is { } days ? document.ArchivedAtUtc?.AddDays(days) : null;
@@ -219,9 +262,10 @@ public sealed class PolicyIngestion(KnowledgeCatalog catalog, IKnowledgeVectorSt
             throw new KnowledgeException(409, "knowledge.version_conflict");
     }
 
-    private async Task<KnowledgeUploadResult> IndexAsync(string tenant, IndexedDocument document, PendingKnowledgeIndex pending,
-        CancellationToken token)
+    private async Task<KnowledgeUploadResult> IndexAsync(KnowledgeAccess access, IndexedDocument document, PendingKnowledgeIndex pending,
+        string action, CancellationToken token)
     {
+        var tenant = access.Tenant;
         var stale = document.Pending is { } previous
             ? document.StaleGenerations.Append(previous.Generation).ToArray() : document.StaleGenerations;
         document = document with { Pending = pending, Revision = Guid.NewGuid(), StaleGenerations = stale };
@@ -247,6 +291,8 @@ public sealed class PolicyIngestion(KnowledgeCatalog catalog, IKnowledgeVectorSt
             }
             indexed = document with { Status = status, Generation = pending.Generation, Profile = options.Profile,
                 Pending = null, History = history, Chunks = pending.Chunks, StaleGenerations = stale, Revision = Guid.NewGuid() };
+            indexed = WithAudit(indexed, access, action, document.Generation == Guid.Empty ? null : "Indexed", "Indexed",
+                document.Status.Metadata.AccessPolicies);
             await catalog.SaveAsync(tenant, indexed, token);
         }
         catch

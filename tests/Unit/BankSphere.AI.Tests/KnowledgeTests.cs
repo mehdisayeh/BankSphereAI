@@ -125,6 +125,35 @@ public sealed class KnowledgeTests : IDisposable
         Assert.Equal(1, vectors.Deletes);
     }
 
+    [Fact]
+    public async Task LifecycleAuditRecordsCommittedChangesAndSurvivesContentDeletion()
+    {
+        options.ArchiveRetentionDays = 1;
+        var actor = Officer with { ActorId = "test-officer", CorrelationId = Guid.NewGuid().ToString("D") };
+        var id = Guid.NewGuid();
+        var input = Metadata with { DocumentId = id };
+        var bytes = Encoding.UTF8.GetBytes("Due diligence review by the compliance officer.");
+        Assert.True((await ingestion.IngestAsync(actor, input, "policy.txt", bytes, default)).Changed);
+        Assert.False((await ingestion.IngestAsync(actor, input, "policy.txt", bytes, default)).Changed);
+        var original = (await ingestion.DetailsAsync(actor, id, default)).Document;
+        var archived = await ingestion.SetLifecycleAsync(actor, id, new(original.Revision, KnowledgeLifecycle.Archived), default);
+        await Assert.ThrowsAsync<KnowledgeException>(() => ingestion.DeleteAsync(actor, id, archived.Revision, default));
+        var later = new PolicyIngestion(catalog, vectors, embeddings, options, new FixedClock(archived.DeleteEligibleAtUtc!.Value));
+        await later.DeleteAsync(actor, id, archived.Revision, default);
+
+        var filter = new KnowledgeAuditFilter(actor.ActorId, id, "knowledge", "knowledge-document",
+            null, null, null, "succeeded", actor.CorrelationId, 0, 2);
+        var first = await later.AuditAsync(actor, filter, default);
+        Assert.Equal(2, first.NextOffset);
+        Assert.Equal("knowledge.deleted", first.Items[0].Action);
+        Assert.Single((await later.AuditAsync(actor, filter with { Offset = 2 }, default)).Items);
+        Assert.Empty((await later.AuditAsync(actor with { Tenant = "other-tenant" }, filter, default)).Items);
+        Assert.Empty((await later.AuditAsync(new(Officer.Tenant, new HashSet<string> { "banking-reader" }), filter, default)).Items);
+        Assert.Null(await catalog.FindAsync(actor.Tenant, id, default));
+        var retained = File.ReadAllText(Path.Combine(directory, actor.Tenant, $"{id:N}.json"));
+        Assert.DoesNotContain("Due diligence", retained, StringComparison.OrdinalIgnoreCase);
+    }
+
     private sealed class FixedClock(DateTimeOffset utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => utcNow;
@@ -330,6 +359,14 @@ public sealed partial class ChatTests
             Assert.Equal(HttpStatusCode.Forbidden, deniedWrite.StatusCode);
             using var deactivated = await officer.PatchAsJsonAsync(documentUrl + "/lifecycle", deactivate);
             Assert.Equal(HttpStatusCode.OK, deactivated.StatusCode);
+            var auditPath = $"/api/knowledge/audit?entity={document.Metadata.DocumentId:D}&action=knowledge.lifecycle_changed";
+            var audit = await officer.GetFromJsonAsync<KnowledgeAuditPage>(auditPath);
+            var change = Assert.Single(audit!.Items);
+            Assert.Equal("Active", change.PreviousState);
+            Assert.Equal("Inactive", change.ResultingState);
+            Assert.Equal(deactivated.Headers.GetValues("X-Correlation-ID").Single(), change.CorrelationId);
+            using var forbiddenAudit = await investigator.GetAsync(auditPath);
+            Assert.Equal(HttpStatusCode.Forbidden, forbiddenAudit.StatusCode);
             using var inactiveSearch = await officer.PostAsJsonAsync("/api/knowledge/search", query);
             Assert.Empty((await inactiveSearch.Content.ReadFromJsonAsync<KnowledgeSearchHit[]>())!);
             using var unmapped = Reader(app);

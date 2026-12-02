@@ -26,6 +26,9 @@ public sealed class KnowledgeOptions
 
 public sealed record KnowledgeAccess(string Tenant, IReadOnlySet<string> Policies)
 {
+    public string? ActorId { get; init; }
+    public string? CorrelationId { get; init; }
+
     public static bool ValidTenant(string? value) => value is { Length: >= 1 and <= 64 } && value.All(ch =>
         ch is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
 

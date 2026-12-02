@@ -51,6 +51,14 @@ public sealed class GatewayTests(GatewayFixture fixture) : IClassFixture<Gateway
     [InlineData("creditassessment", "/operations/dashboard/credit", "credit-officer")]
     [InlineData("compliance", "/operations/dashboard/compliance", "compliance-officer")]
     [InlineData("ai", "/operations/dashboard/ai", "fraud-reviewer")]
+    [InlineData("customers", "/operations/audit/customers?limit=2", "banking-reader")]
+    [InlineData("accounts", "/operations/audit/accounts?limit=2", "banking-reader")]
+    [InlineData("transactions", "/operations/audit/transactions?limit=2", "banking-reader")]
+    [InlineData("fraudinvestigation", "/operations/audit/fraud?limit=2", "banking-reader")]
+    [InlineData("creditassessment", "/operations/audit/credit?limit=2", "credit-officer")]
+    [InlineData("compliance", "/operations/audit/compliance?limit=2", "compliance-officer")]
+    [InlineData("ai", "/operations/audit/ai-approvals?limit=2", "fraud-reviewer")]
+    [InlineData("identity", "/identity/administration/capabilities", "banking-reader")]
     public async Task RoutesReachTheExpectedService(string service, string path, string? role)
     {
         using var client = fixture.Client();

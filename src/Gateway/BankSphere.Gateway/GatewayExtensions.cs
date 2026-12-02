@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Threading.RateLimiting;
@@ -49,6 +49,7 @@ internal static class GatewayExtensions
                 transform.AddRequestTransform(context =>
                 {
                     context.ProxyRequest.Headers.TryAddWithoutValidation(CorrelationHeader, context.HttpContext.TraceIdentifier);
+                    context.ProxyRequest.Headers.Remove(ManagedResourceScope.Header);
                     if (transform.Route.ClusterId != "identity")
                         context.ProxyRequest.Headers.Remove("Cookie");
                     return ValueTask.CompletedTask;

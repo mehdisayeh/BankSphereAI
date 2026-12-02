@@ -44,6 +44,6 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | MCP banking tools | MCP host | G07 | Internal only | Signed service/delegated identity; brokered read tools |
 | A2A compliance delegation | A2A host | AW-03 | Internal only | Server-side authenticated workflow dependency |
 | Operational metrics | Multiple | G05 | Scoped Gateway reads | Service-owned dashboard sections |
-| Browser administration | Multiple | G13 | Missing | Requires separately authorized management contracts |
+| Browser administration | Identity and Gateway | G13 | Implemented for native Identity | Opt-in duties, managed exact grants and Identity audit |
 
 This inventory counts 37 capabilities. Banking domain collections, aggregate methods and schema tables are evidence of domain modeling. Browser exposure is defined by the allowlist and endpoint registrations. Existing tests include Banking DomainTests and EndpointContractTests, Identity SecurityTests, AI ChatTests/WorkflowTests/KnowledgeTests/SqlStateTests, Gateway forwarding tests, Persistence messaging tests, and MCP/A2A security or network fixtures. Historical verification in [docs/verification.md](../verification.md) covers different revisions and infrastructure configurations.

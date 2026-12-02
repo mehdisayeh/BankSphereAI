@@ -1,3 +1,4 @@
+using BankSphere.CreditAssessment.Infrastructure;
 using BankSphere.CreditAssessment.Domain;
 using BankSphere.ServiceDefaults;
 using BankSphere.SharedKernel;
@@ -18,6 +19,7 @@ public static class EndpointRegistrationExtensions
         });
         // Keep full route templates: prefixed groups append a slash to collection routes.
         var creditapplicationsGroup = app.MapGroup("").RequireBankingResources();
+        creditapplicationsGroup.MapOperationalAudit<CreditAssessmentDbContext>("credit", "credit-application", BankingResource.CreditApplications, "banking-reader", "credit-officer");
         creditapplicationsGroup.MapDashboard();
         creditapplicationsGroup.MapOperationalWorkflow();
         creditapplicationsGroup.MapSubmitCreditApplication();

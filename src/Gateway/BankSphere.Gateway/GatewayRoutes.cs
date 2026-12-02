@@ -79,6 +79,18 @@ internal static class GatewayRoutes
             Map("identity", "POST", path, rate: "authentication");
         Map("identity", "GET", "/identity/me");
         Map("identity", "GET", "/identity/sessions/validate");
+        if ((builder.Configuration["Authentication:Mode"] ?? "BankSphere") == "BankSphere")
+        {
+            const string admin = "/identity/administration";
+            foreach (var path in new[] { "/capabilities", "/users", "/users/{id:guid}", "/roles", "/users/{id:guid}/sessions", "/audit", "/resource-catalog", "/users/{id:guid}/grants", "/users/{id:guid}/grant-history" })
+                Map("identity", "GET", admin + path);
+            foreach (var path in new[] { "/users/{id:guid}/enabled", "/users/{id:guid}/lockout", "/users/{id:guid}/roles/{role:length(1,64)}" })
+                Map("identity", "PUT", admin + path);
+            Map("identity", "DELETE", admin + "/users/{id:guid}/roles/{role:length(1,64)}");
+            Map("identity", "DELETE", admin + "/users/{id:guid}/sessions/{session:length(1,100)}");
+            foreach (var method in new[] { "PUT", "DELETE" })
+                Map("identity", method, admin + "/users/{id:guid}/grants/{resource}/{resourceId:guid}/{mode}");
+        }
         foreach (var path in new[] { "/.well-known/openid-configuration", "/.well-known/jwks" })
             Map("identity", "GET", path, "Anonymous");
 
@@ -89,6 +101,13 @@ internal static class GatewayRoutes
         Map("creditassessment", "GET", "/reference-data/creditassessment", BankingSecurity.CreditReferencePolicy);
         Map("compliance", "GET", "/reference-data/compliance", "compliance-officer");
 
+        Map("customers", "GET", "/operations/audit/customers", reader);
+        Map("accounts", "GET", "/operations/audit/accounts", reader);
+        Map("transactions", "GET", "/operations/audit/transactions", reader);
+        Map("fraudinvestigation", "GET", "/operations/audit/fraud", reader);
+        Map("creditassessment", "GET", "/operations/audit/credit", "credit-officer");
+        Map("compliance", "GET", "/operations/audit/compliance", compliance);
+
         Map("customers", "GET", "/operations/dashboard/customers", reader);
         Map("accounts", "GET", "/operations/dashboard/accounts", reader);
         Map("transactions", "GET", "/operations/dashboard/transactions", reader);
@@ -97,6 +116,7 @@ internal static class GatewayRoutes
         Map("compliance", "GET", "/operations/dashboard/compliance", compliance);
         Map("transactions", "GET", "/operations/dashboard/monitoring", investigator);
         Map("ai", "GET", "/operations/dashboard/ai", investigator);
+        Map("ai", "GET", "/operations/audit/ai-approvals", investigator);
         Map("transactions", "GET", "/monitoring/alerts", investigator);
         Map("transactions", "GET", "/monitoring/alerts/{id:guid}", investigator);
 
@@ -186,6 +206,7 @@ internal static class GatewayRoutes
             Map("ai", "POST", $"/api/approvals/{{id:guid}}/{suffix}", investigator, "writes");
         Map("ai", "POST", "/api/knowledge/documents", ingestion, "writes", timeoutSeconds: 120);
         Map("ai", "GET", "/api/knowledge/documents", reader, "ai");
+        Map("ai", "GET", "/api/knowledge/audit", ingestion, "ai");
         Map("ai", "GET", "/api/knowledge/documents/{id:guid}", reader, "ai");
         Map("ai", "PATCH", "/api/knowledge/documents/{id:guid}/metadata", ingestion, "writes", timeoutSeconds: 120);
         Map("ai", "PATCH", "/api/knowledge/documents/{id:guid}/lifecycle", ingestion, "writes");

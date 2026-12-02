@@ -17,6 +17,244 @@
   },
   "item": [
     {
+      "name": "Operational audit",
+      "description": "Use a token with the owning service's read policy and exact resource grant or Knowledge Base ACL. Filter by actor, domain, action, entityType, entity, from, to, outcome and correlation.",
+      "item": [
+        {
+          "name": "Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/operations/audit/customers?offset=0&limit=25&outcome=succeeded"
+          }
+        },
+        {
+          "name": "Accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/operations/audit/accounts?offset=0&limit=25&outcome=succeeded"
+          }
+        },
+        {
+          "name": "Transactions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/operations/audit/transactions?offset=0&limit=25&outcome=succeeded"
+          }
+        },
+        {
+          "name": "Fraud investigations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/operations/audit/fraud?offset=0&limit=25&outcome=succeeded"
+          }
+        },
+        {
+          "name": "Credit assessment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/operations/audit/credit?offset=0&limit=25&outcome=succeeded"
+          }
+        },
+        {
+          "name": "Compliance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/operations/audit/compliance?offset=0&limit=25&outcome=succeeded"
+          }
+        },
+        {
+          "name": "AI approval decisions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/operations/audit/ai-approvals?offset=0&limit=25&outcome=succeeded"
+          }
+        },
+        {
+          "name": "Knowledge Base lifecycle",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/api/knowledge/audit?offset=0&limit=25&outcome=succeeded"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administration (manual, opt-in)",
+      "description": "Run each request individually with the bearer token for its approved duty. Set adminUserId, adminSessionId and adminResourceId to disposable test values. Mutations may invalidate the target sessions.",
+      "item": [
+        {
+          "name": "Capabilities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/capabilities"
+          }
+        },
+        {
+          "name": "Search users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users?enabled=true&sort=email&offset=0&limit=25"
+          }
+        },
+        {
+          "name": "User detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}"
+          }
+        },
+        {
+          "name": "Account status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"enabled\":false}"
+            },
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/enabled"
+          }
+        },
+        {
+          "name": "Account lockout",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"locked\":false}"
+            },
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/lockout"
+          }
+        },
+        {
+          "name": "User sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/sessions"
+          }
+        },
+        {
+          "name": "Revoke session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/sessions/{{adminSessionId}}"
+          }
+        },
+        {
+          "name": "Roles and permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/roles"
+          }
+        },
+        {
+          "name": "Assign role",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/roles/banking-reader"
+          }
+        },
+        {
+          "name": "Revoke role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/roles/banking-reader"
+          }
+        },
+        {
+          "name": "Approved resource catalog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/resource-catalog?resource=Customers&limit=25"
+          }
+        },
+        {
+          "name": "User grants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/grants"
+          }
+        },
+        {
+          "name": "Grant history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/grant-history"
+          }
+        },
+        {
+          "name": "Assign exact read grant",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/grants/Customers/{{adminResourceId}}/read"
+          }
+        },
+        {
+          "name": "Revoke exact read grant",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/grants/Customers/{{adminResourceId}}/read"
+          }
+        },
+        {
+          "name": "Assign exact write grant",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/grants/Customers/{{adminResourceId}}/write"
+          }
+        },
+        {
+          "name": "Revoke exact write grant",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/users/{{adminUserId}}/grants/Customers/{{adminResourceId}}/write"
+          }
+        },
+        {
+          "name": "Identity audit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayBaseUrl}}/identity/administration/audit?domain=identity&entityType=user&entity={{adminUserId}}&limit=25"
+          }
+        }
+      ]
+    },
+    {
       "name": "Operations Dashboard and Monitoring",
       "item": [
         {
