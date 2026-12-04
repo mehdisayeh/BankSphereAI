@@ -1,12 +1,6 @@
 # Frontend architecture
 
-Recommend React and TypeScript with Vite, React Router, TanStack Query/Table, React Hook Form and schema validation. Choose an accessible component primitive set during foundation. Add charts after G05. This binds complex forms, server-defined grids and Fetch streaming without requiring a server component runtime. Pin versions only when implementation begins. [React TypeScript documentation](https://react.dev/learn/typescript)
-
-| Alternative | Fit and trade-off |
-| --- | --- |
-| Vue 3 + TypeScript | Viable with single-file components and composition API. Validate grid, form and test libraries on the same use cases. [Vue TypeScript guide](https://vuejs.org/guide/typescript/overview.html) |
-| Angular | Strong routing, reactive forms and standardized conventions for teams with Angular experience; introduces additional framework structure. [Angular reactive forms](https://angular.dev/guide/forms/reactive-forms) |
-| Blazor | Attractive for .NET staffing and C# integration. Assess WebAssembly startup and browser interop or the operational dependency of a server circuit. [Microsoft hosting models](https://learn.microsoft.com/en-us/aspnet/core/blazor/hosting-models) |
+Extend the existing React, TypeScript and Vite application. Keep current routing and dependencies until a feature exposes a concrete need.
 
 Organize by session, customers, accounts, fraud, credit, compliance, assistant and knowledge features with shared shell, route guards, API transport, design primitives and test fixtures. Routes lazy-load features. Keep current entity data in per-subject query caches, local interaction state in components and permitted filters in route state. Clear query/session caches on account changes. Generate types from actual downstream contracts where feasible and add fixtures for gaps in Swagger. Map Problem Details, protocol errors, empty responses and correlation IDs centrally. Use typed commands with no automatic retry, use bounded backoff for safe reads and honor Retry-After. Use an independent incremental UTF-8/SSE parser with cancellation, terminal event handling and partial-response status.
 
@@ -25,3 +19,16 @@ For supported banking mutations, bind a fresh idempotency key to each explicit s
 The React and TypeScript workspace lives in [frontend](../../frontend/README.md). Vite emits a static build for the existing Gateway topology. The shell serves the Assistant and Investigation views. The small route surface uses browser history with query parameters for the selected workspace and case. Data loads are keyed to the current view and held in memory. Disposal aborts abandoned reads and workflow observers. Explicit writes carry the current revision and are retried only by the user after reviewing the refreshed record.
 
 Use the Browser Authentication contract for same-origin issuer discovery, one-time PKCE state, in-memory tokens, and single-flight refresh. Gateway and services enforce roles and resource grants. The investigation UI renders the evidence projection returned by AW-14. Live progress uses authenticated fetch with incremental SSE, a per-execution cursor and reconnect status. Separate viewing from workflow initiation and approval decisions.
+
+## Current React implementation assessment
+
+| Area | Checkout evidence and development work |
+| --- | --- |
+| Shell and navigation | `main.tsx` uses history and a single `view` parameter, with case selection in the URL. It mounts Assistant, Investigations, Knowledge, Administration and Audit. Add the banking and dashboard routes, profile/security and public account recovery screens. Keep query routes because Gateway maps only the shell, callback and constrained asset paths. |
+| Authentication | `auth.ts` owns discovery, PKCE, in-memory tokens and refresh. Reuse it for restoration, protected routing and logout. The sign-in form exists; the wider Identity screens remain to be built. Clear all scoped views and pending write state on subject change or session loss. |
+| Transport and state | `api.ts`, `shared.tsx`, `observe.ts` and `progress.ts` provide typed fetch, shared paging/loading, aborted reads, incremental SSE and replay. State is component-local. Introduce feature-owned query keys and invalidation as shared reads grow. |
+| AI | Assistant already handles conversations; Investigations already observes execution history and approvals; Knowledge already implements catalog and grounding; Copilot is reusable. Add operational record entry points and preserve current provider/evidence failure UX. |
+| Administration | The interrupted work is present in committed `dfca1de`. The current checkout has users, roles, resource access and sessions, plus audit query/details. Transactions and Knowledge audit sources are missing from navigation. The shared audit action length should follow source rules, including the 80-character AI approval limit. Resource access can add the supported access-mode catalog filter. |
+| Quality and delivery | React 19, TypeScript, Vite, ESLint, Vitest, Testing Library and jsdom are already installed. Five test files cover session, stream observation, workspaces, KB/Copilot and administration. Keep this stack and extract primitives from shared components. Add a router, query cache, table, form or chart dependency only when a specific implementation need justifies it. |
+
+Place feature directories under the existing source tree and share session, transport, query state, paging, confirmation, skeleton and error components. Namespace cache keys by subject, source, resource UUID, filters and page. Store local editor state in components. Keep route state free of sensitive search terms or evidence. Prefer embedded CSS and locally bundled JS/CSS within the current asset contract. Serve the production Vite artifact through Gateway using the existing workspace setting and smoke-test its CSP.

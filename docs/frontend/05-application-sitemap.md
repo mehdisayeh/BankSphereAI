@@ -1,30 +1,15 @@
 # Application sitemap
 
-- P01 `/login` — Session (public)
-- P02 `/auth/callback` — Session (public)
-- P03 `/register` — Session (public)
-- P04 `/confirm-email` — Session (public)
-- P05 `/forgot-password` — Session (public)
-- P06 `/reset-password` — Session (public)
-- P07 `/` — Operations (auth)
-- P08 `/profile` — Session (auth)
-- P09 `/customers` — Customers (R or O)
-- P10 `/customers/:id` — Customers (R)
-- P11 `/accounts` — Accounts (R or O)
-- P12 `/accounts/:id` — Accounts (R)
-- P13 `/transactions/:id` — Accounts (R)
-- P14 `/investigations` — Fraud (R for queue, R and F for Entra queue, O for opening)
-- P15 `/investigations/:id` — Fraud (R)
-- P16 `/credit-applications` — Credit (R or O)
-- P17 `/credit-applications/:id` — Credit status (R) and full application review (credit-officer)
-- P18 `/compliance-cases` — Compliance (C)
-- P19 `/compliance-cases/:id` — Compliance (C)
-- P20 `/assistant` — AI Assistant (R)
-- P21 `/approvals` — Fraud (I)
-- P22 `/app?view=knowledge` ? Knowledge Base (R)
-- P23 `/forbidden` — Session (auth)
-- P24 `/*` — Session (public)
+The route keys below serialize as `/app?view=<key>`. Use `id` for record UUIDs and retain `case` for investigation execution workspace links. Use the existing `/app/auth/callback` for P02. Gateway serves the shell on those two paths. Preserve existing Assistant default and existing `investigations`, `knowledge`, `administration` and `audit` query links while introducing the explicit dashboard route.
 
-Sidebar order is Operations, Customers, Accounts, Fraud, Credit, Compliance, AI Assistant, Knowledge. Session pages sit in the account menu or public authentication layout. Transactions live under Accounts. Approvals sit beneath Fraud. Use module → record → tab breadcrumb hierarchy, retaining the parent module when entering from a cross-domain link. For an account transaction, include the parent account breadcrumb when known. Open customer/account/transaction links from case facts only if the user has the read policy.
+| Navigation group | Route keys and page IDs |
+| --- | --- |
+| Public session | login P01, callback P02, register P03, confirm-email P04, forgot-password P05, reset-password P06 |
+| Operations | dashboard P07, monitoring P26 |
+| Banking | customers P09, customer P10, accounts P11, account P12, transactions P25, transaction P13 |
+| Casework | fraud P14, fraud-case P15, credit P16, credit-application P17, compliance P18, compliance-case P19 |
+| AI | assistant P20, investigations P27, approvals P21, knowledge P22 |
+| Administration | administration P28 with Users, Roles and permissions P29, Resource access P30, Audit logs P31 |
+| User menu and fallback | profile P08 with Security tab, forbidden P23, unknown route P24 |
 
-Public login restores a safe same-origin return path after callback. All operational pages require authentication. A missing role on a deep link opens P23 and preserves an accessible home link. A role-less confirmed user sees profile and access-provisioning guidance on P07. A global Transactions page can use TX-04. Monitoring and analytics can use the scoped G04 and G05 APIs. Administration depends on G13.
+Use module, record and tab breadcrumbs and retain originating filters on return. Link authorized records by returned UUIDs across customer, account, transaction, alert and case pages. Open workflow context from the fraud record or execution list. Link active approvals only where the server returned the item. Route visibility follows authentication, roles and administration capabilities. Exact grant checks remain on each API request. Preserve a safe same-origin return route across sign-in, and use an accessible home link on denied and unknown routes.

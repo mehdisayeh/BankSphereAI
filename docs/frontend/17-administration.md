@@ -1,5 +1,9 @@
 # Administration workspace
 
+Use P28–31 and the [administration and audit contracts](02-api-contracts.md#administration-and-audit) to complete the current screens. A role-only principal does not inherit administration duties. Offer one distinct view per configured duty and preserve the server's protected-target result. Hide or disable commands until the current target response supplies `canManage`; retain read-only target details where permitted. Show exact grant ID and mode on confirmation and re-read grants, history and sessions after an ambiguous response.
+
+Complete the audit picker with Transactions and Knowledge. Apply per-source filters and validation, keep Identity duty audit distinct from banking entitlements and show only current authorized rows. Distinguish an empty result from a denied or unavailable source, and keep actor, entity and correlation fields visible in the selected row's detail.
+
 Open Administration in the existing Gateway-hosted React application. The navigation item appears after the authenticated capabilities request authorizes an administration duty.
 
 | Duty | Workspace | Access |

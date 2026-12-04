@@ -1,25 +1,6 @@
-# BankSphere AI frontend discovery
+# BankSphereAI backend readiness and frontend specification
 
-The first release can support authorized customer, account, transaction, fraud investigation, credit application and compliance case directories, authenticated known-ID banking operations, account-scoped transaction history, account lifecycle and balance projection, service-owned reference data, mutation reconciliation, fraud lifecycle and audit timeline, credit assessment and independent human review, compliance review and closure, AI support, case analysis for supported synthetic evidence, and policy retrieval. An enterprise launch depends on proving browser sign-in, approving deployed resource access, including independent exact read and write grants for operational workflows. The Gateway currently lacks portfolio aggregation and monitoring alert discovery.
-
-| Measure | Count |
-| --- | ---: |
-| Gateway-backed service APIs | 8 |
-| Additional execution components assessed | 3 (monitoring worker, MCP host, A2A host) |
-| Solution projects | 57 |
-| Normal Gateway proxy operations | 112 |
-| Gateway-local health endpoints | 2 |
-| Additional development-only operations | 9 |
-| Functional capabilities | 37 |
-| Banking roles / named banking and Gateway policies | 6 / 17 |
-| Proposed workspace modules | 8, plus common session and routing pages |
-| Pages / form specifications | 24 / 35 |
-| Business workflows / AI capabilities | 12 / 9 |
-| Open backend gaps | 1 P0, 3 P1, 3 P2, 2 P3 |
-
-## Implemented workspace
-
-The Gateway-hosted workspace offers saved conversations, authorized execution history, replayable workflow observation, the G12 Knowledge Base and an advisory Contextual Copilot. The Copilot accepts six entity references and displays authorized synthetic transaction evidence where available. See the [build and deployment instructions](../../frontend/README.md) and [G11 status](14-backend-gap-analysis.md).
+**Baseline:** dfca1de, assessed 2 December 2026 in the local workspace. The backend is ready for contract-based frontend development. Production rollout remains pending the runtime, security and business acceptance below. The existing React app has the Assistant, AI investigations, Knowledge Base, Copilot and a first administration/audit workspace. Build the dashboard and banking operations in that application.
 
 ## Documentation
 
@@ -40,22 +21,31 @@ The Gateway-hosted workspace offers saved conversations, authorized execution hi
 - [Backend gap analysis](14-backend-gap-analysis.md)
 - [Requirements traceability](15-requirements-traceability.md)
 - [Implementation roadmap](16-implementation-roadmap.md)
+- [Administration workspace and bootstrap](17-administration.md)
 
-## Decisions for approval
+## Verification
 
-1. Approve the browser origin, app route prefix, Identity issuer, callbacks and token custody before wiring sign-in. A same-origin shell with in-memory tokens is the baseline proposal.
-2. Approve deployment grant provisioning and revocation, tenant storage boundaries, discovery, reviewer and approval scopes, and permitted projections. Existing known-ID banking and AI case paths enforce explicit grants. [Resource authorization](../resource-authorization.md)
-3. Agree whether credit/compliance intake, eventual monitoring and analytics ship with the first operational release. Define approved metric denominators and currency treatment before chart implementation.
-4. Confirm React and TypeScript with Vite, React Router, TanStack Query/Table and React Hook Form. Confirm AI rollout eligibility for synthetic-only investigation contracts and approve source policy retention and tenancy.
+| Evidence | Result |
+| --- | --- |
+| Complete solution build | 57 projects. dotnet build BankSphereAI.slnx --no-restore -m:1 completed with zero warnings and errors. |
+| Complete backend regression | **261 passed across nine assemblies**, zero failed or skipped, in two complementary runs. The seven non-SQL assemblies passed 205 tests. Identity HTTP passed 48 and Persistence passed eight against local SQL Express, with solution and xUnit collection execution serialized for the SQL pass. |
+| EF Core models | Eight design-time checks found no pending changes. Identity, Customers, Accounts, Transactions, FraudInvestigation, CreditAssessment, Compliance and TransactionMonitoring. SQL fixtures apply service migrations in their isolated test databases. Production migration and backup acceptance are pending. |
+| Gateway and Identity | Gateway fixtures verify explicit ingress routes, policy, downstream forwarding, error distinction, stream flush and disconnect. Identity SQL-backed HTTP verifies discovery/issuer configuration, PKCE, managed exact grants and session invalidation. The deployed browser and issuer chain remain unverified. |
+| Banking, audit and reconciliation | Real SQL and synthetic fixture inputs verify scoped directories, committed audit, optimistic version handling and replay/recovery in the tested scenarios. Read and write scopes remain independent. |
+| Monitoring and dashboards | SQL fixtures cover duplicate and out-of-order event projection, case visibility, scoped aggregates and unavailable data. Messaging uses synthetic event fixtures. Live RabbitMQ delivery, replay and deployed data reconciliation remain pending. |
+| AI and Knowledge Base | Unit and fixture coverage includes saved conversations, workflow state/history, approval decisions, progress parsing, interruption, indexing, catalog authorization and audit. Gateway fixtures verify incremental forwarding and cancellation. Live provider/vector and production ingress behavior remain pending. |
+| Existing frontend | 17 Vitest tests across five files passed, TypeScript reported no errors, ESLint passed and a Vite production build succeeded. The build used an external temporary output directory and tests disabled repository cache writes. |
+| Postman/Newman | Collection and environment JSON parsed. Newman was not installed and an authenticated stack was unavailable, so requests were not executed. |
+| Local Aspire and browser | Health verification stopped because AppHost was absent. Docker health and container listing did not respond, its Windows service was stopped, and C: had about 127 MiB available initially. The full container stack and authenticated browser flow could not be exercised. No existing databases, containers, volumes or user files were deleted. |
 
-## Evidence and verification
+The two test passes used the same build and complementary FullyQualifiedName filters on the solution. The SQL pass additionally set xUnit.ParallelizeTestCollections=false. The fixture databases are owned and cleaned up by their test fixtures. Historical runs are retained in [verification history](../verification.md).
 
-On 2 December 2026, the solution build completed with zero warnings and errors, and all 203 tests passed across nine assemblies. Coverage includes the three operational workflows through SQL-backed HTTP, their role and resource boundaries, Gateway forwarding, and signed Entra write-grant isolation. EF found no pending model changes for the three services. The operational Postman requests, body templates and scripts were checked against the Gateway catalog.
+## Production acceptance
 
-The checked-in Postman collection includes customer, account, transaction, fraud investigation, credit application and compliance case directory requests. On 30 November 2026, the solution build completed with zero warnings and errors, and `dotnet test BankSphereAI.slnx --no-build --no-restore -m:1 -v minimal` passed **191 tests across nine test assemblies**, including 35 Gateway tests. The SQL-backed fraud tests cover authorized search, filters, stable paging, and parent and case grant isolation. The synthetic dataset pipeline produced five cases and the directory returned only the explicitly selected case IDs. An Identity-backed HTTP test verified monitored-case visibility before and after provisioning its exact read grant. The credit directory test covers search, all supported filters, stable paging, and parent and application grant isolation with real Identity tokens and SQL Server. The Compliance directory SQL-backed HTTP test covers search, all supported filters, stable paging, safe summary fields, and case and parent grant isolation. Signed Entra fixture tests cover fraud, credit and compliance roles, tenant, app-only and parent grant checks. G02 is resolved at the backend level. [Historical verification](../verification.md)
+- Run full Aspire with SQL Server, RabbitMQ, Redis and Qdrant. Verify outbox and inbox delivery, detection and case projection, Redis behavior, dashboard reconciliation and the accepted monitoring replay window.
+- Verify live configured Azure AI completion and embeddings, Qdrant search, provider outage recovery, SSE flush and disconnect through deployed ingress, and KB persistence/retention across replicas.
+- Complete authenticated browser sign-in, callback, restoration, role and scope changes, logout and session revocation with the selected issuer and Gateway. Execute the Postman collection with scoped credentials.
+- Approve and prove production tenant/resource isolation, separate reviewer and administrator identities, native Identity administration, audit retention and storage controls.
+- Supply approved eligibility and catalogs, authoritative ledger balance projections and operational AI evidence contracts before enabling dependent functions. G15 money movement and ledger functionality remain deferred.
 
-On 2 December 2026 the solution built with zero warnings and errors, and all 217 tests across nine assemblies passed. SQL-backed tests covered account projections, versioned lifecycle and audit, duplicate create and command reconciliation, authorization changes, expiry and cleanup. EF reported no pending model changes for the five updated service databases. The new Postman bodies and scripts were checked locally. [G06 and G14 acceptance](14-backend-gap-analysis.md)
-
-The full Aspire stack, Postman/Newman, deployed browser login, Azure AI and embeddings, and production ingress were not exercised together. Validation still needed includes authenticated forwarding with the selected issuer topology, large multipart uploads, real-provider latency and streaming, effective case/tenant grants, and production data isolation. [Roadmap](16-implementation-roadmap.md)
-
-[Administration workspace and bootstrap](17-administration.md) documents the Identity administration capabilities, resource catalog and deployment approvals.
+The [G01–G15 analysis](14-backend-gap-analysis.md) assigns each blocker to its affected capability. The [six implementation prompts](16-implementation-roadmap.md) use the existing application and tested contracts. This review changed documentation only. No files under frontend/ or backend source were modified.

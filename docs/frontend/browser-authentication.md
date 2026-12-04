@@ -44,3 +44,7 @@ On 2 December 2026, Playwright passed in Chrome against the real Gateway, Identi
 Newman passed discovery, JWKS and the authentication and role-based authorization workflow in both Gateway and direct routing modes.
 
 The full Aspire launch was interrupted when the local Docker engine failed during startup. Staging acceptance still requires approved ingress and resource grants, browser verification after the Identity ticket expires, browser behavior after a role change, and the deployed Entra tenant allowlist. G01 stays open.
+
+## Final baseline evidence
+
+Gateway and Identity automated checks passed. The full authenticated browser round trip and ingress acceptance were unavailable in this run because the Aspire host and its container dependencies were unavailable. See the [readiness results](README.md#verification).

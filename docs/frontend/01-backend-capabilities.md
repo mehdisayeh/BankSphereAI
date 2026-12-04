@@ -10,7 +10,7 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Login and token lifecycle | Identity | ID-02,04,08,11 | Implemented | Cookie, PKCE, refresh rotation, session revocation |
 | Password recovery | Identity | ID-06–07 | Implemented | Notification delivery and valid reset proof |
 | Profile and security settings | Identity | ID-09–12 | Partial | Password and session commands; profile is read-only |
-| Role provisioning | Identity | ID-13–15 | Internal only for grants | Deployment CLI, audit and session revocation; protocol metadata is public |
+| Role provisioning | Identity | AD-04, AD-09 | Opt-in native administration | Configured Roles duty, protected subjects, session invalidation and audit |
 | Customer onboarding and retrieval | Customers | CU-01–03 | Implemented | Customer profile rules; eligibility is a separate projection |
 | Contact maintenance | Customers | CU-04 | Implemented | Optimistic version; customer aggregate guards |
 | Authorized customer directory | Customers | CU-05 | Implemented | Search, filters, stable ordering and totals apply to exact customer read grants |
@@ -46,4 +46,4 @@ Maturity below reflects code and existing tests. A deployed workflow also needs 
 | Operational metrics | Multiple | G05 | Scoped Gateway reads | Service-owned dashboard sections |
 | Browser administration | Identity and Gateway | G13 | Implemented for native Identity | Opt-in duties, managed exact grants and Identity audit |
 
-This inventory counts 37 capabilities. Banking domain collections, aggregate methods and schema tables are evidence of domain modeling. Browser exposure is defined by the allowlist and endpoint registrations. Existing tests include Banking DomainTests and EndpointContractTests, Identity SecurityTests, AI ChatTests/WorkflowTests/KnowledgeTests/SqlStateTests, Gateway forwarding tests, Persistence messaging tests, and MCP/A2A security or network fixtures. Historical verification in [docs/verification.md](../verification.md) covers different revisions and infrastructure configurations.
+The inventory includes saved conversations, retained workflow executions, progress SSE and Contextual Copilot in the AI API, managed grants and sessions in Identity, and operational audit in the owning stores. See the [API inventory](02-api-contracts.md) for access and state contracts. Banking domain collections, aggregate methods and schema tables are evidence of domain modeling. Browser exposure is defined by the allowlist and endpoint registrations. Existing tests include Banking DomainTests and EndpointContractTests, Identity SecurityTests, AI ChatTests/WorkflowTests/KnowledgeTests/SqlStateTests, Gateway forwarding tests, Persistence messaging tests, and MCP/A2A security or network fixtures. Historical verification in [docs/verification.md](../verification.md) covers different revisions and infrastructure configurations.

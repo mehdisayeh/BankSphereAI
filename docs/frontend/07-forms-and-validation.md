@@ -46,3 +46,7 @@ Use the owner’s reference endpoint for enum filters and selection controls. Pr
 | Form | Fields | Validation and confirmation |
 | --- | --- | --- |
 | F35 Account lifecycle / AC-07–13 / P12 | Hidden `expectedVersion`. Suspension, freeze, unfreeze, closure and restrictions require a reason. Add restriction takes type and optional future UTC expiry. Remove restriction takes the selected restriction ID. | Require current version and role. Activate after server eligibility verification. Confirm state-changing actions, including closure. Maximum reason and type length is 250. Refresh on version conflict. |
+
+## Administration forms
+
+Use AD-02 validation for user search. Derive role and grant options from AD-04 and AD-10. Require a selected manageable user for mutations, show the selected target and operation in confirmation, and serialize status and lockout fields as JSON booleans. Submit one action at a time and reload after uncertain outcomes. Validate audit IDs and time bounds using the current source contract. See [administration and audit](02-api-contracts.md#administration-and-audit).

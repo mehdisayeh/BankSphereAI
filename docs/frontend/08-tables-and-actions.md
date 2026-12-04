@@ -48,3 +48,7 @@ All state-changing errors preserve the user's inputs where safe. Version mismatc
 ## Monitoring alerts
 
 Use server-side date, risk-score and rule sorting with stable ID tie-breaking. Support UUID or rule-prefix search, a transaction ID filter and a UTC date range. Show case actions only for returned case references and preserve the existing investigation permissions on drill-down. The monitoring table has no write actions.
+
+## Administration and audit grids
+
+P28–31 use items and nextOffset, except the role catalog and current managed grants, which are arrays. Reset offset and selected row details on filter or source change. Use source-defined ordering, limit and filters. Confirm protected actions with the target named. View audit details locally from the selected result and resolve linked record IDs through their own APIs.

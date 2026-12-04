@@ -21,3 +21,5 @@ Support known-ID lookup, direct links and role-aware shortcuts. Open each record
 ## Operations dashboard
 
 Load only permitted sections and use a shared selected UTC window. Present snapshot metrics and period activity independently. Keep successful results visible during source failures and represent unavailable sections separately from authorized empty results. Follow the [analytics contract](11-dashboard-analytics.md).
+
+Add top-level transactions and monitoring navigation, retained execution history, and separate Administration, Resource Access and Audit Logs views. Display exact read/write scopes separately and use only capabilities returned by the service for privileged navigation. Map every command to a documented operation and apply the owning store's state, grant, version and recovery rules.

@@ -1,5 +1,7 @@
 # Roles and permissions
 
+Native Administration Accounts, Roles, Resources and Audit are dedicated, mutually exclusive deployment-configured subject duties. Obtain them through AD-01. Banking roles and grants still determine operational audit visibility, with separate current case/approval authorization and Knowledge Base tenant/ACL enforcement. [Administration and audit policies](02-api-contracts.md#administration-and-audit)
+
 [BankingSecurity](../../src/BuildingBlocks/BankSphere.Security/BankingSecurity.cs) defines six independent role policies. A named role policy requires authentication, the corresponding role and permission, and banking scope. Six permission-only aliases use `permission:<name>`. The Gateway adds two AND policies. Shared security also defines an internal service identity policy. Two reference-data policies allow the relevant specialist or operator. This is 17 named policies across shared banking security and Gateway composition, excluding framework defaults and separate host-specific protocol gates.
 
 | Role | Module and pages | Tabs and read | Buttons, forms and row actions | Restrictions |

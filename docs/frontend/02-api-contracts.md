@@ -1,5 +1,45 @@
 # API contracts
 
+The Gateway allowlist and downstream endpoint mappings govern public reachability. [Administration and audit](#administration-and-audit) extends the banking, AI and Identity inventory below.
+
+## Administration and audit
+
+AD routes use the prefix `/identity/administration` in native Identity mode. A live banking API session with no role claim and a configured dedicated subject is required for a duty. The capabilities probe returns four booleans and is the sole administration navigation input. Exact banking record rights still apply downstream.
+
+| ID | Method and suffix | Duty | Input and successful result |
+| --- | --- | --- | --- |
+| AD-01 | GET /capabilities | Authenticated | `AdministrationCapabilities {accounts,roles,audit,resources}` |
+| AD-02 | GET /users | Accounts, Roles or Resources | `search` ≤256, `enabled`, `confirmed`, `sort=email\|email-desc\|newest`; page of `AdministrationUser` |
+| AD-03 | GET /users/{id} | Accounts, Roles or Resources | `AdministrationUserDetails {account,roles,permissions,canManage}` |
+| AD-04 | GET /roles | Roles | Array of `AdministrationRole {name,permissions}` |
+| AD-05 | GET /users/{id}/sessions | Accounts | Page of `AdministrationSession` |
+| AD-06 | PUT /users/{id}/enabled | Accounts | Required JSON boolean `enabled`; 204 |
+| AD-07 | PUT /users/{id}/lockout | Accounts | Required JSON boolean `locked`; 204 |
+| AD-08 | DELETE /users/{id}/sessions/{session} | Accounts | Session ID 1–100 characters; 204 |
+| AD-09 | PUT or DELETE /users/{id}/roles/{role} | Roles | Catalog role 1–64 characters; 204 |
+| AD-10 | GET /resource-catalog | Resources | Optional exact `resource` and boolean `write`; page of `ManagedResourceGrant` |
+| AD-11 | GET /users/{id}/grants | Resources | Array of `ManagedResourceGrant {resource,resourceId,write}` |
+| AD-12 | GET /users/{id}/grant-history | Resources | Page of Identity administration audit records |
+| AD-13 | PUT or DELETE /users/{id}/grants/{resource}/{resourceId}/{mode} | Resources | Exact catalog enum, UUID and lowercase `read` or `write`; 204 |
+| AD-14 | GET /audit | Audit | Page of Identity administration audit records |
+
+`AdministrationUser` fields are id, nullable email, displayName, enabled, emailConfirmed, nullable lockoutEndUtc and createdAtUtc. `AdministrationSession` fields are id, clientId, createdAtUtc, lastUsedAtUtc, expiresAtUtc and nullable revokedAtUtc. Administration pages return items and nullable nextOffset, with offset 0–1,000,000 and limit 1–100, default 25. User sort ties use ID. Sessions sort newest created first and audit newest occurrence first, both with ID tie-break. Catalog sorts by resource, UUID and write flag.
+
+Account, role and grant actions check protected targets, user eligibility and configured duties. Added roles/grants require eligible enabled and confirmed targets. Successful changes to account status, lockout, roles or grants invalidate target sessions. Revoking a single session affects that session. Treat 400 as validation, 401 as session loss, 403 as duty/protected target denial and 404 as missing target. Refresh state after a failed or ambiguous command. These actions have no frontend revision or G14 recovery headers. [Bootstrap and grant lifecycle](17-administration.md)
+
+| Audit GET | Effective access and resource boundary |
+| --- | --- |
+| /operations/audit/customers, /accounts, /transactions, /fraud under /operations/audit | Banking reader; exact read grants on corresponding entities |
+| /operations/audit/credit | Banking reader and credit officer; exact application read grants |
+| /operations/audit/compliance | Compliance officer; exact case read grants |
+| /operations/audit/ai-approvals | Investigator, exact fraud-case and approval visibility, downstream access and enhanced-compliance checks |
+| /api/knowledge/audit | Reader and compliance officer, tenant and document ACL |
+| /identity/administration/audit | Native Audit duty |
+
+Each audit source supports `actor, entity, domain, entityType, action, from, to, outcome, correlation, offset, limit`; timestamps are inclusive and `entity` is a UUID. Identity uses UUID actor and accepts domain identity and entityType user. Banking actor is a bounded string (100 chars), action ≤200; Identity and AI approval action ≤80. AI approval accepts domain ai-approvals, entityType approval and outcome succeeded. Choose known fixed values per source. Return items and nextOffset with audit identity, actor, entity, operation, occurrence time, outcome, correlation and bounded before/after state where recorded. AI approvals expose caseId. Preserve source-specific request validation and audit retention. These feeds represent committed operations. [Audit route and persistence notes](../api-gateway.md#operational-audit)
+
+## Gateway and banking contracts
+
 The [Gateway allowlist](../../src/Gateway/BankSphere.Gateway/GatewayRoutes.cs) is authoritative for method, service, route, policy, limits and timeouts. The downstream path equals the Gateway path except GET `/api/ai` → `/`. The `:guid` suffix is a router constraint, so send only the UUID. R = banking-reader, O = banking-operator, F = fraud-reviewer, C = compliance-officer, S = simulator, I = R and F, K = R and C. “auth” denotes the Gateway default authenticated bearer policy. Public OAuth and cookie endpoints still apply Identity protocol requirements.
 
 The listed policy is required for entry. Banking record routes and linked creates also check explicit grants on route IDs or body references. AI case endpoints retain case and downstream checks. Treat a resource-denied 404 the same as a missing record. TX-03 replay keys are scoped to account, customer, source and external reference. [Resource authorization](../resource-authorization.md)

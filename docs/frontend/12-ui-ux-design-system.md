@@ -2,6 +2,8 @@
 
 Use an internal operations shell with a compact sidebar (232px expanded), top bar, breadcrumb and a fluid content region. Use Inter for UI with system fallback and tabular numerals for amounts and dates. Body 14–16px, labels 13–14px, section titles 18–20px, page titles 26–30px. Use a 4px spacing base with 8, 12, 16, 24 and 32px tokens. Use a 12-column desktop grid, collapsing to one column at narrow widths. Keep read order consistent when panes stack.
 
+At 1200px use a persistent sidebar and paired work panes. Below 1024px collapse navigation to a labelled toggle and stack detail panes as needed. Below 640px use one column, full-width forms and a scrollable table region with keyboard access. Keep sort buttons in headers with `aria-sort`, row actions reachable without hover and visible focus in both themes. Put severity, status, amount/currency and timestamps ahead of secondary metadata. Keep draft controls reachable when a drawer opens. Use polite notifications for confirmed changes and persistent inline failure with correlation ID. Include amount, unit, currency and period in chart labels, with an equivalent data table and non-color series indicators.
+
 | Semantic token | Light | Dark |
 | --- | --- | --- |
 | Canvas | #F4F7FB | #0C1422 |

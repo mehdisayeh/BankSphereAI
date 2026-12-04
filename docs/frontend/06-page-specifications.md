@@ -1,5 +1,7 @@
 # Page specifications
 
+The paths in the original page matrix identify logical screens. Use the [canonical Gateway URLs](05-application-sitemap.md) for links and reloads. Forms, tables and actions join through the contract IDs. Display a KPI only where P07 provides a corresponding API metric.
+
 | Page and route | Module / access | API | Layout, primary interaction and entry |
 | --- | --- | --- | --- |
 | P01 `/login` | Session / public | ID-01, ID-04, ID-02, ID-08 | Email, password, optional authenticator code; resume validated return route |
@@ -8,12 +10,12 @@
 | P04 `/confirm-email` | Session / public | ID-05 | Confirm email and token; return to login |
 | P05 `/forgot-password` | Session / public | ID-06 | Email input and generic acceptance |
 | P06 `/reset-password` | Session / public | ID-07 | Email, token and new password; return to login |
-| P07 `/` | Operations / auth | ID-12 | Role-filtered shortcuts and permitted record lookups |
+| P07 `/` | Operations / auth | ID-12 and eight dashboard GETs | Role-filtered shortcuts and permitted record lookups |
 | P08 `/profile` | Session / auth | ID-09–12 | Profile and Security tabs; change password, revoke sessions, sign out |
 | P09 `/customers` | Customers / R or O | CU-01–02, CU-05 | Search, filter and page readable customers with R. Open the create drawer with O. |
 | P10 `/customers/:id` | Customers / R | CU-02–04, AC-04, TX-05, CR-04, CO-04 | Overview, Contact, Documents, Eligibility and readable cross-domain history. Show compliance history with C and the required grants. Edit contact with O. |
 | P11 `/accounts` | Accounts / R or O | AC-01–03 | Search, filter and page readable accounts with R. Open the account drawer with O. |
-| P12 `/accounts/:id` | Accounts / R | AC-02, TX-01 | Overview, Owners, Transactions; link owner and transaction by ID |
+| P12 `/accounts/:id` | Accounts / R | AC-02, AC-05–13, TX-01 | Overview, Owners, Transactions; link owner and transaction by ID |
 | P13 `/transactions/:id` | Accounts / R | TX-02, FR-07 | Transaction facts and linked account, customer and fraud cases where authorized |
 | P14 `/investigations` | Fraud / R or O | FR-01–02, FR-06–07 | Filter and page through granted manual and monitored cases, including pending reviews. Open a case with O. Entra queue access requires R and F |
 | P15 `/investigations/:id` | Fraud / R | FR-02–05, FR-08–14, AW-01–06 | Summary, Evidence, Review, Timeline and conditional AI tabs. Link customer, account and transaction. |
@@ -52,3 +54,18 @@ Use the alert directory and detail endpoints for fraud reviewers. Show the UTC d
 ## Investigation execution view
 
 In P15, keep the current case status and the execution history together. Show a pageable case execution list with filters for state and start time. Open a retained execution by its execution ID. Show timestamps, current state for that execution, validated stages, authorized evidence links, approval history and the advisory report when available. Start the existing workflow action independently of the SSE subscription. Show observed stage and tool events in sequence and reconnect from the last processed ID. Use the retained execution detail to recover after disconnect and render terminal outcomes from the server. Keep stop watching separate from cancellation of an initiating request.
+
+## Additional routes and components
+
+| Page | Header, data and primary interaction |
+| --- | --- |
+| P07 Operations | Window and interval controls above independently loading section cards. Render [the eight dashboard sections](11-dashboard-analytics.md) with coverage, read time, section retry and authorized drill-down. |
+| P25 Transactions | R and exact transaction read grants. TX-04 directory columns date, direction, type, status, amount/currency and reference. Apply only TX-04 filters and sort, reset paging on change and open P13 from a row. Scoped customer and account histories keep their own parent checks. |
+| P26 Monitoring | Investigator policy and exact transaction read grants. Alert directory columns detection time, rule, risk score, status and visible case reference. Use server search, filters, sort and paging. Detail separate from list. Link case only from an authorized reference. Show coverage and per-request unavailable state. |
+| P27 AI investigation executions | Investigator policy and exact fraud case read access. AW-12 directory, AW-13 case history, AW-14 execution detail and AW-15 stream. Display case/execution IDs, start, status and report availability. Reuse approval drawer and show authorized evidence links. |
+| P28 Users | Accounts, Roles or Resources duty. Directory columns display name, email, enabled, confirmed and lockout. Detail tabs show effective roles and, for Accounts, sessions with client, last use, expiry and revocation. Confirm commands against named user and refresh server state. |
+| P29 Roles and permissions | Roles duty. Read catalog, display role and associated permissions, assign/revoke role from manageable user detail. Preserve separate confirmation and eligibility checks. |
+| P30 Resource access | Resources duty. Show selected user, catalog filters for resource and mode, current managed grants and pageable grant history. Display UUID and mode on each action. Confirm and refresh grants and history after a response. |
+| P31 Audit logs | Choose from independently entitled sources. Table columns actor, action, entity, UTC time and outcome. Drawer shows correlation and bounded before/after state. Use [source-specific query parameters](02-api-contracts.md#administration-and-audit) and grant-checked links; reset filter/paging/detail on source change. |
+
+Use contextual Copilot on P10, P12, P13, P15, P17 and P19 only with a supported resource reference and the CP authorization contract. Offer a separate advisory drawer, explicit send and stop, and a visible evidence-availability state. Preserve the underlying record and its form when opening or closing the drawer. For administrative ambiguous outcomes refresh the affected state and ask the user to confirm any further command. The G14 protocol applies to the banking commands enumerated in its contract.

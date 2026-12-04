@@ -108,3 +108,13 @@ See [operational API contracts](02-api-contracts.md#operational-banking-workflow
 | --- | --- | --- |
 | G04 | Transactions alert projection, scoped alert directory/detail and monitoring metrics | SQL integration coverage for out-of-order delivery, duplicate, hidden cases and write-only grants |
 | G05 | Service-owned snapshots and period charts through the Gateway | SQL integration coverage for scoped counts, empty data, separate currencies and source unavailability |
+
+## Final additions
+
+| Page | Source | Acceptance |
+| --- | --- | --- |
+| P25 | TX-04 and TX-02 | Scoped global directory and permission-checked detail |
+| P26 | Monitoring alert list/detail | Observed coverage and authorized links |
+| P27 | AW-12 through AW-15 | Retained execution, replay and authorized evidence |
+| P28–30 | AD-01 through AD-13 | Independent duties, protected subjects and exact grant mode |
+| P31 | AD-14 and operational audit | Independently scoped source queries and committed evidence |
