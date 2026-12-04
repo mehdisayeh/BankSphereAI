@@ -79,7 +79,7 @@ const detailTitles: Record<string, string> = {
 export function routeInfo(view: string) {
   for (const group of groups) {
     const entry = group.entries.find(([key]) => key === parentView(view))
-    if (entry) return { group: group.title, title: Object.hasOwn(detailTitles, view) ? detailTitles[view] : entry[1] }
+    if (entry) return { group: group.title, title: view === "dashboard" ? "Operations Overview" : Object.hasOwn(detailTitles, view) ? detailTitles[view] : entry[1] }
   }
   if (view === "administration") return { group: "Administration", title: "Administration" }
   if (view === "profile") return { group: "Session", title: "Your profile" }

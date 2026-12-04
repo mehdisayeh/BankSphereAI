@@ -88,7 +88,7 @@ function Workspace({ profile, auth, page, navigate, logout, busy, end }: {
     initialView={view === "administration" ? undefined : view} onNavigate={navigate} />
   else content = <EmptyState>This workspace is planned for a later release.</EmptyState>
 
-  return <Shell profile={profile} page={view} title={info?.title ?? "Page unavailable"} group={info?.group}
+  return <Shell send={auth.send} profile={profile} page={view} title={info?.title ?? "Page unavailable"} group={info?.group}
     permitted={access.permitted} navigate={navigate} logout={logout} busy={busy}>
     <DirectoryMemory.Provider value={directoryMemory}><MutationMemory.Provider value={mutationMemory}>
       <WorkspaceBoundary key={view + caseId + id + (view === "investigations" ? tab ?? "" : "") + (filter ?? "")}><Suspense fallback={<Skeleton />}>{content}</Suspense></WorkspaceBoundary>

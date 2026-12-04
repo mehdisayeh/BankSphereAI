@@ -110,6 +110,36 @@ at `/app`. Choose explicit parent and child IDs from `-List` for scoped director
 Use the persona table and the separate fraud approval procedure for other roles.
 [Development resource provisioning](resource-authorization.md#development-personas-and-exact-grants)
 
+### Operations Overview demo data
+
+Before the first startup for a demo database, set
+`$env:Database__DemoActivityDate = '2026-12-04'` using a UTC date appropriate to
+the demo. The development stack adds 240 synthetic transactions and 24 customer
+onboardings across the 28 days before that date. It also seeds the credit and
+compliance fixtures with several lifecycle states and risk classifications.
+Use the same date for each restart of that database. The fixture IDs are stable,
+so changing the date leaves existing fixture dates intact. The original seed
+and its historical reporting periods are preserved.
+
+After startup, use the same local setup and SQL connection as above to discover
+the synthetic records and grant read access to an existing development banking
+operator. Keep any write grants defined separately.
+
+```powershell
+$operator = @{ Email = $email; Persona = 'BankingOperator' }
+$catalog = .\scripts\Grant-DevelopmentAccess.ps1 @operator -List
+$reads = @{}
+foreach ($resource in 'Customers', 'Accounts', 'Transactions', 'CreditApplications') {
+    $reads[$resource] = @(($catalog | Where-Object Resource -eq $resource).Records.Id)
+}
+.\scripts\Grant-DevelopmentAccess.ps1 @operator -Read $reads -DryRun
+.\scripts\Grant-DevelopmentAccess.ps1 @operator -Read $reads
+```
+
+Restart AppHost to load the exact grants. Compliance review cards require the
+compliance officer permission and exact compliance case grants. Fraud and
+approvals use their separate investigator and reviewer provisioning.
+
 ## Verify
 
 - On Docker Desktop, check `docker desktop status` and `docker info` first. The Docker CLI can be installed while the Linux engine is unavailable. Check free space on the Windows drive that hosts the Docker disk image and SQL fixtures. Preserve persistent volumes and use the existing startup script after the engine is reachable.

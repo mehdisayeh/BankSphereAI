@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
 var developmentAccess = builder.Configuration.GetValue<bool>("DevelopmentAccess:Enabled");
+var demoActivityDate = builder.Environment.IsDevelopment() ? builder.Configuration["Database:DemoActivityDate"] : null;
 if (developmentAccess && (!builder.Environment.IsDevelopment() ||
     (builder.Configuration["Authentication:Mode"] ?? "BankSphere") != "BankSphere"))
     throw new InvalidOperationException("Development grants require Development and BankSphere authentication.");
@@ -84,6 +85,12 @@ var transactions = AddApi<Projects.BankSphere_Transactions_Api>("banksphere-tran
     .WaitFor(accounts)
     .WithHttpHealthCheck("/health/ready");
 
+if (demoActivityDate is not null)
+{
+    customers.WithEnvironment("Database__DemoActivityDate", demoActivityDate);
+    transactions.WithEnvironment("Database__DemoActivityDate", demoActivityDate);
+}
+
 builder.AddProject<Projects.BankSphere_TransactionMonitoring_Worker>("banksphere-transactionmonitoring", launchProfileName: null)
     .WithHttpEndpoint()
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
@@ -103,11 +110,11 @@ var fraud = AddApi<Projects.BankSphere_FraudInvestigation_Api>("banksphere-fraud
 ai.WithReference(customers).WithReference(transactions).WithReference(fraud);
 
 var compliance = AddApi<Projects.BankSphere_Compliance_Api>("banksphere-compliance-api")
-    .WithBankingDatabase(sql.AddDatabase("compliance-db", "BankSphere_Compliance"), seed: developmentAccess)
+    .WithBankingDatabase(sql.AddDatabase("compliance-db", "BankSphere_Compliance"), seed: developmentAccess || demoActivityDate is not null)
     .WithHttpHealthCheck("/health/ready");
 
 var credit = AddApi<Projects.BankSphere_CreditAssessment_Api>("banksphere-creditassessment-api")
-    .WithBankingDatabase(sql.AddDatabase("credit-db", "BankSphere_CreditAssessment"), seed: developmentAccess)
+    .WithBankingDatabase(sql.AddDatabase("credit-db", "BankSphere_CreditAssessment"), seed: developmentAccess || demoActivityDate is not null)
     .WithReference(customers)
     .WithEnvironment("Services__Customers", "http://banksphere-customers-api")
     .WithHttpHealthCheck("/health/ready");

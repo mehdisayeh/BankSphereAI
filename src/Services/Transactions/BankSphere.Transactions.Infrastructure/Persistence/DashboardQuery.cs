@@ -28,10 +28,15 @@ public static class DashboardQuery
         var dailyAmounts = await selected.GroupBy(row => new
             {
                 Day = EF.Functions.DateDiffDay(anchor, row.TransactionDateUtc),
-                row.Amount.Currency
-            }).Select(group => new DashboardDailyAmount(group.Key.Day, group.Key.Currency,
-                group.Sum(row => row.Amount.Amount))).ToListAsync(ct);
-        metrics.AmountTrend("volumeByCurrency", dailyAmounts);
+                row.Amount.Currency,
+                row.Direction
+            }).Select(group => new { group.Key.Day, group.Key.Currency, group.Key.Direction,
+                Amount = group.Sum(row => row.Amount.Amount) }).ToListAsync(ct);
+        metrics.AmountTrend("volumeByCurrency", dailyAmounts.Select(row => new DashboardDailyAmount(row.Day, row.Currency, row.Amount)));
+        metrics.AmountTrend("incomingVolumeByCurrency", dailyAmounts.Where(row => row.Direction == TransactionDirection.Credit)
+            .Select(row => new DashboardDailyAmount(row.Day, row.Currency, row.Amount)));
+        metrics.AmountTrend("outgoingVolumeByCurrency", dailyAmounts.Where(row => row.Direction == TransactionDirection.Debit)
+            .Select(row => new DashboardDailyAmount(row.Day, row.Currency, row.Amount)));
         var recent = await selected.OrderByDescending(row => row.TransactionDateUtc).ThenBy(row => row.Id).Take(10)
             .Select(row => new { row.Id, row.TransactionDateUtc, row.Type, row.Direction,
                 row.Status, row.Amount.Amount, row.Amount.Currency }).ToListAsync(ct);

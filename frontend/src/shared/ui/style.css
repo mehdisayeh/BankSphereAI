@@ -3,6 +3,7 @@
 @import "./components.css";
 @import "./banking.css";
 @import "./ai.css";
+@import "./workspace.css";
 
 :root {
   font: var(--text-body)/1.5 var(--font);

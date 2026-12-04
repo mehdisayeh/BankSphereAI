@@ -78,7 +78,7 @@ it("shows only the available administration duty", async () => {
 
 it("removes the protected workspace when the session expires", async () => {
   mount("dashboard")
-  await screen.findByRole("heading", { name: "Operations Dashboard" })
+  await screen.findByRole("heading", { name: "Operations Overview" })
   act(() => endSession())
   expect(screen.getByRole("status").textContent).toContain("Your session has ended")
   expect(screen.queryByRole("navigation", { name: "Workspaces" })).toBeNull()
@@ -88,8 +88,7 @@ it("surfaces a capability probe failure and allows a retry", async () => {
   const fetchResponse = vi.fn<() => Promise<Response>>()
   fetchResponse.mockResolvedValueOnce(new Response(null, { status: 503, headers: { "X-Correlation-ID": "reference-1" } }))
   fetchResponse.mockResolvedValueOnce(Response.json({ accounts: false, roles: false, audit: false, resources: false }))
-  mount("administration", reader, fetchResponse)
-  expect(screen.getByRole("status")).toBeTruthy()
+  await act(async () => { mount("administration", reader, fetchResponse) })
   expect((await screen.findByRole("alert")).textContent).toContain("Reference reference-1")
   fireEvent.click(screen.getByRole("button", { name: "Retry" }))
   await screen.findByText(/Access denied/)
@@ -113,7 +112,7 @@ it("starts collapsed at compact widths and supports keyboard dismissal", async (
 
 it("focuses the committed destination heading on navigation and history changes", async () => {
   mount("dashboard")
-  await screen.findByRole("heading", { name: "Operations Dashboard", level: 1 })
+  await screen.findByRole("heading", { name: "Operations Overview", level: 1 })
   const focusedHeadings: string[] = []
   const recordFocus = (event: FocusEvent) => {
     if (event.target instanceof HTMLHeadingElement) focusedHeadings.push(event.target.textContent ?? "")
@@ -127,7 +126,7 @@ it("focuses the committed destination heading on navigation and history changes"
       history.replaceState(null, "", routeHref("dashboard"))
       dispatchEvent(new PopStateEvent("popstate"))
     })
-    expect(focusedHeadings).toEqual(["Customers", "Operations Dashboard"])
+    expect(focusedHeadings).toEqual(["Customers", "Operations Overview"])
   } finally {
     document.removeEventListener("focusin", recordFocus)
   }

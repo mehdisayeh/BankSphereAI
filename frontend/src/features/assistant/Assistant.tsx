@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react"
+import { Sparkles } from "lucide-react"
 import { ApiError, json, problem, read, type Page, type Send } from "../../shared/api/api"
 import { sessions, sessionPath, type Answer, type Conversation, type Session } from "./contracts"
 import { Copilot } from "../../features/copilot/Copilot"
@@ -50,6 +51,7 @@ export function Assistant({ send }: { send: Send }) {
     <button aria-pressed={!quick} disabled={busy} onClick={() => setQuick(false)}>Saved conversations</button>
     <button aria-pressed={quick} disabled={busy} onClick={() => setQuick(true)}>Quick question · streaming</button>
   </div>
+  <div className="assistant-workspace"><div>
   {quick && <QuickQuestion send={send} />}
   <div hidden={quick}><div className="split">
     <aside className="panel sidebar" aria-label="Saved conversations">
@@ -73,7 +75,12 @@ export function Assistant({ send }: { send: Send }) {
     </aside>
     <section className="panel transcript" aria-label="Conversation">
       {issue && <p role="alert" className="notice">{issue}</p>}
-      {!selection ? <p className="muted">Select a saved conversation or start a new one.</p> :
+      {!selection ? <div className="assistant-welcome">
+        <Sparkles size={27} aria-hidden="true" />
+        <h2>Start a banking conversation</h2>
+        <p className="muted">Select a saved conversation or start a new one.</p>
+        <button type="button" onClick={() => setQuick(true)}>Ask a quick question</button>
+      </div> :
         !conversation ? <RequestState error={list.denied ? list.error : current.error} retry={refresh} /> : <>
           <div className="section-head"><h2>{conversation.title}</h2><button className="danger" disabled={busy}
             onClick={() => setDeleting(true)}>Delete</button></div>
@@ -120,5 +127,5 @@ export function Assistant({ send }: { send: Send }) {
           </form>
         </>}
     </section>
-  </div></div><Copilot send={send} /></>
+  </div></div></div><div className="assistant-context"><Copilot send={send} /></div></div></>
 }

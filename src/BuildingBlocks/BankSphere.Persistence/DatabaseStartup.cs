@@ -89,13 +89,22 @@ public static class SyntheticDataset
 {
     public const string Source = "banksphere-development-seed-v1";
     public const int CustomerCount = 100;
+    public const int DemoCustomerCount = 24;
     public const int AccountCount = 150;
     public const int TransactionCount = 2000;
+    public const int DemoActivityCount = 240;
     public static readonly DateTimeOffset Epoch = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    public static DateOnly? DemoActivityDate(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() && DateOnly.TryParseExact(configuration["Database:DemoActivityDate"],
+            "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+        && date > DateOnly.FromDateTime(Epoch.UtcDateTime).AddDays(28)
+        && date <= DateOnly.FromDateTime(DateTime.UtcNow) ? date : null;
 
     public static Guid CustomerId(int index) => Id("customer", index);
     public static Guid AccountId(int index) => Id("account", index);
     public static Guid TransactionId(int index) => Id("transaction", index);
+    public static Guid DemoActivityId(int index) => Id("dashboard-activity", index);
     public static Guid CreditApplicationId(int index) => Id("credit-application", index);
     public static Guid ComplianceCaseId(int index) => Id("compliance-case", index);
     public static int AccountOwner(int accountIndex) => accountIndex % CustomerCount;

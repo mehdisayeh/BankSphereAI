@@ -118,7 +118,7 @@ describe("monitoring", () => {
       } : {}, period: {},
     })
     render(<Dashboard send={send} profile={reviewer} navigate={vi.fn()} />)
-    await screen.findByText("severity (count)")
+    await screen.findByText("Fraud severity")
     const link = screen.getByText("High", { selector: "a" }) as HTMLAnchorElement
     expect(link.getAttribute("href")).toBe(routeHref("fraud", "", undefined, "severity=High"))
     expect(parseRoute(new URL(link.href).search).filter).toBe("severity=High")

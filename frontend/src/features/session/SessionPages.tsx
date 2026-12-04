@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react"
+import { Eye, EyeOff, Landmark, ShieldCheck } from "lucide-react"
 import { Brand, RouteLink, ThemeControl, type Navigate } from "../../app/Shell"
 import type { PublicView } from "../../app/routes"
 import { ApiError, json, problem, read } from "../../shared/api/api"
@@ -20,6 +21,7 @@ export function SessionPage({ view, auth, navigate, connecting, message }: {
   const [complete, setComplete] = useState(false)
   const [error, setError] = useState("")
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [visible, setVisible] = useState(false)
   const page = pages[view]
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,10 +48,16 @@ export function SessionPage({ view, auth, navigate, connecting, message }: {
     }
   }
 
-  return <>
+  return <div className="session-shell">
     <a className="skip" href="#main">Skip to content</a>
     <header className="top"><Brand /><ThemeControl /></header>
-    <main id="main" tabIndex={-1}>
+    <main id="main" className="session-layout" tabIndex={-1}>
+      <aside className="session-intro">
+        <Landmark size={38} aria-hidden="true" />
+        <h2>Banking operations</h2>
+        <p>Manage customers, monitor transactions, and review risk across your authorized workspaces.</p>
+        <span><ShieldCheck size={18} aria-hidden="true" /> Secure workspace access</span>
+      </aside>
       <Card className="sign-in">
         <h1>{page.title}</h1>
         {message && <Notification>{message}</Notification>}
@@ -58,11 +66,19 @@ export function SessionPage({ view, auth, navigate, connecting, message }: {
           <form onSubmit={submit}>
             {view === "register" && <Input label="Display name" name="displayName" autoComplete="name" required error={fieldErrors.displayname} />}
             <Input label="Email" name="email" type="email" autoComplete="username" required error={fieldErrors.email} />
-            {(view === "login" || view === "register") && <Input label="Password" name="password" type="password"
-              autoComplete={view === "login" ? "current-password" : "new-password"} required error={fieldErrors.password} />}
-            {view === "login" && <Input label="Authenticator code" name="authenticatorCode" autoComplete="one-time-code" inputMode="numeric" />}
+            {(view === "login" || view === "register" || view === "reset-password") && <div className="password-field">
+              <Input label={view === "reset-password" ? "New password" : "Password"} name={view === "reset-password" ? "newPassword" : "password"}
+                type={visible ? "text" : "password"} autoComplete={view === "login" ? "current-password" : "new-password"} required
+                error={view === "reset-password" ? fieldErrors.newpassword : fieldErrors.password} />
+              <button type="button" className="icon-button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)}>
+                {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+              </button>
+            </div>}
+            {view === "login" && <div>
+              <Input label="Authenticator code" name="authenticatorCode" autoComplete="one-time-code" inputMode="numeric" aria-describedby="mfa-help" />
+              <small id="mfa-help" className="muted">Required if your account uses an authenticator app.</small>
+            </div>}
             {(view === "confirm-email" || view === "reset-password") && <Input label="Email token" name="token" autoComplete="off" required error={fieldErrors.token} />}
-            {view === "reset-password" && <Input label="New password" name="newPassword" type="password" autoComplete="new-password" required error={fieldErrors.newpassword} />}
             <Button type="submit" variant="primary" disabled={busy}>{busy ? "Submitting..." : page.command}</Button>
           </form>}
         {!connecting && <div className="session-links">
@@ -75,7 +91,7 @@ export function SessionPage({ view, auth, navigate, connecting, message }: {
         </div>}
       </Card>
     </main>
-  </>
+  </div>
 }
 
 function Security({ auth, end }: { auth: BrowserSession; end: (message: string) => void }) {

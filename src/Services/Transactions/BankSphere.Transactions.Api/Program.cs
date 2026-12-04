@@ -28,7 +28,13 @@ if (app.Configuration.GetValue<bool>("Database:SeedSynthetic"))
     // Initialize the trace listener before seed events are written during startup.
     _ = app.Services.GetRequiredService<TracerProvider>();
 }
-await app.InitializeDatabaseAsync<TransactionsDbContext>(TransactionSeed.LoadAsync);
+var demoDate = SyntheticDataset.DemoActivityDate(app.Environment, app.Configuration);
+await app.InitializeDatabaseAsync<TransactionsDbContext>(async (database, cancellationToken) =>
+{
+    await TransactionSeed.LoadAsync(database, cancellationToken);
+    if (demoDate is { } date)
+        await TransactionSeed.LoadDemoActivityAsync(database, date, cancellationToken);
+});
 app.UseBankingApi();
 app.UseBankSphereSwagger();
 app.MapBankSphereHealthChecks();

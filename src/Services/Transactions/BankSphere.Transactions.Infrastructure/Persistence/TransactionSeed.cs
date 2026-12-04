@@ -22,18 +22,24 @@ public static class TransactionSeed
         }
     }
 
-    private static async Task StageAsync(TransactionsDbContext database, int[] indices, CancellationToken cancellationToken)
+    public static Task LoadDemoActivityAsync(TransactionsDbContext database, DateOnly endDate, CancellationToken cancellationToken) =>
+        database.SeedBatchAsync(token => StageAsync(database, Enumerable.Range(0, SyntheticDataset.DemoActivityCount).ToArray(),
+            token, endDate), cancellationToken);
+
+    private static async Task StageAsync(TransactionsDbContext database, int[] indices, CancellationToken cancellationToken,
+        DateOnly? demoEndDate = null)
     {
-        var ids = indices.Select(SyntheticDataset.TransactionId).ToArray();
+        var ids = indices.Select(index => demoEndDate.HasValue ? SyntheticDataset.DemoActivityId(index) : SyntheticDataset.TransactionId(index)).ToArray();
         var existing = (await database.Transactions.Where(row => ids.Contains(row.Id))
             .Select(row => row.Id).ToListAsync(cancellationToken)).ToHashSet();
         var currency = new Currency("EUR");
-        foreach (var index in indices)
+        for (var position = 0; position < indices.Length; position++)
         {
-            var id = SyntheticDataset.TransactionId(index);
+            var index = indices[position];
+            var id = ids[position];
             if (existing.Contains(id)) continue;
             var random = new Random(8020 + index);
-            var scenario = index % 400 == 0 ? (index / 400) switch
+            var scenario = !demoEndDate.HasValue && index % 400 == 0 ? (index / 400) switch
             {
                 0 or 3 => "high-value",
                 1 or 4 => "rapid-transfer",
@@ -53,14 +59,20 @@ public static class TransactionSeed
                 _ => random.Next(250, 260000) / 100m
             }, currency);
             var accountIndex = random.Next(SyntheticDataset.AccountCount);
-            var date = SyntheticDataset.Epoch.AddMonths(2).AddMinutes(index * 19);
-            var reference = string.Create(CultureInfo.InvariantCulture, $"DEMO-TXN-{index:D4}");
+            var date = demoEndDate is { } end
+                ? new DateTimeOffset(end.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-1 - random.Next(28)).AddMinutes(random.Next(480, 1260))
+                : SyntheticDataset.Epoch.AddMonths(2).AddMinutes(index * 19);
+            var reference = demoEndDate.HasValue
+                ? string.Create(CultureInfo.InvariantCulture, $"DEMO-ACTIVITY-{index:D4}")
+                : string.Create(CultureInfo.InvariantCulture, $"DEMO-TXN-{index:D4}");
             var merchant = type == TransactionType.CardPayment
                 ? new MerchantDetails("Example Market", "5411", "FR", "Example Borough") : null;
             var channel = type == TransactionType.CashWithdrawal ? "ATM" : "Online";
+            var status = demoEndDate.HasValue ? random.Next(20) switch { 0 => TransactionStatus.Declined, 1 => TransactionStatus.Reversed, _ => TransactionStatus.Booked } : TransactionStatus.Booked;
+            var direction = type == TransactionType.Deposit || (demoEndDate.HasValue && type == TransactionType.BankTransfer && index % 2 == 0)
+                ? TransactionDirection.Credit : TransactionDirection.Debit;
             var record = new SimulatorRecord(SyntheticDataset.Source, reference, SyntheticDataset.AccountId(accountIndex),
-                SyntheticDataset.CustomerId(SyntheticDataset.AccountOwner(accountIndex)), type, TransactionStatus.Booked,
-                type == TransactionType.Deposit ? TransactionDirection.Credit : TransactionDirection.Debit,
+                SyntheticDataset.CustomerId(SyntheticDataset.AccountOwner(accountIndex)), type, status, direction,
                 amount, new(amount.Amount, currency), null, date, date, DateOnly.FromDateTime(date.UtcDateTime), merchant, null,
                 new("SyntheticInstrument", $"synthetic-instrument:{accountIndex}"), channel, type.ToString(),
                 "Synthetic", $"Synthetic {type}", null, null, null, null, null, channel, SyntheticDataset.Source, scenario);

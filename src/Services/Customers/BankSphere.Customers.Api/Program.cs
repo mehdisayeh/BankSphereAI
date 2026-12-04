@@ -15,13 +15,19 @@ var app = builder.Build();
 if (catalog)
 {
     await using var catalogHost = app;
-    var ids = DevelopmentAccess.FixtureIds(SyntheticDataset.CustomerId, SyntheticDataset.CustomerCount);
+    var ids = DevelopmentAccess.FixtureIds(SyntheticDataset.CustomerId, SyntheticDataset.CustomerCount + SyntheticDataset.DemoCustomerCount);
     await DevelopmentAccess.ExportAsync<CustomersDbContext>(app,
         database => database.Customers.Where(row => ids.Contains(row.Id))
             .Select(row => new DevelopmentResource(row.Id, null, null, null)));
     return;
 }
-await app.InitializeDatabaseAsync<CustomersDbContext>(CustomerSeed.LoadAsync);
+var demoDate = SyntheticDataset.DemoActivityDate(app.Environment, app.Configuration);
+await app.InitializeDatabaseAsync<CustomersDbContext>(async (database, cancellationToken) =>
+{
+    await CustomerSeed.LoadAsync(database, cancellationToken);
+    if (demoDate is { } date)
+        await CustomerSeed.LoadDemoCustomersAsync(database, date, cancellationToken);
+});
 app.UseBankingApi();
 app.UseBankSphereSwagger();
 app.MapBankSphereHealthChecks();

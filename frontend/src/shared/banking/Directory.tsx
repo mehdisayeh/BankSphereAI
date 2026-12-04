@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react"
+import { Children, createContext, useContext, useState, type FormEvent, type ReactElement, type ReactNode } from "react"
+import { Columns3 } from "lucide-react"
 import type { Send } from "../api/api"
 import { useRead } from "../hooks/useRead"
 import { RequestState } from "../shared"
@@ -9,7 +10,7 @@ type DirectoryState = { query: URLSearchParams; page: number }
 export const DirectoryMemory = createContext<Map<string, DirectoryState> | null>(null)
 
 export function Directory<T extends { id: string }>({ send, path, title, columns, row, filters, validate, initial, revision = 0 }: {
-  send: Send; path: string; title: string; columns: string[]; row: (item: T) => ReactNode
+  send: Send; path: string; title: string; columns: string[]; row: (item: T) => ReactElement<{ children: ReactNode }>
   filters?: (query: URLSearchParams) => ReactNode; validate?: (query: URLSearchParams) => string | undefined; revision?: number; initial?: URLSearchParams
 }) {
   const memory = useContext(DirectoryMemory)
@@ -18,6 +19,8 @@ export function Directory<T extends { id: string }>({ send, path, title, columns
   const [error, setError] = useState("")
   const [reset, setReset] = useState(0)
   const [attempt, setAttempt] = useState(0)
+  const [hiddenColumns, setHiddenColumns] = useState<string[]>([])
+  const isVisible = (index: number) => !hiddenColumns.includes(columns[index])
   const params = new URLSearchParams(state.query)
   params.set("pageNumber", String(state.page))
   params.set("pageSize", "25")
@@ -46,10 +49,23 @@ export function Directory<T extends { id: string }>({ send, path, title, columns
       <Button onClick={() => { change(new URLSearchParams(), 1); setReset(value => value + 1); setError("") }}>Reset filters</Button>
     </form>}
     {error && <ErrorState>{error}</ErrorState>}
+    {columns.length >= 6 && result.data && result.data.items.length > 0 && <details className="directory-columns">
+      <summary><Columns3 size={15} aria-hidden="true" /> Columns</summary>
+      <fieldset><legend className="visually-hidden">Visible columns</legend>
+        {columns.slice(1).map(column => <label key={column}>
+          <input type="checkbox" checked={!hiddenColumns.includes(column)} onChange={event => {
+            const visible = event.target.checked
+            setHiddenColumns(current => visible ? current.filter(item => item !== column) : [...current, column])
+          }} />{column}
+        </label>)}
+      </fieldset>
+    </details>}
     {!result.data ? <RequestState error={result.error} retry={result.denied ? undefined : () => setAttempt(value => value + 1)} /> : <>
       {result.data.items.length ? <DataTable caption={title}>
-        <thead><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
-        <tbody>{result.data.items.map(item => <tr key={item.id}>{row(item)}</tr>)}</tbody>
+        <thead><tr>{columns.filter((_, index) => isVisible(index)).map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
+        <tbody>{result.data.items.map(item => <tr key={item.id}>{hiddenColumns.length
+          ? Children.toArray(row(item).props.children).filter((_, index) => isVisible(index))
+          : row(item)}</tr>)}</tbody>
       </DataTable> : <EmptyState>No matching records.</EmptyState>}
       <nav className="paging" aria-label={title + " pagination"}>
         <Button disabled={state.page <= 1} onClick={() => change(state.query, state.page - 1)}>Previous</Button>

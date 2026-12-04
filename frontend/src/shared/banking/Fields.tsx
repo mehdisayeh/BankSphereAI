@@ -14,7 +14,7 @@ export function Choices({ label: title, name, values, initial, required, placeho
 export function SortFields({ values, query, descending = false }: { values: string[]; query: URLSearchParams; descending?: boolean }) {
   return <>
     <Select label="Sort by" name="sort" defaultValue={query.get("sort") ?? values[0]}>
-      {values.map(value => <option key={value} value={value}>{label(value)}</option>)}
+      {values.map(value => <option key={value} value={value}>{label(value).replace(/^./, initial => initial.toUpperCase())}</option>)}
     </Select>
     <Select label="Sort direction" name="descending" defaultValue={query.get("descending") ?? String(descending)}>
       <option value="false">Ascending</option><option value="true">Descending</option>
