@@ -1,0 +1,35 @@
+.ai-modes { margin-bottom: var(--space-4); }
+.ai-modes [aria-pressed="true"] { border-color: var(--primary); background: var(--selected); color: var(--primary); }
+.transcript, .ai-copilot, .ai-citations { overflow-wrap: anywhere; }
+.transcript > h2, .ai-copilot > h2 { margin-bottom: var(--space-2); }
+.transcript .messages > li { max-width: min(100%, 78ch); }
+.transcript .messages > .user { justify-self: end; }
+.transcript .messages > .assistant { border-inline-start: 3px solid var(--border); }
+.ai-markdown { display: flow-root; overflow-wrap: anywhere; }
+.ai-markdown :where(p, ol, ul, pre, blockquote) { margin-block: .5em; }
+.ai-markdown pre { white-space: pre-wrap; }
+.ai-markdown :where(blockquote), .ai-citations blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--border);
+}
+.ai-citations { margin-block: var(--space-4); }
+.ai-citations ol { padding-inline-start: var(--space-6); }
+.ai-citations li + li { margin-block-start: var(--space-3); }
+.ai-suggestions { margin-block: var(--space-3); }
+.ai-suggestions button { text-align: start; white-space: normal; }
+.ai-execution-search { max-width: 24rem; margin-block: var(--space-3); }
+.workflow-stages { list-style: none; padding-inline-start: var(--space-3); margin-block: var(--space-3); }
+.workflow-stages > li {
+  display: grid;
+  gap: var(--space-1);
+  border-inline-start: 2px solid var(--border);
+  padding: var(--space-2) var(--space-3);
+}
+.workflow-stages > li:has([data-tone="positive"]) { border-inline-start-color: var(--positive); }
+.workflow-stages > li:has([data-tone="attention"]) { border-inline-start-color: var(--attention); }
+@media (max-width: 639px) {
+  .ai-modes button, .ai-suggestions button { width: 100%; }
+  .transcript .section-head, .history .section-head, .sidebar .section-head { flex-wrap: wrap; }
+  .transcript .messages > li { justify-self: stretch; }
+}

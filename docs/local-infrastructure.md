@@ -49,13 +49,87 @@ unusual-cash label. Monitoring currently evaluates the event amount and simulato
 scenario.
 
 To opt into development personas and synthetic credit and compliance fixtures, start
-the stack with `.\scripts\Start-LocalStack.ps1 -EnableDevelopmentAccess`. Use the
-SQL endpoint shown in Aspire Resources to configure the local grant script.
-Restart the opted-in stack after applying or revoking grants. Add
-`Gateway__EnableBrowserAuthHarness=true` before launch to run browser verification
-against the provisioned users. [Development resource provisioning](resource-authorization.md#development-personas-and-exact-grants)
+the stack with the React workspace and the same-origin browser client. From the
+repository root, build the existing frontend and start AppHost in a dedicated shell.
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run build
+dotnet dev-certs https --check --trust
+$env:Gateway__EnableBrowserAuthHarness = 'true'
+$env:Gateway__WorkspaceDirectory = (Resolve-Path frontend/dist).Path
+.\scripts\Start-LocalStack.ps1 -EnableDevelopmentAccess
+```
+
+The default workspace URL is `https://localhost:7143/app`. AppHost registers the
+public client `banksphere-workspace` with the exact callback
+`https://localhost:7143/app/auth/callback` and uses `https://localhost:7143/` as
+the issuer. Keep any explicitly configured authority identical to that issuer.
+Verify startup in a second shell with
+`.\scripts\Verify-LocalStack.ps1 -ExpectedIssuer https://localhost:7143/ -WaitSeconds 180`.
+
+Use an existing enabled, confirmed synthetic Identity account, or register one
+through **Register** at `/app?view=register`. For registration and email confirmation,
+configure `Identity__Notifications__Host`, `Identity__Notifications__Port`,
+`Identity__Notifications__From`, and `Identity__Notifications__AccountActionUri`
+in the AppHost shell before launch. Set the action URI to
+`https://localhost:7143/app?view=confirm-email`. Use a development mailbox you
+control and an SMTP service with trusted TLS. Supply
+`Identity__Notifications__Username` and `Identity__Notifications__Password` from
+your secret source if the service requires credentials. Open **Confirm email**
+in the workspace and enter the email and the decoded `token` query value from
+the delivered message.
+Repeat with a separate account for each persona.
+
+In the second shell, use the loopback SQL endpoint from Aspire Resources and the
+same SQL credentials AppHost uses. Paste the SQL resource's local connection
+string at the masked prompt. The grant tool selects each service's catalog.
+
+```powershell
+$env:DOTNET_ENVIRONMENT = 'Development'
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:Authentication__Mode = 'BankSphere'
+$env:DevelopmentAccess__Enabled = 'true'
+$sql = Read-Host 'Local Aspire SQL connection string' -AsSecureString
+$email = Read-Host 'Confirmed synthetic Identity email'
+$reader = @{ Email = $email; Persona = 'BankingReader' }
+try {
+    $env:BANKSPHERE_DEVELOPMENT_SQL = [pscredential]::new('local-sql', $sql).GetNetworkCredential().Password
+    $catalog = .\scripts\Grant-DevelopmentAccess.ps1 @reader -List
+    $customer = ($catalog | Where-Object Resource -eq 'Customers').Records[0].Id
+    .\scripts\Grant-DevelopmentAccess.ps1 @reader -Read @{ Customers = $customer } -DryRun
+    .\scripts\Grant-DevelopmentAccess.ps1 @reader -Read @{ Customers = $customer }
+} finally {
+    Remove-Item Env:BANKSPHERE_DEVELOPMENT_SQL -ErrorAction SilentlyContinue
+}
+```
+
+Restart AppHost with the same workspace configuration and `-EnableDevelopmentAccess`
+to load the exact grants from `.local/development-access.json`, then sign in again
+at `/app`. Choose explicit parent and child IDs from `-List` for scoped directories.
+Use the persona table and the separate fraud approval procedure for other roles.
+[Development resource provisioning](resource-authorization.md#development-personas-and-exact-grants)
 
 ## Verify
+
+- On Docker Desktop, check `docker desktop status` and `docker info` first. The Docker CLI can be installed while the Linux engine is unavailable. Check free space on the Windows drive that hosts the Docker disk image and SQL fixtures. Preserve persistent volumes and use the existing startup script after the engine is reachable.
+- For a Qdrant entrypoint error on a Linux AMD64 engine, check the cached image
+  without mounting its data volume. A normal pull can reuse the existing
+  unpacked layers.
+
+  ```powershell
+  docker image inspect qdrant/qdrant:v1.19.2 --format '{{.Os}}/{{.Architecture}} {{json .Config.Cmd}}'
+  docker run --rm --entrypoint /bin/sh qdrant/qdrant:v1.19.2 -c 'wc -c /qdrant/entrypoint.sh /qdrant/qdrant; /qdrant/qdrant --version'
+  ```
+
+  If the original image is damaged, recover Docker storage and re-pull the
+  pinned image. For the verified empty local Qdrant volume, this workstation
+  used the official `v1.19.1` image. Set `$env:Qdrant__ImageTag = 'v1.19.1'`
+  in the AppHost shell to reproduce that Development-only override. Check
+  storage compatibility before using an older tag with a populated volume.
+  Restart AppHost after recovering failed dependencies so Aspire reevaluates
+  readiness and starts the waiting services.
+- For React verification, build `frontend/dist` and set `Gateway__WorkspaceDirectory` to its absolute path before starting AppHost. Check `/app` and its emitted assets at the Gateway HTTPS endpoint. Follow the [workspace deployment instructions](../frontend/README.md#run-with-the-local-aspire-stack).
 
 - `/health/live` checks the process. `/health/ready` checks the configured SQL,
   RabbitMQ, and Redis dependencies where applicable. An infrastructure failure

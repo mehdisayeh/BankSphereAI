@@ -1,5 +1,7 @@
 # API contracts
 
+For current Gateway hosting, browser and live provider verification, see the [F06 readiness report](18-f06-readiness.md).
+
 The Gateway allowlist and downstream endpoint mappings govern public reachability. [Administration and audit](#administration-and-audit) extends the banking, AI and Identity inventory below.
 
 ## Administration and audit

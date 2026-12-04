@@ -21,6 +21,7 @@ manifest is aligned with EF Core 9.0.23. Prior EF 9 migration history is preserv
 The SQL integration tests use SQL Express by default, or BANKSPHERE_TEST_SQL_CONNECTION.
 They create and delete uniquely named BankSphereAI_Tests_* or BankSphereAI_IdentityTests_* databases.
 See [verification](docs/verification.md) for current build, migration, and test results.
+See the [F06 readiness report](docs/frontend/18-f06-readiness.md) for the application verification and deployment acceptance status.
 
 ## Identity and banking authentication
 

@@ -1,5 +1,7 @@
 # Frontend implementation prompts
 
+F01–F05 are implemented. F06 includes a navigation focus correction and an application verification pass. Its release acceptance remains open. See the [F06 readiness report](18-f06-readiness.md).
+
 Execute these six prompts in the existing React application. Use [page IDs and routes](05-application-sitemap.md), [wire contracts](02-api-contracts.md), [validation](07-forms-and-validation.md) and [table/action rules](08-tables-and-actions.md) as acceptance references. Use distinct scoped fixture users and preserve the current Gateway deployment.
 
 1. **Shell and session.** Implement P01–08 and P23–24 shell and security flows, leaving dashboard contents to phase 4. Reuse BrowserSession, the transport, skip link and RequestState. Add protected navigation, query-based deep links, route restoration and account cache disposal. Wire ID-01–12. Test PKCE failure, safe return destinations, refresh races, 401/403, logout, back/forward and keyboard navigation. Deliver independently testable shell, profile and security screens.

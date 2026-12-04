@@ -16,7 +16,8 @@ var redis = builder.AddRedis("redis").WithImageTag("8.2");
 
 var agentState = sql.AddDatabase("ai-state", "BankSphere_AI_State");
 
-var qdrant = builder.AddQdrant("policy-vectors").WithImageTag("v1.19.2").WithDataVolume();
+var qdrantImageTag = builder.Environment.IsDevelopment() ? builder.Configuration["Qdrant:ImageTag"] : null;
+var qdrant = builder.AddQdrant("policy-vectors").WithImageTag(qdrantImageTag ?? "v1.19.2").WithDataVolume();
 
 var identity = AddApi<Projects.BankSphere_Identity_Api>("banksphere-identity-api", httpsPort: 7100)
     .WithBankingDatabase(sql.AddDatabase("identity-db", "BankSphere_Identity"))

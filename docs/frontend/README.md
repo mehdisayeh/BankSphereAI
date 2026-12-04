@@ -1,6 +1,6 @@
 # BankSphereAI backend readiness and frontend specification
 
-**Baseline:** dfca1de, assessed 2 December 2026 in the local workspace. The backend is ready for contract-based frontend development. Production rollout remains pending the runtime, security and business acceptance below. The existing React app has the Assistant, AI investigations, Knowledge Base, Copilot and a first administration/audit workspace. Build the dashboard and banking operations in that application.
+F01–F05 are implemented in the Gateway-hosted React workspace. See the [F06 readiness report](18-f06-readiness.md) for current verification and release acceptance. The verification table below retains the 2 December 2026 baseline.
 
 ## Documentation
 
@@ -22,6 +22,7 @@
 - [Requirements traceability](15-requirements-traceability.md)
 - [Implementation roadmap](16-implementation-roadmap.md)
 - [Administration workspace and bootstrap](17-administration.md)
+- [F06 application readiness](18-f06-readiness.md)
 
 ## Verification
 
@@ -48,4 +49,4 @@ The two test passes used the same build and complementary FullyQualifiedName fil
 - Approve and prove production tenant/resource isolation, separate reviewer and administrator identities, native Identity administration, audit retention and storage controls.
 - Supply approved eligibility and catalogs, authoritative ledger balance projections and operational AI evidence contracts before enabling dependent functions. G15 money movement and ledger functionality remain deferred.
 
-The [G01–G15 analysis](14-backend-gap-analysis.md) assigns each blocker to its affected capability. The [six implementation prompts](16-implementation-roadmap.md) use the existing application and tested contracts. This review changed documentation only. No files under frontend/ or backend source were modified.
+The [G01–G15 analysis](14-backend-gap-analysis.md) assigns each blocker to its affected capability. The [six implementation prompts](16-implementation-roadmap.md) use the existing application and tested contracts.

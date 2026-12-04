@@ -2,6 +2,8 @@
 
 ## Final status and impact
 
+The [F06 readiness report](18-f06-readiness.md) records the current verification evidence. The accepted scope and deployment gates below still apply.
+
 Use the classifications below for release decisions. The detailed evidence and contract history follows.
 
 | Gap | Classification | Frontend development | Production acceptance |

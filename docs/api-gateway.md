@@ -169,7 +169,7 @@ and ingress logs.
 ## Local startup and verification
 
 1. Start Docker and trust the development certificate with
-   `dotnet dev-certs https --trust`. Run `.scriptsStart-LocalStack.ps1`.
+   `dotnet dev-certs https --trust`. Run `.\scripts\Start-LocalStack.ps1`.
 2. Run `.scriptsVerify-LocalStack.ps1` to check Gateway readiness, public
    forwarding and banking challenges. Copy the Gateway HTTPS URL from the
    Aspire dashboard or `.local/stack-health.json`.

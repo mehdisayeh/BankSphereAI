@@ -111,6 +111,8 @@ See [operational API contracts](02-api-contracts.md#operational-banking-workflow
 
 ## Final additions
 
+The [F06 readiness report](18-f06-readiness.md) records which implementation and test evidence applies to F01–F06 and which requirements still need live deployment acceptance.
+
 | Page | Source | Acceptance |
 | --- | --- | --- |
 | P25 | TX-04 and TX-02 | Scoped global directory and permission-checked detail |
